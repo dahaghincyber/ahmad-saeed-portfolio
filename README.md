@@ -92,6 +92,8 @@ To use real photography, drop files into the same folder using these names:
 
 Resolution is done at build time in `src/lib/media.ts`: a real JPG/PNG is used automatically when present, otherwise the SVG placeholder remains. Keep covers around **1600×1000** and stills around **1600×900**. The site is designed around text-free stills.
 
+The social share card is `public/og.png` (1200×630). Replace it if the branding or tagline changes.
+
 ---
 
 ## 6. Editing content
@@ -126,6 +128,13 @@ Do not remove those ignore rules. If you add other source material, place it in 
 
 ## 8. GitHub backup
 
+If a future `git commit` reports an unknown author, set an identity for this repository once:
+
+```bash
+git config user.name "Your Name"
+git config user.email "you@example.com"
+```
+
 If the GitHub CLI (`gh`) is available and authenticated:
 
 ```bash
@@ -154,6 +163,7 @@ src/
   data/                 # site copy, projects, filmography, labels
   lib/                  # media resolution, lenis helpers, utils
 public/
+  og.png                # 1200×630 social share card
   images/projects/      # covers and stills per slug
 scripts/
   generate-artwork.mjs  # regenerates placeholder SVGs

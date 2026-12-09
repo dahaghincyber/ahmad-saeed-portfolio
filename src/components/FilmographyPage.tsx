@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import { filmography } from "@/data/filmography";
@@ -11,6 +12,19 @@ import { ArrowUpRight } from "./icons";
 type Filter = "all" | Category;
 
 const filters: Filter[] = ["all", "reality", "drama", "documentary"];
+
+const projectSlugs: Record<string, string> = {
+  "No-Return Flight": "no-return-flight",
+  "Bad Safar": "bad-safar",
+  "Let's Build": "lets-build",
+  Ziyafet: "ziyafet",
+  "Karsaz & Karouya": "karsaz",
+  Alderee: "alderee",
+  Maher: "maher",
+  "Mr. Judge": "mr-judge",
+  "Our Home": "our-home",
+  "Bride of the Flood": "bride-of-the-flood",
+};
 
 export default function FilmographyPage() {
   const { t } = useLanguage();
@@ -100,9 +114,19 @@ export default function FilmographyPage() {
                     </span>
                   </td>
                   <td className="py-4 pe-6 align-baseline">
-                    <span className="text-[15px] font-medium leading-snug text-ink">
-                      {t(entry.title)}
-                    </span>
+                    {projectSlugs[entry.title.en] ? (
+                      <Link
+                        href={`/projects/${projectSlugs[entry.title.en]}/`}
+                        className="group/title inline-flex items-baseline gap-1.5 text-[15px] font-medium leading-snug text-ink transition hover:text-accent"
+                      >
+                        {t(entry.title)}
+                        <ArrowUpRight className="h-3 w-3 shrink-0 text-muted transition group-hover/title:text-accent" />
+                      </Link>
+                    ) : (
+                      <span className="text-[15px] font-medium leading-snug text-ink">
+                        {t(entry.title)}
+                      </span>
+                    )}
                   </td>
                   <td className="py-4 pe-4 align-baseline text-xs text-secondary">
                     {t(entry.role)}
@@ -134,23 +158,30 @@ export default function FilmographyPage() {
         <ul key={filter} className="mt-6 divide-y divide-hairline border-y border-hairline md:hidden">
           {rows.map((entry) => (
             <li key={`${entry.year}-${entry.title.en}`} className="py-5">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="font-mono text-[10px] tracking-[0.12em] text-muted">
-                    {entry.year}
-                    <span className="mx-2">/</span>
-                    {t(entry.format)}
-                  </p>
-                  <h2 className="mt-2 text-[17px] font-medium leading-snug text-ink">
-                    {t(entry.title)}
-                  </h2>
-                  <p className="mt-1 text-xs text-secondary">
-                    {t(entry.role)}
-                    <span className="mx-2">·</span>
-                    {t(entry.episodes)}
-                  </p>
-                </div>
-                <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-muted" />
+              <div>
+                <p className="font-mono text-[10px] tracking-[0.12em] text-muted">
+                  {entry.year}
+                  <span className="mx-2">/</span>
+                  {t(entry.format)}
+                </p>
+                <h2 className="mt-2 text-[17px] font-medium leading-snug text-ink">
+                  {projectSlugs[entry.title.en] ? (
+                    <Link
+                      href={`/projects/${projectSlugs[entry.title.en]}/`}
+                      className="group/title inline-flex items-baseline gap-1.5 transition hover:text-accent"
+                    >
+                      {t(entry.title)}
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted transition group-hover/title:text-accent" />
+                    </Link>
+                  ) : (
+                    t(entry.title)
+                  )}
+                </h2>
+                <p className="mt-1 text-xs text-secondary">
+                  {t(entry.role)}
+                  <span className="mx-2">·</span>
+                  {t(entry.episodes)}
+                </p>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-muted">{t(entry.notes)}</p>
             </li>

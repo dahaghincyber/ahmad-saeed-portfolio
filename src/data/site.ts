@@ -161,6 +161,15 @@ export const ui = {
       ar: "الرد خلال يومَي عمل.",
     } as Localized,
   },
+  notFound: {
+    eyebrow: { en: "404 — Page not found", ar: "404 — الصفحة غير موجودة" } as Localized,
+    title: { en: "Out of frame.", ar: "خارج الإطار." } as Localized,
+    body: {
+      en: "The page you are looking for does not exist. Return to the index to browse the selected works.",
+      ar: "الصفحة التي تبحث عنها غير موجودة. عُد إلى الفهرس لتصفح الأعمال المختارة.",
+    } as Localized,
+    cta: { en: "Back to index", ar: "العودة إلى الفهرس" } as Localized,
+  },
   footer: {
     rights: { en: "All rights reserved.", ar: "جميع الحقوق محفوظة." } as Localized,
     madeFor: {

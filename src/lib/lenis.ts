@@ -43,6 +43,7 @@ export function scrollToElement(
   if (lenis) {
     lenis.scrollTo(top, { duration: 1.15 });
   } else {
-    window.scrollTo({ top, behavior: "smooth" });
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
   }
 }

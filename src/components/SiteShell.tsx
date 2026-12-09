@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import AboutOverlay from "./AboutOverlay";
 import ContactOverlay from "./ContactOverlay";
 import Preloader from "./Preloader";
-import { ArrowUpRight } from "./icons";
+import { ArrowLeft, ArrowUpRight } from "./icons";
 
 type SiteShellProps = {
   covers: string[];
@@ -50,7 +50,9 @@ export default function SiteShell({ covers, children }: SiteShellProps) {
                 href="/"
                 className="nav-link hidden items-center gap-2 border-s border-hairline ps-4 text-muted transition hover:text-ink md:inline-flex"
               >
-                <span aria-hidden="true">←</span>
+                <ArrowLeft
+                  className={cn("h-3.5 w-3.5", lang === "ar" && "directional")}
+                />
                 {t(ui.detail.back)}
               </Link>
             )}

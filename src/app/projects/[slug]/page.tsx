@@ -21,13 +21,33 @@ export async function generateMetadata({
   const project = getProject(slug);
   if (!project) return {};
 
+  const title = `${project.title.en} — Ahmad Saeed`;
+
   return {
     title: project.title.en,
     description: project.logline.en,
+    alternates: {
+      canonical: `/projects/${project.slug}/`,
+    },
     openGraph: {
-      title: `${project.title.en} — Ahmad Saeed`,
+      title,
       description: project.logline.en,
       type: "article",
+      url: `/projects/${project.slug}/`,
+      images: [
+        {
+          url: "/og.png",
+          width: 1200,
+          height: 630,
+          alt: title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: project.logline.en,
+      images: ["/og.png"],
     },
   };
 }

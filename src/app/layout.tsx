@@ -26,6 +26,13 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   display: "swap",
 });
 
+const ogImage = {
+  url: "/og.png",
+  width: 1200,
+  height: 630,
+  alt: "Ahmad Saeed — Executive Producer & Format Creator",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
@@ -55,12 +62,14 @@ export const metadata: Metadata = {
     title: "Ahmad Saeed — Executive Producer & Format Creator",
     description:
       "Reality formats, scripted drama and international documentaries. Selected works 2014—2025.",
+    images: [ogImage],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Ahmad Saeed — Executive Producer & Format Creator",
     description:
       "Reality formats, scripted drama and international documentaries. Selected works 2014—2025.",
+    images: ["/og.png"],
   },
   icons: {
     icon: "/favicon.svg",
