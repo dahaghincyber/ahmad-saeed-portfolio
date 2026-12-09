@@ -350,6 +350,121 @@ const motifs = {
   wetland,
 };
 
+const stillScenes = ["corridor", "horizon", "facade", "portrait", "water"];
+
+function cinematicStill(project, index, width, height, seed) {
+  const rng = mulberry32(seed);
+  const [base, mid, accent, deep] = project.palette;
+  const paper = "#ECE8DF";
+  const scene = stillScenes[(index - 1) % stillScenes.length];
+  let shapes = "";
+
+  if (scene === "corridor") {
+    const vx = width * pick(rng, 0.56, 0.68);
+    const vy = height * pick(rng, 0.4, 0.5);
+    shapes = `
+      <path d="M0 0 L${vx} ${vy} L0 ${height} Z" fill="${deep}" opacity="0.72"/>
+      <path d="M${width} 0 L${vx} ${vy} L${width} ${height} Z" fill="${base}" opacity="0.5"/>
+      <path d="M${vx - width * 0.035} ${vy - height * 0.115} H${vx + width * 0.035} V${vy + height * 0.16} H${vx - width * 0.035} Z" fill="${paper}" opacity="0.88"/>
+      <path d="M${vx - width * 0.025} ${vy - height * 0.08} H${vx + width * 0.025} V${vy + height * 0.125} H${vx - width * 0.025} Z" fill="${accent}" opacity="0.44"/>
+      <path d="M${width * 0.08} ${height} L${vx} ${vy + height * 0.16}" stroke="${paper}" stroke-opacity="0.2" stroke-width="2"/>
+      <path d="M${width * 0.92} ${height} L${vx} ${vy + height * 0.16}" stroke="${paper}" stroke-opacity="0.12" stroke-width="2"/>
+      <path d="M${width * 0.08} 0 L${vx} ${vy - height * 0.115}" stroke="${paper}" stroke-opacity="0.1" stroke-width="1.5"/>
+      <path d="M${width * 0.92} 0 L${vx} ${vy - height * 0.115}" stroke="${paper}" stroke-opacity="0.08" stroke-width="1.5"/>
+      <rect x="0" y="${height * 0.9}" width="${width}" height="${height * 0.1}" fill="${deep}" opacity="0.45"/>`;
+  } else if (scene === "horizon") {
+    const horizon = height * pick(rng, 0.64, 0.72);
+    const sunX = width * pick(rng, 0.66, 0.76);
+    const sunY = horizon - height * pick(rng, 0.18, 0.26);
+    const sunR = width * pick(rng, 0.08, 0.11);
+    shapes = `
+      <rect x="0" y="${horizon}" width="${width}" height="${height - horizon}" fill="${deep}" opacity="0.82"/>
+      <circle cx="${sunX}" cy="${sunY}" r="${sunR}" fill="${accent}" opacity="0.9"/>
+      <circle cx="${sunX}" cy="${sunY}" r="${sunR * 1.9}" fill="${accent}" opacity="0.07"/>
+      <line x1="0" y1="${horizon}" x2="${width}" y2="${horizon}" stroke="${paper}" stroke-opacity="0.3" stroke-width="1.5"/>
+      <line x1="0" y1="${horizon + 2}" x2="${width}" y2="${horizon + 2}" stroke="${accent}" stroke-opacity="0.22" stroke-width="1"/>
+      <rect x="${width * 0.27}" y="${horizon - height * 0.16}" width="${width * 0.008}" height="${height * 0.16}" fill="${deep}" opacity="0.9"/>
+      <circle cx="${width * 0.274}" cy="${horizon - height * 0.17}" r="${width * 0.006}" fill="${paper}" opacity="0.8"/>
+      <path d="M0 ${horizon + height * 0.08} H${width}" stroke="${paper}" stroke-opacity="0.08" stroke-width="1"/>
+      <path d="M0 ${horizon + height * 0.16} H${width}" stroke="${paper}" stroke-opacity="0.05" stroke-width="1"/>`;
+  } else if (scene === "facade") {
+    const bars = [];
+    for (let i = 0; i < 7; i += 1) {
+      const x = width * (0.08 + i * 0.125);
+      bars.push(
+        `<rect x="${x}" y="0" width="${width * 0.055}" height="${height}" fill="${deep}" opacity="${0.35 + (i % 3) * 0.12}"/>`,
+      );
+    }
+    shapes = `
+      <rect x="0" y="0" width="${width}" height="${height}" fill="${base}" opacity="0.24"/>
+      ${bars.join("")}
+      <rect x="${width * 0.17}" y="${height * 0.18}" width="${width * 0.2}" height="${height * 0.34}" fill="${paper}" opacity="0.84"/>
+      <rect x="${width * 0.2}" y="${height * 0.22}" width="${width * 0.14}" height="${height * 0.26}" fill="${accent}" opacity="0.72"/>
+      <path d="M${width * 0.55} 0 H${width} V${height * 0.58} Z" fill="${paper}" opacity="0.07"/>
+      <path d="M${width * 0.08} ${height * 0.78} H${width * 0.92}" stroke="${paper}" stroke-opacity="0.18" stroke-width="2"/>
+      <rect x="${width * 0.08}" y="${height * 0.78}" width="${width * 0.84}" height="${height * 0.18}" fill="${deep}" opacity="0.48"/>
+      <line x1="${width * 0.56}" y1="0" x2="${width * 0.3}" y2="${height}" stroke="${accent}" stroke-opacity="0.16" stroke-width="${width * 0.06}"/>`;
+  } else if (scene === "portrait") {
+    const cx = width * pick(rng, 0.52, 0.62);
+    const cy = height * pick(rng, 0.36, 0.44);
+    const r = width * pick(rng, 0.2, 0.25);
+    shapes = `
+      <rect x="0" y="0" width="${width * 0.52}" height="${height}" fill="${deep}" opacity="0.62"/>
+      <rect x="${width * 0.52}" y="0" width="${width * 0.48}" height="${height}" fill="${base}" opacity="0.28"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="${deep}" opacity="0.92"/>
+      <path d="M${cx - r * 1.25} ${height} Q${cx} ${cy + r * 1.55} ${cx + r * 1.25} ${height} Z" fill="${deep}" opacity="0.88"/>
+      <circle cx="${cx + r * 0.32}" cy="${cy - r * 0.24}" r="${r * 0.24}" fill="${accent}" opacity="0.5"/>
+      <path d="M${width * 0.52} 0 V${height}" stroke="${paper}" stroke-opacity="0.14" stroke-width="1.5"/>
+      <path d="M${width * 0.08} ${height * 0.82} H${width * 0.42}" stroke="${paper}" stroke-opacity="0.2" stroke-width="2"/>
+      <circle cx="${width * 0.18}" cy="${height * 0.2}" r="${width * 0.012}" fill="${accent}" opacity="0.7"/>`;
+  } else {
+    const waterline = height * pick(rng, 0.58, 0.66);
+    const reeds = [];
+    for (let i = 0; i < 7; i += 1) {
+      const x = width * (0.08 + i * 0.13) + pick(rng, -10, 10);
+      const h = height * pick(rng, 0.1, 0.24);
+      reeds.push(
+        `<path d="M${x} ${height * 0.82} C ${x - 7} ${height * 0.68}, ${x + 9} ${height * 0.55}, ${x - 4} ${height * 0.82 - h}" fill="none" stroke="${deep}" stroke-width="2.5" opacity="0.82"/>`,
+      );
+    }
+    shapes = `
+      <rect x="0" y="${waterline}" width="${width}" height="${height - waterline}" fill="${deep}" opacity="0.78"/>
+      <circle cx="${width * 0.7}" cy="${waterline - height * 0.18}" r="${width * 0.09}" fill="${accent}" opacity="0.8"/>
+      <path d="M${width * 0.7} ${waterline} V${height}" stroke="${accent}" stroke-opacity="0.3" stroke-width="2" stroke-dasharray="5 11"/>
+      ${[0.86, 0.91, 0.96].map((factor) => `<path d="M0 ${height * factor} Q ${width * 0.3} ${height * (factor - 0.018)} ${width * 0.6} ${height * factor} T ${width} ${height * factor}" fill="none" stroke="${paper}" stroke-opacity="0.14" stroke-width="1"/>`).join("")}
+      <rect x="0" y="${height * 0.82}" width="${width}" height="${height * 0.18}" fill="${deep}" opacity="0.58"/>
+      ${reeds.join("")}
+      <path d="M${width * 0.36} ${height * 0.18} q ${width * 0.012} -${height * 0.012} ${width * 0.024} 0 q ${width * 0.012} -${height * 0.012} ${width * 0.024} 0" fill="none" stroke="${paper}" stroke-opacity="0.5" stroke-width="1.6"/>
+      <path d="M${width * 0.46} ${height * 0.24} q ${width * 0.012} -${height * 0.012} ${width * 0.024} 0 q ${width * 0.012} -${height * 0.012} ${width * 0.024} 0" fill="none" stroke="${paper}" stroke-opacity="0.34" stroke-width="1.4"/>`;
+  }
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="${deep}"/>
+      <stop offset="0.6" stop-color="${base}"/>
+      <stop offset="1" stop-color="${mid}"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.66" cy="0.3" r="0.78">
+      <stop offset="0" stop-color="${accent}" stop-opacity="0.36"/>
+      <stop offset="0.55" stop-color="${accent}" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="${accent}" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="0.5" cy="0.46" r="0.8">
+      <stop offset="0.48" stop-color="${deep}" stop-opacity="0"/>
+      <stop offset="1" stop-color="${deep}" stop-opacity="0.66"/>
+    </radialGradient>
+    ${filterDefs(seed)}
+  </defs>
+  <rect width="${width}" height="${height}" fill="url(#sky)"/>
+  <rect width="${width}" height="${height}" fill="url(#glow)"/>
+  ${shapes}
+  ${grain(width, height)}
+</svg>
+`;
+}
+
 function buildSvg(project, width, height, seed) {
   const rng = mulberry32(seed);
   const [base, mid, accent, deep] = project.palette;
@@ -402,8 +517,9 @@ for (const project of projects) {
   fs.writeFileSync(path.join(directory, "cover.svg"), cover, "utf8");
 
   for (let index = 1; index <= 5; index += 1) {
-    const still = buildSvg(
+    const still = cinematicStill(
       project,
+      index,
       1600,
       900,
       project.seed + hashSeed(`${project.slug}-${index}`) + index * 137,

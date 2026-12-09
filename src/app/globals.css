@@ -12,6 +12,7 @@
   --border-hairline: rgba(17, 17, 17, 0.1);
   --accent-cinema: #111111;
   --header-h: 64px;
+  --font-current-arabic: var(--font-arabic);
   color-scheme: light;
 }
 
@@ -23,9 +24,12 @@ html {
   -webkit-text-size-adjust: 100%;
   background: var(--bg-canvas);
   scroll-behavior: auto;
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
 }
 
 body {
+  --font-current-arabic: var(--font-arabic);
   background: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
@@ -36,8 +40,13 @@ body {
   overflow-x: hidden;
 }
 
+html[lang="fa"] body {
+  --font-current-arabic: var(--font-fa);
+  font-family: var(--font-fa), system-ui, sans-serif;
+}
+
 [dir="rtl"] body {
-  font-family: var(--font-arabic), system-ui, sans-serif;
+  font-family: var(--font-current-arabic), system-ui, sans-serif;
 }
 
 ::selection {
@@ -56,7 +65,7 @@ button {
 }
 
 .font-arabic {
-  font-family: var(--font-arabic), system-ui, sans-serif;
+  font-family: var(--font-current-arabic), system-ui, sans-serif;
 }
 
 .brand {
@@ -115,7 +124,7 @@ button {
 }
 
 [dir="rtl"] .brand {
-  font-family: var(--font-arabic), system-ui, sans-serif;
+  font-family: var(--font-current-arabic), system-ui, sans-serif;
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0;
@@ -123,7 +132,7 @@ button {
 }
 
 [dir="rtl"] .eyebrow {
-  font-family: var(--font-arabic), system-ui, sans-serif;
+  font-family: var(--font-current-arabic), system-ui, sans-serif;
   font-size: 11px;
   letter-spacing: 0;
   text-transform: none;
@@ -131,7 +140,7 @@ button {
 }
 
 [dir="rtl"] .tag {
-  font-family: var(--font-arabic), system-ui, sans-serif;
+  font-family: var(--font-current-arabic), system-ui, sans-serif;
   font-size: 13px;
   letter-spacing: 0;
   text-transform: none;
@@ -139,7 +148,7 @@ button {
 }
 
 [dir="rtl"] .nav-link {
-  font-family: var(--font-arabic), system-ui, sans-serif;
+  font-family: var(--font-current-arabic), system-ui, sans-serif;
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0;
@@ -147,14 +156,14 @@ button {
 }
 
 [dir="rtl"] .title-xl {
-  font-family: var(--font-arabic), system-ui, sans-serif;
+  font-family: var(--font-current-arabic), system-ui, sans-serif;
   font-weight: 500;
   letter-spacing: 0;
   line-height: 1.2;
 }
 
 [dir="rtl"] .index-title {
-  font-family: var(--font-arabic), system-ui, sans-serif;
+  font-family: var(--font-current-arabic), system-ui, sans-serif;
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0;
@@ -175,31 +184,18 @@ html.lenis body {
   scroll-behavior: auto !important;
 }
 
-.lenis.lenis-stopped {
-  overflow: hidden;
-}
-
 .lenis.lenis-smooth [data-lenis-prevent] {
   overscroll-behavior: contain;
 }
 
 .filmstrip-stage {
-  padding-top: 5rem;
+  padding-block: 6rem;
 }
 
 @media (min-width: 768px) {
   .filmstrip-stage {
-    padding-top: calc(50vh - clamp(105px, 10.125vw, 165px));
+    padding-block: calc(50vh - clamp(145px, 14vw, 215px));
   }
-}
-
-.is-preloading,
-.is-preloading body {
-  overflow: hidden;
-}
-
-.preloader-seen [data-preloader] {
-  display: none !important;
 }
 
 .glass {

@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0.9" y2="1">
+    <linearGradient id="sky" x1="0" y1="0" x2="0.85" y2="1">
       <stop offset="0" stop-color="#100B08"/>
-      <stop offset="0.48" stop-color="#2B211B"/>
+      <stop offset="0.6" stop-color="#2B211B"/>
       <stop offset="1" stop-color="#5A453A"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.68" cy="0.34" r="0.75">
-      <stop offset="0" stop-color="#B98B5E" stop-opacity="0.5"/>
-      <stop offset="0.55" stop-color="#B98B5E" stop-opacity="0.08"/>
+    <radialGradient id="glow" cx="0.66" cy="0.3" r="0.78">
+      <stop offset="0" stop-color="#B98B5E" stop-opacity="0.36"/>
+      <stop offset="0.55" stop-color="#B98B5E" stop-opacity="0.05"/>
       <stop offset="1" stop-color="#B98B5E" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="vignette" cx="0.5" cy="0.46" r="0.78">
-      <stop offset="0.5" stop-color="#100B08" stop-opacity="0"/>
-      <stop offset="1" stop-color="#100B08" stop-opacity="0.62"/>
+    <radialGradient id="vignette" cx="0.5" cy="0.46" r="0.8">
+      <stop offset="0.48" stop-color="#100B08" stop-opacity="0"/>
+      <stop offset="1" stop-color="#100B08" stop-opacity="0.66"/>
     </radialGradient>
     <filter id="grain" x="0" y="0" width="100%" height="100%">
       <feTurbulence type="fractalNoise" baseFrequency="0.86" numOctaves="3" seed="2671966704" stitchTiles="stitch" result="noise"/>
@@ -24,15 +24,14 @@
   <rect width="1600" height="900" fill="url(#sky)"/>
   <rect width="1600" height="900" fill="url(#glow)"/>
   
-    <rect x="288" y="90" width="704" height="702" fill="#B98B5E" opacity="0.16"/>
-    <rect x="288" y="90" width="704" height="702" fill="none" stroke="#B98B5E" stroke-opacity="0.3" stroke-width="2"/>
-    <path d="M288 90 L992 792" stroke="#100B08" stroke-opacity="0.5" stroke-width="18"/>
-    <circle cx="1120" cy="414" r="208" fill="none" stroke="#B98B5E" stroke-opacity="0.4" stroke-width="8"/>
-    <circle cx="1120" cy="414" r="48" fill="#B98B5E" opacity="0.4"/>
-    <path d="M1248 630 L1440 324" stroke="#B98B5E" stroke-opacity="0.3" stroke-width="3"/>
-    <rect x="0" y="702" width="1600" height="198" fill="#100B08" opacity="0.55"/>
-    <line x1="160" y1="702" x2="960" y2="702" stroke="#B98B5E" stroke-opacity="0.35" stroke-width="2"/>
-    <line x1="320" y1="756" x2="544" y2="756" stroke="#B98B5E" stroke-opacity="0.22" stroke-width="2"/><line x1="448.00000000000006" y1="783" x2="672.0000000000001" y2="783" stroke="#B98B5E" stroke-opacity="0.22" stroke-width="2"/><line x1="576" y1="809.9999999999999" x2="800" y2="809.9999999999999" stroke="#B98B5E" stroke-opacity="0.22" stroke-width="2"/>
+      <rect x="0" y="0" width="832" height="900" fill="#100B08" opacity="0.62"/>
+      <rect x="832" y="0" width="768" height="900" fill="#2B211B" opacity="0.28"/>
+      <circle cx="935.703998401761" cy="360.69226833991706" r="348.0918788164854" fill="#100B08" opacity="0.92"/>
+      <path d="M500.5891498811543 900 Q935.703998401761 900.2346805054694 1370.8188469223678 900 Z" fill="#100B08" opacity="0.88"/>
+      <circle cx="1047.0933996230365" cy="277.15021742396056" r="83.5420509159565" fill="#B98B5E" opacity="0.5"/>
+      <path d="M832 0 V900" stroke="#ECE8DF" stroke-opacity="0.14" stroke-width="1.5"/>
+      <path d="M128 738 H672" stroke="#ECE8DF" stroke-opacity="0.2" stroke-width="2"/>
+      <circle cx="288" cy="180" r="19.2" fill="#B98B5E" opacity="0.7"/>
   <rect width="1600" height="900" filter="url(#grain)" opacity="0.55" style="mix-blend-mode:soft-light"/>
     <rect width="1600" height="900" fill="url(#vignette)"/>
     <rect x="22" y="22" width="1556" height="856" fill="none" stroke="#F4F3EF" stroke-opacity="0.10" stroke-width="1"/>

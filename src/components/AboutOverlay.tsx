@@ -61,7 +61,13 @@ export default function AboutOverlay({ open, onClose }: AboutOverlayProps) {
                   <p className="text-[clamp(24px,2.6vw,34px)] font-medium leading-none tracking-[-0.02em] text-ink">
                     {t(metric.value)}
                   </p>
-                  <p className="mt-2.5 text-[10px] uppercase tracking-[0.08em] text-muted">
+                  <p
+                    className={
+                      isRtl
+                        ? "mt-2.5 text-[11px] leading-relaxed text-muted"
+                        : "mt-2.5 text-[10px] uppercase tracking-[0.08em] text-muted"
+                    }
+                  >
                     {t(metric.label)}
                   </p>
                 </div>
@@ -80,7 +86,7 @@ export default function AboutOverlay({ open, onClose }: AboutOverlayProps) {
                       <p className="text-[12px] font-medium leading-snug text-ink">
                         {festival.name}
                       </p>
-                      <p className="mt-1 text-[10px] text-muted">
+                      <p className={isRtl ? "mt-1 text-[11px] text-muted" : "mt-1 text-[10px] text-muted"}>
                         {t(festival.place)}
                       </p>
                     </div>

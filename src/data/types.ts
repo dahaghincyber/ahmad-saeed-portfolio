@@ -1,8 +1,9 @@
-export type Lang = "en" | "ar";
+export type Lang = "en" | "ar" | "fa";
 
 export type Localized = {
   en: string;
   ar: string;
+  fa?: string;
 };
 
 export type Category = "reality" | "drama" | "documentary";

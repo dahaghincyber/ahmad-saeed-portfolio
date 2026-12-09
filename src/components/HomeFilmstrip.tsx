@@ -32,6 +32,31 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
 
   useEffect(() => {
     if (view !== "list") return;
+    let frame = 0;
+    const checkBottom = () => {
+      frame = 0;
+      const documentHeight = document.documentElement.scrollHeight;
+      if (window.scrollY + window.innerHeight >= documentHeight - 8) {
+        setActive((current) =>
+          current === projects.length - 1 ? current : projects.length - 1,
+        );
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(checkBottom);
+    };
+    checkBottom();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [view]);
+
+  useEffect(() => {
+    if (view !== "list") return;
     const nodes = frameRefs.current.filter(Boolean) as HTMLElement[];
     if (!nodes.length) return;
 
@@ -64,6 +89,27 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
       });
     }, listRef);
     return () => context.revert();
+  }, [view]);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const nodes = gsap.utils.toArray<HTMLElement>("[data-side-index-item]");
+    if (!nodes.length) return;
+    const tween = gsap.fromTo(
+      nodes,
+      { opacity: 0, scale: 0.985 },
+      {
+        opacity: 1,
+        scale: 1,
+        duration: 0.5,
+        stagger: 0.03,
+        ease: "power2.out",
+        clearProps: "transform,opacity",
+      },
+    );
+    return () => {
+      tween.kill();
+    };
   }, [view]);
 
   useEffect(() => {
@@ -118,10 +164,10 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
 
       <section
         className={cn(
-          "mx-auto pb-24",
+          "mx-auto",
           view === "list"
-            ? "filmstrip-stage w-[clamp(280px,27vw,440px)]"
-            : "flex min-h-screen w-[clamp(280px,42vw,640px)] flex-col justify-center pt-20 md:pt-0",
+            ? "filmstrip-stage w-[clamp(290px,28vw,430px)]"
+            : "flex min-h-screen w-[clamp(290px,36vw,520px)] flex-col justify-center pb-24 pt-20 md:pt-0",
         )}
       >
         {view === "list" ? (
@@ -166,8 +212,8 @@ function SideIndex({ items, side, active, onJump }: SideIndexProps) {
   return (
     <aside
       className={cn(
-        "pointer-events-none fixed inset-y-0 z-20 hidden w-[190px] flex-col justify-between py-24 lg:flex xl:w-[220px]",
-        side === "start" ? "start-5 xl:start-8" : "end-5 xl:end-8",
+        "pointer-events-none fixed inset-y-0 z-20 hidden w-[240px] flex-col justify-between px-8 py-24 lg:flex lg:px-12 xl:w-[280px]",
+        side === "start" ? "start-0" : "end-0",
       )}
     >
       {items.map((project) => {
@@ -177,13 +223,14 @@ function SideIndex({ items, side, active, onJump }: SideIndexProps) {
           <button
             key={project.slug}
             type="button"
+            data-side-index-item
             onClick={() => onJump(index)}
             aria-current={selected ? "true" : undefined}
             className={cn(
-              "pointer-events-auto flex w-full items-baseline justify-between gap-5 text-start transition-colors duration-300",
+              "pointer-events-auto flex w-full items-baseline justify-between gap-5 text-start transition-colors duration-[250ms]",
               selected
                 ? "text-ink"
-                : "text-[#CCCCCC] hover:text-secondary",
+                : "text-[#BDBDBD] hover:text-ink",
             )}
           >
             <span className="font-mono text-[9px] tracking-[0.08em]">
@@ -228,14 +275,14 @@ function ProjectFrame({
       <Link
         href={`/projects/${project.slug}/`}
         onClick={handleClick}
-        className="group relative block aspect-[4/3] overflow-hidden"
+        className="group relative block aspect-square overflow-hidden"
         aria-label={`${t(project.title)} — ${t(ui.home.openProject)}`}
       >
         <Image
           src={cover}
           alt=""
           fill
-          sizes="(min-width: 1024px) 27vw, 280px"
+          sizes="(min-width: 1024px) 28vw, 290px"
           priority={index < 2}
           className={cn(
             "object-cover transition-[opacity,filter] duration-700 ease-editorial",
@@ -313,13 +360,13 @@ function SliderView({ active, covers, onSelect, onStep }: SliderViewProps) {
       <div ref={stageRef}>
         <Link
           href={`/projects/${project.slug}/`}
-          className="group relative block aspect-[4/3] overflow-hidden"
+          className="group relative block aspect-square overflow-hidden"
         >
           <Image
             src={covers[active]}
             alt={t(project.title)}
             fill
-            sizes="(min-width: 1024px) 42vw, 280px"
+            sizes="(min-width: 1024px) 36vw, 290px"
             className="object-cover"
           />
           <span
@@ -395,7 +442,7 @@ function SliderView({ active, covers, onSelect, onStep }: SliderViewProps) {
                   "font-mono text-[10px] tracking-[0.08em] transition-colors",
                   index === active
                     ? "text-ink"
-                    : "text-[#CCCCCC] hover:text-secondary",
+                    : "text-[#BDBDBD] hover:text-ink",
                 )}
               >
                 {String(item.order).padStart(2, "0")}

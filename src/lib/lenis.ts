@@ -12,12 +12,10 @@ export function getLenis() {
 
 export function stopScroll() {
   instance?.stop();
-  document.body.style.overflow = "hidden";
 }
 
 export function startScroll() {
   instance?.start();
-  document.body.style.overflow = "";
 }
 
 export function scrollToElement(

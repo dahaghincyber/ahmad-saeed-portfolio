@@ -77,7 +77,7 @@ export default function Overlay({
       onKeyDown={trapFocus}
     >
       <div
-        className="absolute inset-0 bg-white/[0.92] backdrop-blur-md"
+        className="absolute inset-0 bg-white/[0.88] backdrop-blur-md"
         aria-hidden="true"
         onClick={onClose}
       />
@@ -93,7 +93,10 @@ export default function Overlay({
             <span>{t(ui.detail.close)}</span>
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          data-lenis-prevent
+        >
           <div className={cn("min-h-full", tone === "centered" && "flex items-center")}>
             {children}
           </div>

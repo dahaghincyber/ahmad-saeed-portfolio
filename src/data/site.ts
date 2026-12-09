@@ -1,5 +1,7 @@
 import type { Localized } from "./types";
 
+export const ENABLE_PERSIAN_PREVIEW = true;
+
 export const site = {
   email: "inquiries@ahmadsaeed.tv",
   url: "https://ahmadsaeid.ir",
@@ -181,6 +183,7 @@ export const ui = {
     } as Localized,
   },
   a11y: {
+    language: { en: "Language", ar: "اللغة" } as Localized,
     switchLang: { en: "Switch language to Arabic", ar: "التبديل إلى الإنجليزية" } as Localized,
     openMenu: { en: "Open navigation", ar: "فتح القائمة" } as Localized,
     closeOverlay: { en: "Close overlay", ar: "إغلاق النافذة" } as Localized,

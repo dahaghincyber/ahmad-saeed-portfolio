@@ -62,7 +62,7 @@ export default function ProjectDetail({ project, media }: ProjectDetailProps) {
 
   return (
     <article className="pb-24">
-      <div className="mx-auto max-w-[1600px] px-4 pt-24 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-[1600px] px-4 pt-28 sm:px-6 lg:px-10 lg:pt-32">
         <Link
           href="/"
           className={cn(
@@ -144,19 +144,19 @@ export default function ProjectDetail({ project, media }: ProjectDetailProps) {
         </div>
       </figure>
 
-      <section className="mx-auto mt-20 grid max-w-[1500px] gap-14 px-4 sm:px-6 md:grid-cols-[minmax(0,1.5fr)_minmax(0,0.8fr)] lg:px-10">
+      <section className="mx-auto mt-16 grid max-w-[1500px] gap-12 px-4 sm:px-6 md:grid-cols-[minmax(0,1.5fr)_minmax(0,0.8fr)] lg:px-10">
         <div>
           <p className="eyebrow text-muted">
             {t(isDocumentary ? ui.detail.approach : ui.detail.mechanics)}
           </p>
-          <div className="mt-6 space-y-6">
+          <div className="mt-5 space-y-5">
             {project.mechanics.map((mechanic, index) => (
               <div key={index} className="grid grid-cols-[2rem_1fr] gap-4">
                 <span className="font-mono text-[9px] tracking-[0.08em] text-muted">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <div>
-                  <h2 className="text-[13px] font-medium leading-snug text-ink">
+                  <h2 className="text-[12px] font-medium leading-snug text-ink">
                     {t(mechanic.label)}
                   </h2>
                   <p
@@ -164,7 +164,7 @@ export default function ProjectDetail({ project, media }: ProjectDetailProps) {
                       "mt-1.5 max-w-[52ch] text-secondary",
                       isRtl
                         ? "text-[13px] leading-[1.8]"
-                        : "text-[12px] leading-relaxed",
+                        : "text-[11px] leading-relaxed",
                     )}
                   >
                     {t(mechanic.text)}
@@ -177,13 +177,19 @@ export default function ProjectDetail({ project, media }: ProjectDetailProps) {
 
         <aside>
           <p className="eyebrow text-muted">{t(ui.detail.impact)}</p>
-          <div className="mt-6 space-y-6">
+          <div className="mt-5 space-y-5">
             {project.impact.map((item, index) => (
               <div key={index}>
-                <p className="text-[clamp(18px,1.8vw,22px)] font-medium leading-none text-ink">
+                <p className="text-[clamp(15px,1.4vw,18px)] font-medium leading-none text-ink">
                   {t(item.value)}
                 </p>
-                <p className="mt-1.5 text-[10px] uppercase tracking-[0.08em] text-muted">
+                <p
+                  className={
+                    isRtl
+                      ? "mt-1.5 text-[10px] leading-relaxed text-muted"
+                      : "mt-1.5 text-[9px] uppercase tracking-[0.08em] text-muted"
+                  }
+                >
                   {t(item.label)}
                 </p>
               </div>
@@ -246,19 +252,24 @@ export default function ProjectDetail({ project, media }: ProjectDetailProps) {
         </div>
       </section>
 
-      <section className="mx-auto mt-24 max-w-[1500px] px-4 pb-16 sm:px-6 lg:px-10">
+      <section className="mx-auto mt-28 max-w-[1500px] px-4 pb-20 sm:px-6 lg:px-10">
         <Link
           href={`/projects/${nextProject.slug}/`}
-          className="group flex flex-col gap-3"
+          className="group inline-flex flex-col gap-3"
         >
           <span className="eyebrow text-muted">{t(ui.detail.next)}</span>
-          <span className="flex items-baseline justify-between gap-6">
-            <span className="text-[clamp(22px,3vw,34px)] font-medium leading-none tracking-[-0.02em] text-ink transition-opacity group-hover:opacity-50">
+          <span className="flex items-center gap-3">
+            <span
+              className={cn(
+                "font-medium leading-snug text-ink transition-opacity group-hover:opacity-50",
+                isRtl ? "text-[15px]" : "text-[13px] tracking-[0.02em]",
+              )}
+            >
               {t(nextProject.title)}
             </span>
             <ArrowRight
               className={cn(
-                "h-5 w-5 shrink-0 text-muted transition group-hover:translate-x-1 group-hover:text-ink",
+                "h-3.5 w-3.5 shrink-0 text-muted transition group-hover:translate-x-1 group-hover:text-ink",
                 isRtl && "directional",
               )}
             />
@@ -337,7 +348,7 @@ type GalleryFigureProps = {
 };
 
 function GalleryFigure({ src, caption, index, wide = false }: GalleryFigureProps) {
-  const { t } = useLanguage();
+  const { t, isRtl } = useLanguage();
 
   return (
     <figure data-gallery-item data-gallery-index={index}>
@@ -356,7 +367,14 @@ function GalleryFigure({ src, caption, index, wide = false }: GalleryFigureProps
         />
       </div>
       <figcaption className="mt-2.5 flex items-baseline justify-between gap-4">
-        <span className="text-[10px] leading-relaxed text-muted">{t(caption)}</span>
+        <span
+          className={cn(
+            "leading-relaxed text-muted",
+            isRtl ? "text-[11px]" : "text-[10px]",
+          )}
+        >
+          {t(caption)}
+        </span>
         <span className="font-mono text-[9px] tracking-[0.08em] text-muted">
           {String(index).padStart(2, "0")}
         </span>

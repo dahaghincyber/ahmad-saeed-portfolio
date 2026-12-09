@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans_Arabic, Inter, JetBrains_Mono } from "next/font/google";
+import {
+  IBM_Plex_Sans_Arabic,
+  Inter,
+  JetBrains_Mono,
+  Vazirmatn,
+} from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { ViewModeProvider } from "@/context/ViewModeContext";
 import SiteShell from "@/components/SiteShell";
 import SmoothScroll from "@/components/SmoothScroll";
-import { site } from "@/data/site";
+import { ENABLE_PERSIAN_PREVIEW, site } from "@/data/site";
 import { resolveAllCovers } from "@/lib/media";
 
 const inter = Inter({
@@ -24,6 +29,13 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],
   weight: ["400", "500"],
   variable: "--font-arabic",
+  display: "swap",
+});
+
+const vazirmatn = Vazirmatn({
+  subsets: ["arabic"],
+  weight: ["300", "400", "500"],
+  variable: "--font-fa",
   display: "swap",
 });
 
@@ -81,7 +93,7 @@ export const metadata: Metadata = {
   },
 };
 
-const languageScript = `(function(){try{var lang=localStorage.getItem('as-lang');if(lang==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl';}if(sessionStorage.getItem('as-preloader-seen')==='1'||window.matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('preloader-seen');}}catch(e){}})();`;
+const languageScript = `(function(){try{var lang=localStorage.getItem('as-lang');var fa=${ENABLE_PERSIAN_PREVIEW ? "true" : "false"};if(lang==='ar'||(fa&&lang==='fa')){document.documentElement.lang=lang;document.documentElement.dir='rtl';}}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -96,7 +108,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: languageScript }} />
       </head>
       <body
-        className={`${inter.variable} ${jetBrainsMono.variable} ${plexArabic.variable}`}
+        className={`${inter.variable} ${jetBrainsMono.variable} ${plexArabic.variable} ${vazirmatn.variable}`}
       >
         <LanguageProvider>
           <ViewModeProvider>

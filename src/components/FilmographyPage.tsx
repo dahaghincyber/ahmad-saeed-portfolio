@@ -27,7 +27,7 @@ const projectSlugs: Record<string, string> = {
 };
 
 export default function FilmographyPage() {
-  const { t } = useLanguage();
+  const { t, isRtl } = useLanguage();
   const [filter, setFilter] = useState<Filter>("all");
 
   const rows = useMemo(
@@ -43,11 +43,16 @@ export default function FilmographyPage() {
 
   return (
     <div className="px-4 pb-24 sm:px-6 lg:px-10">
-      <header className="mx-auto max-w-[1500px] pb-10 pt-24 lg:pb-14 lg:pt-28">
+      <header className="mx-auto max-w-[1500px] pb-10 pt-28 lg:pb-14 lg:pt-32">
         <p className="eyebrow text-secondary">{t(ui.filmography.eyebrow)}</p>
         <div className="mt-5 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <h1 className="title-xl">{t(ui.filmography.title)}</h1>
-          <p className="max-w-sm text-[13px] leading-[1.75] text-secondary">
+          <p
+            className={cn(
+              "max-w-sm leading-[1.75] text-secondary",
+              isRtl ? "text-[14px]" : "text-[13px]",
+            )}
+          >
             {t(ui.filmography.intro)}
           </p>
         </div>
@@ -78,8 +83,16 @@ export default function FilmographyPage() {
           </p>
         </div>
 
-        <div className="mt-8 hidden overflow-x-auto border-t border-hairline md:block">
-          <table className="w-full min-w-[860px] border-collapse text-start">
+        <div className="mt-8 hidden border-t border-hairline md:block">
+          <table className="w-full table-fixed border-collapse text-start">
+            <colgroup>
+              <col style={{ width: "8%" }} />
+              <col style={{ width: "27%" }} />
+              <col style={{ width: "18%" }} />
+              <col style={{ width: "17%" }} />
+              <col style={{ width: "10%" }} />
+              <col style={{ width: "20%" }} />
+            </colgroup>
             <thead>
               <tr className="border-b border-hairline">
                 <th className="eyebrow py-3 pe-4 text-start font-normal text-muted">
@@ -128,18 +141,33 @@ export default function FilmographyPage() {
                       </span>
                     )}
                   </td>
-                  <td className="py-4 pe-4 align-baseline text-xs text-secondary">
+                  <td
+                    className={cn(
+                      "py-4 pe-4 align-baseline text-secondary",
+                      isRtl ? "text-[13px] leading-relaxed" : "text-xs",
+                    )}
+                  >
                     {t(entry.role)}
                   </td>
-                  <td className="py-4 pe-4 align-baseline text-xs text-secondary">
+                  <td
+                    className={cn(
+                      "py-4 pe-4 align-baseline text-secondary",
+                      isRtl ? "text-[13px] leading-relaxed" : "text-xs",
+                    )}
+                  >
                     {t(entry.format)}
                   </td>
                   <td className="py-4 pe-4 align-baseline">
-                    <span className="font-mono text-[11px] text-secondary">
+                    <span className={cn("font-mono text-secondary", isRtl ? "text-[12px]" : "text-[11px]")}>
                       {t(entry.episodes)}
                     </span>
                   </td>
-                  <td className="py-4 align-baseline text-xs leading-relaxed text-muted">
+                  <td
+                    className={cn(
+                      "py-4 align-baseline leading-relaxed text-muted",
+                      isRtl ? "text-[13px]" : "text-xs",
+                    )}
+                  >
                     {t(entry.notes)}
                   </td>
                 </tr>
@@ -177,13 +205,15 @@ export default function FilmographyPage() {
                     t(entry.title)
                   )}
                 </h2>
-                <p className="mt-1 text-xs text-secondary">
+                <p className={cn("mt-1 text-secondary", isRtl ? "text-[13px]" : "text-xs")}>
                   {t(entry.role)}
                   <span className="mx-2">·</span>
                   {t(entry.episodes)}
                 </p>
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-muted">{t(entry.notes)}</p>
+              <p className={cn("mt-3 leading-relaxed text-muted", isRtl ? "text-[13px]" : "text-xs")}>
+                {t(entry.notes)}
+              </p>
             </li>
           ))}
           {!rows.length && (

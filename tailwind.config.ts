@@ -16,7 +16,8 @@ const config: Config = {
       fontFamily: {
         sans: ["var(--font-inter)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
-        arabic: ["var(--font-arabic)", "system-ui", "sans-serif"],
+        arabic: ["var(--font-current-arabic)", "system-ui", "sans-serif"],
+        fa: ["var(--font-fa)", "system-ui", "sans-serif"],
       },
       letterSpacing: {
         brand: "0.08em",

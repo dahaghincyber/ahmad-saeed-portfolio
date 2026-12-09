@@ -56,7 +56,7 @@ export default function ContactOverlay({ open, onClose }: ContactOverlayProps) {
             >
               {site.email}
             </a>
-            <p className="mt-6 text-[11px] text-muted">
+            <p className={isRtl ? "mt-6 text-[12px] text-muted" : "mt-6 text-[11px] text-muted"}>
               {t(ui.contact.response)}
             </p>
           </div>

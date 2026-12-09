@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useViewMode } from "@/context/ViewModeContext";
-import { site, ui } from "@/data/site";
+import { ENABLE_PERSIAN_PREVIEW, site, ui } from "@/data/site";
 import { cn } from "@/lib/cn";
 import AboutOverlay from "./AboutOverlay";
 import ContactOverlay from "./ContactOverlay";
@@ -19,7 +19,7 @@ type SiteShellProps = {
 type OverlayName = "about" | "contact" | null;
 
 export default function SiteShell({ covers, children }: SiteShellProps) {
-  const { lang, t, toggleLang } = useLanguage();
+  const { lang, isRtl, t, setLang } = useLanguage();
   const pathname = usePathname();
   const [overlay, setOverlay] = useState<OverlayName>(null);
   const [progress, setProgress] = useState(0);
@@ -57,11 +57,15 @@ export default function SiteShell({ covers, children }: SiteShellProps) {
       <Preloader covers={covers} />
 
       <a href="#main" className="skip-link">
-        {lang === "en" ? "Skip to content" : "انتقل إلى المحتوى"}
+        {lang === "en"
+          ? "Skip to content"
+          : lang === "ar"
+            ? "انتقل إلى المحتوى"
+            : "رفتن به محتوا"}
       </a>
 
       <header className="fixed inset-x-0 top-0 z-50">
-        <div className="mx-auto flex max-w-[1800px] flex-col gap-3 px-3 py-4 sm:px-6 lg:h-16 lg:flex-row lg:items-center lg:justify-between lg:gap-3 lg:px-10 lg:py-0">
+        <div className="mx-auto flex max-w-[1800px] flex-col gap-2 px-3 pb-4 pt-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-3 lg:px-10">
           <div className="flex items-center justify-between gap-3 lg:contents">
             <div className="flex min-w-0 items-center gap-5 sm:gap-9">
               <Link
@@ -79,7 +83,7 @@ export default function SiteShell({ covers, children }: SiteShellProps) {
               )}
             </div>
 
-            <nav className="flex shrink-0 items-center gap-3 sm:gap-7">
+            <nav className="flex shrink-0 items-center gap-3 sm:gap-6">
               <Link
                 href="/filmography/"
                 className={cn(
@@ -100,40 +104,14 @@ export default function SiteShell({ covers, children }: SiteShellProps) {
               >
                 {t(ui.nav.about)}
               </button>
-              <button
-                type="button"
-                onClick={toggleLang}
-                aria-label={t(ui.a11y.switchLang)}
-                className="inline-flex items-center gap-1.5"
-              >
-                <span
-                  className={cn(
-                    "font-mono text-[10px] tracking-[0.08em] transition-colors",
-                    lang === "en" ? "text-ink" : "text-muted",
-                  )}
-                >
-                  EN
-                </span>
-                <span className="text-[9px] text-muted" aria-hidden="true">
-                  /
-                </span>
-                <span
-                  className={cn(
-                    "font-arabic text-[13px] leading-none transition-colors",
-                    lang === "ar" ? "font-medium text-ink" : "text-muted",
-                  )}
-                >
-                  عربي
-                </span>
-              </button>
+              <LanguageSwitcher className="hidden lg:flex" />
             </nav>
           </div>
 
-          {isHome && (
-            <div className="flex lg:hidden">
-              <ViewToggle />
-            </div>
-          )}
+          <div className="flex items-center justify-between gap-3 lg:hidden">
+            {isHome ? <ViewToggle /> : <span aria-hidden="true" />}
+            <LanguageSwitcher className="ms-auto" />
+          </div>
         </div>
       </header>
 
@@ -151,7 +129,7 @@ export default function SiteShell({ covers, children }: SiteShellProps) {
         onClick={() => setOverlay("contact")}
         className={cn(
           "fixed bottom-5 end-5 z-40 text-white mix-blend-difference transition-opacity hover:opacity-60 sm:bottom-6 sm:end-6",
-          lang === "ar"
+          isRtl
             ? "font-arabic text-[13px] font-medium"
             : "text-[10px] uppercase tracking-[0.12em]",
         )}
@@ -162,6 +140,71 @@ export default function SiteShell({ covers, children }: SiteShellProps) {
       <AboutOverlay open={overlay === "about"} onClose={closeOverlay} />
       <ContactOverlay open={overlay === "contact"} onClose={closeOverlay} />
     </>
+  );
+}
+
+function LanguageSwitcher({ className }: { className?: string }) {
+  const { lang, t, setLang } = useLanguage();
+
+  return (
+    <div
+      className={cn("flex items-center gap-1.5", className)}
+      role="group"
+      aria-label={t(ui.a11y.language)}
+    >
+      <button
+        type="button"
+        lang="en"
+        onClick={() => setLang("en")}
+        aria-pressed={lang === "en"}
+        className={cn(
+          "inline-flex w-[22px] items-center justify-center font-mono text-[10px] leading-none tracking-[0.08em] transition-colors duration-[250ms]",
+          lang === "en" ? "text-ink" : "text-[#B8B8B8] hover:text-secondary",
+        )}
+      >
+        EN
+      </button>
+      <span
+        className="inline-flex w-[6px] justify-center font-mono text-[9px] text-muted"
+        aria-hidden="true"
+      >
+        /
+      </span>
+      <button
+        type="button"
+        lang="ar"
+        onClick={() => setLang("ar")}
+        aria-pressed={lang === "ar"}
+        className={cn(
+          "inline-flex w-[34px] items-center justify-center font-arabic text-[13px] leading-none transition-colors duration-[250ms]",
+          lang === "ar" ? "text-ink" : "text-[#B8B8B8] hover:text-secondary",
+        )}
+      >
+        عربي
+      </button>
+      {ENABLE_PERSIAN_PREVIEW && (
+        <>
+          <span
+            className="inline-flex w-[6px] justify-center font-mono text-[9px] text-muted"
+            aria-hidden="true"
+          >
+            /
+          </span>
+          <button
+            type="button"
+            lang="fa"
+            onClick={() => setLang("fa")}
+            aria-pressed={lang === "fa"}
+            className={cn(
+              "inline-flex w-[44px] items-center justify-center font-arabic text-[13px] leading-none transition-colors duration-[250ms]",
+              lang === "fa" ? "text-ink" : "text-[#B8B8B8] hover:text-secondary",
+            )}
+          >
+            فارسی
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 

@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0.9" y2="1">
+    <linearGradient id="sky" x1="0" y1="0" x2="0.85" y2="1">
       <stop offset="0" stop-color="#061012"/>
-      <stop offset="0.48" stop-color="#172A2C"/>
+      <stop offset="0.6" stop-color="#172A2C"/>
       <stop offset="1" stop-color="#3D6060"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.68" cy="0.34" r="0.75">
-      <stop offset="0" stop-color="#C2B280" stop-opacity="0.5"/>
-      <stop offset="0.55" stop-color="#C2B280" stop-opacity="0.08"/>
+    <radialGradient id="glow" cx="0.66" cy="0.3" r="0.78">
+      <stop offset="0" stop-color="#C2B280" stop-opacity="0.36"/>
+      <stop offset="0.55" stop-color="#C2B280" stop-opacity="0.05"/>
       <stop offset="1" stop-color="#C2B280" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="vignette" cx="0.5" cy="0.46" r="0.78">
-      <stop offset="0.5" stop-color="#061012" stop-opacity="0"/>
-      <stop offset="1" stop-color="#061012" stop-opacity="0.62"/>
+    <radialGradient id="vignette" cx="0.5" cy="0.46" r="0.8">
+      <stop offset="0.48" stop-color="#061012" stop-opacity="0"/>
+      <stop offset="1" stop-color="#061012" stop-opacity="0.66"/>
     </radialGradient>
     <filter id="grain" x="0" y="0" width="100%" height="100%">
       <feTurbulence type="fractalNoise" baseFrequency="0.86" numOctaves="3" seed="1257283054" stitchTiles="stitch" result="noise"/>
@@ -24,12 +24,14 @@
   <rect width="1600" height="900" fill="url(#sky)"/>
   <rect width="1600" height="900" fill="url(#glow)"/>
   
-    <circle cx="416" cy="234" r="176" fill="#C2B280" opacity="0.3"/>
-    <path d="M544 144 q 19.2 -10.8 38.4 0 q 19.2 -10.8 38.4 0" fill="none" stroke="#C2B280" stroke-opacity="0.55" stroke-width="1.6"/><path d="M672 175.5 q 19.2 -10.8 38.4 0 q 19.2 -10.8 38.4 0" fill="none" stroke="#C2B280" stroke-opacity="0.55" stroke-width="1.6"/><path d="M800 207 q 19.2 -10.8 38.4 0 q 19.2 -10.8 38.4 0" fill="none" stroke="#C2B280" stroke-opacity="0.55" stroke-width="1.6"/><path d="M960 144 q 19.2 -10.8 38.4 0 q 19.2 -10.8 38.4 0" fill="none" stroke="#C2B280" stroke-opacity="0.55" stroke-width="1.6"/><path d="M1088 175.5 q 19.2 -10.8 38.4 0 q 19.2 -10.8 38.4 0" fill="none" stroke="#C2B280" stroke-opacity="0.55" stroke-width="1.6"/>
-    <rect x="0" y="702" width="1600" height="198" fill="#061012" opacity="0.55"/>
-    <path d="M98.84734621178359 702 C 90.84734621178359 540, 108.84734621178359 360, 94.84734621178359 468.9579384229146" fill="none" stroke="#061012" stroke-width="2.5" opacity="0.75"/><path d="M289.8253644891083 702 C 281.8253644891083 540, 299.8253644891083 360, 285.8253644891083 511.05209034495056" fill="none" stroke="#061012" stroke-width="2.5" opacity="0.75"/><path d="M438.02246568072593 702 C 430.02246568072593 540, 448.02246568072593 360, 434.02246568072593 556.1205062340014" fill="none" stroke="#061012" stroke-width="2.5" opacity="0.75"/><path d="M620.2368727214634 702 C 612.2368727214634 540, 630.2368727214634 360, 616.2368727214634 546.0386456726119" fill="none" stroke="#061012" stroke-width="2.5" opacity="0.75"/><path d="M812.1693353625014 702 C 804.1693353625014 540, 822.1693353625014 360, 808.1693353625014 424.68340495834127" fill="none" stroke="#061012" stroke-width="2.5" opacity="0.75"/><path d="M989.1466583404691 702 C 981.1466583404691 540, 999.1466583404691 360, 985.1466583404691 556.1033078511246" fill="none" stroke="#061012" stroke-width="2.5" opacity="0.75"/><path d="M1134.3229348389432 702 C 1126.3229348389432 540, 1144.3229348389432 360, 1130.3229348389432 436.28992683347315" fill="none" stroke="#061012" stroke-width="2.5" opacity="0.75"/><path d="M1339.5005973046646 702 C 1331.5005973046646 540, 1349.5005973046646 360, 1335.5005973046646 543.7438117484562" fill="none" stroke="#061012" stroke-width="2.5" opacity="0.75"/><path d="M1488.4092479459941 702 C 1480.4092479459941 540, 1498.4092479459941 360, 1484.4092479459941 557.6925202631392" fill="none" stroke="#061012" stroke-width="2.5" opacity="0.75"/>
-    <path d="M0 747 Q 480 729 960 747 T 1600 747" fill="none" stroke="#C2B280" stroke-opacity="0.2" stroke-width="1.2"/><path d="M0 792 Q 480 774 960 792 T 1600 792" fill="none" stroke="#C2B280" stroke-opacity="0.2" stroke-width="1.2"/><path d="M0 837 Q 480 819 960 837 T 1600 837" fill="none" stroke="#C2B280" stroke-opacity="0.2" stroke-width="1.2"/>
-    <path d="M0 702 L1600 702" stroke="#C2B280" stroke-opacity="0.3" stroke-width="1"/>
+      <rect x="0" y="0" width="832" height="900" fill="#061012" opacity="0.62"/>
+      <rect x="832" y="0" width="768" height="900" fill="#172A2C" opacity="0.28"/>
+      <circle cx="924.6548720523716" cy="363.57424958981574" r="399.6119210869074" fill="#061012" opacity="0.92"/>
+      <path d="M425.1399706937374 900 Q924.6548720523716 982.9727272745222 1424.1697734110057 900 Z" fill="#061012" opacity="0.88"/>
+      <circle cx="1052.530686800182" cy="267.667388528958" r="95.90686106085776" fill="#C2B280" opacity="0.5"/>
+      <path d="M832 0 V900" stroke="#ECE8DF" stroke-opacity="0.14" stroke-width="1.5"/>
+      <path d="M128 738 H672" stroke="#ECE8DF" stroke-opacity="0.2" stroke-width="2"/>
+      <circle cx="288" cy="180" r="19.2" fill="#C2B280" opacity="0.7"/>
   <rect width="1600" height="900" filter="url(#grain)" opacity="0.55" style="mix-blend-mode:soft-light"/>
     <rect width="1600" height="900" fill="url(#vignette)"/>
     <rect x="22" y="22" width="1556" height="856" fill="none" stroke="#F4F3EF" stroke-opacity="0.10" stroke-width="1"/>

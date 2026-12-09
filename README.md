@@ -117,6 +117,7 @@ The social share card is `public/og.png` (1200×630). Replace it if the branding
 | Content | File |
 | --- | --- |
 | Name, role, intro, all UI copy (EN/AR) | `src/data/site.ts` |
+| Persian preview copy | `src/data/fa.ts` |
 | Ten flagship projects (EN/AR) | `src/data/projects.ts` |
 | Filmography table | `src/data/filmography.ts` |
 | About bio, metrics, festivals | `src/data/site.ts` → `ui.about` |
@@ -126,7 +127,9 @@ The social share card is `public/og.png` (1200×630). Replace it if the branding
 
 The contact email is a clean placeholder: **inquiries@ahmadsaeed.tv**. Change it once in `src/data/site.ts`.
 
-Language preference is stored in `localStorage` under `as-lang`; the preloader remembers a session with `as-preloader-seen`.
+Language preference is stored in `localStorage` under `as-lang`. The preloader replays on every full document load and browser refresh, and is suppressed during internal SPA navigation by an in-memory flag.
+
+The temporary Persian review language is controlled by `ENABLE_PERSIAN_PREVIEW` in `src/data/site.ts`. Set it to `false` to remove `فارسی` from the switcher and fall back to English/Arabic. Persian metadata is intentionally isolated from the static `<head>`, sitemap, robots and social card.
 
 ---
 
@@ -136,7 +139,8 @@ The workspace contains private source presentations and spreadsheets. They are *
 
 - `.gitignore` excludes `*.pptx`, `*.xlsx`, `*.xls`, `*.docx`, `*.doc` and `source-docs/`.
 - `.dockerignore` repeats those exclusions, so private files never enter the Docker build context.
-- The public site only uses the identity **Ahmad Saeed / أحمد سعيد**.
+- The public English/Arabic site uses the identity **Ahmad Saeed / أحمد سعيد**.
+- The temporary Persian preview uses **احمد شفیعی / تهیه‌کننده و طراح فرمت** inside the FA UI only; static metadata, sitemap, robots and `og.png` stay in English/Arabic.
 - No private email addresses, employer names, studio names or addresses appear in the code or metadata.
 
 Do not remove those ignore rules. If you add other source material, place it in `source-docs/` (already ignored).

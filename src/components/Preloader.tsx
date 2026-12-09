@@ -4,7 +4,7 @@ import gsap from "gsap";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useIsomorphicLayoutEffect } from "@/lib/useIsomorphicLayoutEffect";
 
-const SESSION_KEY = "as-preloader-seen";
+let hasPlayedOnThisDocumentLoad = false;
 
 type PreloaderProps = {
   covers: string[];
@@ -22,25 +22,13 @@ export default function Preloader({ covers }: PreloaderProps) {
     finishedRef.current = true;
     timelineRef.current?.kill();
     setActive(false);
-    document.documentElement.classList.remove("is-preloading");
-    try {
-      window.sessionStorage.setItem(SESSION_KEY, "1");
-    } catch {
-      // Ignore storage failures.
-    }
   }, []);
 
   useIsomorphicLayoutEffect(() => {
     if (!active) return;
 
-    let seen = false;
-    try {
-      seen = window.sessionStorage.getItem(SESSION_KEY) === "1";
-    } catch {
-      seen = false;
-    }
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (seen || reduced) {
+    if (hasPlayedOnThisDocumentLoad || reduced) {
       setActive(false);
       return;
     }
@@ -55,14 +43,13 @@ export default function Preloader({ covers }: PreloaderProps) {
       return;
     }
 
-    document.documentElement.classList.add("is-preloading");
+    hasPlayedOnThisDocumentLoad = true;
 
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
-    const itemWidth = 18;
-    const itemHeight = 24;
+    const size = 14;
     const gap = 8;
-    const totalHeight = thumbs.length * itemHeight + (thumbs.length - 1) * gap;
+    const totalHeight = thumbs.length * size + (thumbs.length - 1) * gap;
     const startY = (viewportHeight - totalHeight) / 2;
     const centerX = viewportWidth / 2;
     const rects = thumbs.map((thumb) => thumb.getBoundingClientRect());
@@ -88,31 +75,26 @@ export default function Preloader({ covers }: PreloaderProps) {
       });
       timeline.to(
         thumb,
-        { opacity: 1, duration: 0.18, ease: "power1.out" },
-        index * 0.015,
+        { opacity: 1, duration: 0.14, ease: "power1.out" },
+        index * 0.02,
       );
       timeline.to(
         thumb,
         {
-          x: centerX - itemWidth / 2,
-          y: startY + index * (itemHeight + gap),
-          width: itemWidth,
-          height: itemHeight,
-          duration: 0.42,
+          x: centerX - size / 2,
+          y: startY + index * (size + gap),
+          width: size,
+          height: size,
+          duration: 0.45,
         },
-        0.3,
+        0.5,
       );
     });
 
-    timeline.to(
-      root,
-      { opacity: 0, duration: 0.22, ease: "power1.out" },
-      0.72,
-    );
+    timeline.to(root, { opacity: 0, duration: 0.2, ease: "power1.out" }, 0.95);
 
     return () => {
       timeline.kill();
-      document.documentElement.classList.remove("is-preloading");
     };
   }, [active, close]);
 
@@ -135,7 +117,7 @@ export default function Preloader({ covers }: PreloaderProps) {
     <div
       ref={rootRef}
       data-preloader
-      className="fixed inset-0 z-[90] flex cursor-pointer items-center justify-center bg-canvas"
+      className="fixed inset-0 z-[90] flex cursor-pointer items-center justify-center bg-white"
       onClick={close}
       aria-hidden="true"
     >
@@ -145,7 +127,7 @@ export default function Preloader({ covers }: PreloaderProps) {
             key={`${cover}-${index}`}
             data-thumb
             aria-hidden="true"
-            className="relative block h-6 w-[18px] overflow-hidden bg-surface bg-cover bg-center grayscale"
+            className="relative block h-[14px] w-[14px] overflow-hidden bg-surface bg-cover bg-center grayscale opacity-0"
             style={{ backgroundImage: `url(${cover})` }}
           />
         ))}
