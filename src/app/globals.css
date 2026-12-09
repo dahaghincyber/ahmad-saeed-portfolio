@@ -1,0 +1,225 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #f4f3ef;
+  --bg-surface: #eae8e1;
+  --bg-overlay: rgba(244, 243, 239, 0.88);
+  --ink-primary: #111111;
+  --ink-secondary: #555555;
+  --ink-muted: #9a9891;
+  --border-hairline: rgba(17, 17, 17, 0.12);
+  --accent-cinema: #b83b28;
+  --header-h: 56px;
+  color-scheme: light;
+}
+
+* {
+  border-color: var(--border-hairline);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--bg-canvas);
+  scroll-behavior: auto;
+}
+
+body {
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  font-feature-settings: "ss01" 1, "cv11" 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+[dir="rtl"] body {
+  font-family: var(--font-arabic), system-ui, sans-serif;
+}
+
+::selection {
+  background: var(--accent-cinema);
+  color: var(--bg-canvas);
+}
+
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 1px solid var(--ink-primary);
+  outline-offset: 3px;
+}
+
+.font-arabic {
+  font-family: var(--font-arabic), system-ui, sans-serif;
+}
+
+.brand {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-primary);
+}
+
+.eyebrow {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.tag {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.nav-link {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.title-xl {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: clamp(40px, 8vw, 96px);
+  font-weight: 500;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  color: var(--ink-primary);
+}
+
+.index-title {
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+[dir="rtl"] .brand {
+  font-family: var(--font-arabic), system-ui, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+[dir="rtl"] .eyebrow,
+[dir="rtl"] .tag {
+  font-family: var(--font-arabic), system-ui, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.7;
+}
+
+[dir="rtl"] .nav-link {
+  font-family: var(--font-arabic), system-ui, sans-serif;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+[dir="rtl"] .title-xl {
+  font-family: var(--font-arabic), system-ui, sans-serif;
+  letter-spacing: 0;
+  line-height: 1.12;
+}
+
+[dir="rtl"] .index-title {
+  font-family: var(--font-arabic), system-ui, sans-serif;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.6;
+}
+
+[dir="rtl"] .directional {
+  transform: scaleX(-1);
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.is-preloading,
+.is-preloading body {
+  overflow: hidden;
+}
+
+.preloader-seen [data-preloader] {
+  display: none !important;
+}
+
+.glass {
+  background: var(--bg-overlay);
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  backdrop-filter: blur(18px) saturate(1.1);
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  inset-inline-start: 16px;
+  z-index: 100;
+  background: var(--ink-primary);
+  color: var(--bg-canvas);
+  padding: 10px 16px;
+  font-size: 12px;
+  transition: top 0.2s ease;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+img {
+  max-width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  [data-preloader] {
+    display: none !important;
+  }
+}

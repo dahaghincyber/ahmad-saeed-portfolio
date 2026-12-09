@@ -1,0 +1,163 @@
+# Ahmad Saeed — Bilingual Portfolio
+
+A production-ready, statically exported portfolio for **Ahmad Saeed (أحمد سعيد)**, executive producer and format creator. Built with Next.js 15 (App Router), TypeScript, Tailwind CSS, GSAP and Lenis.
+
+- Instant **English / Arabic** switching with full `LTR ↔ RTL` layout and persisted preference.
+- Interactive 3-column filmstrip home, project case studies, minimap, scroll progress and trailer modal.
+- Frosted About overlay, filterable filmography, opening preloader.
+- Pure static export (`out/`) — deploys to PastaCloud, any static host, or runs fully offline on Windows.
+
+---
+
+## 1. Stack
+
+| Layer | Choice |
+| --- | --- |
+| Framework | Next.js 15 (App Router, `output: "export"`) |
+| Language | TypeScript (strict) |
+| Styling | Tailwind CSS 3.4 + logical properties (`ms-`, `me-`, `start-`, `end-`) |
+| Motion | GSAP + Lenis |
+| Fonts | Inter, JetBrains Mono, IBM Plex Sans Arabic (self-hosted via `next/font`) |
+| Images | Local files in `public/images/projects/` (`images.unoptimized`) |
+
+---
+
+## 2. Local development
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000`.
+
+### Production build
+
+```bash
+npm run build
+```
+
+The static bundle is written to `out/`. No server runtime is required.
+
+---
+
+## 3. Offline one-click preview (Windows)
+
+Double-click **`start-offline.bat`**.
+
+- Installs dependencies first if `node_modules` is missing (`npm install` needs internet once).
+- Builds the site if `out/index.html` is missing.
+- Starts a **zero-dependency** Node static server on `http://localhost:3456`.
+- Opens the default browser automatically.
+
+The server (`scripts/serve-offline.mjs`) uses only Node built-ins (`http`, `fs`, `path`), so the preview itself needs no internet. Press `Ctrl+C` in the window to stop it.
+
+You can also run `npm run preview` after a build.
+
+---
+
+## 4. PastaCloud deployment
+
+1. Push this repository to GitHub (private is fine).
+2. In PastaCloud, create a new app and connect the repository.
+3. Use these settings:
+
+   | Setting | Value |
+   | --- | --- |
+   | Runtime / Type | **Static Site** (Node.js build step is enough) |
+   | Build command | `npm run build` |
+   | Output directory | `out` |
+   | Node version | 20 or newer |
+   | Environment variables | none |
+
+4. Deploy. PastaCloud serves the contents of `out/` as static files. Because the build uses `trailingSlash: true`, deep links such as `/projects/alderee/` resolve cleanly to `projects/alderee/index.html`.
+
+If PastaCloud asks for a start command, leave it empty or use `npx serve out`; the site is fully static.
+
+---
+
+## 5. Replacing the placeholder artwork
+
+Every project currently ships with generated, text-free editorial SVG stills:
+
+```
+public/images/projects/<slug>/cover.svg
+public/images/projects/<slug>/still-01.svg … still-05.svg
+```
+
+To use real photography, drop files into the same folder using these names:
+
+- `cover.jpg` (preferred; also `.jpeg`, `.png`, `.webp`, `.avif`)
+- `still-01.jpg` … `still-05.jpg`
+
+Resolution is done at build time in `src/lib/media.ts`: a real JPG/PNG is used automatically when present, otherwise the SVG placeholder remains. Keep covers around **1600×1000** and stills around **1600×900**. The site is designed around text-free stills.
+
+---
+
+## 6. Editing content
+
+| Content | File |
+| --- | --- |
+| Name, role, intro, all UI copy (EN/AR) | `src/data/site.ts` |
+| Ten flagship projects (EN/AR) | `src/data/projects.ts` |
+| Filmography table | `src/data/filmography.ts` |
+| About bio, metrics, festivals | `src/data/site.ts` → `ui.about` |
+| Contact email | `src/data/site.ts` → `site.email` |
+| Colours, type scale, layout rules | `DESIGN_SYSTEM.md` |
+| Design tokens | `src/app/globals.css` / `tailwind.config.ts` |
+
+The contact email is a clean placeholder: **inquiries@ahmadsaeed.tv**. Change it once in `src/data/site.ts`.
+
+Language preference is stored in `localStorage` under `as-lang`; the preloader remembers a session with `as-preloader-seen`.
+
+---
+
+## 7. Privacy / repository hygiene
+
+The workspace contains private source presentations and spreadsheets. They are **never committed**:
+
+- `.gitignore` excludes `*.pptx`, `*.xlsx`, `*.xls`, `*.docx`, `*.doc` and `source-docs/`.
+- The public site only uses the identity **Ahmad Saeed / أحمد سعيد**.
+- No private email addresses, employer names, studio names or addresses appear in the code or metadata.
+
+Do not remove those ignore rules. If you add other source material, place it in `source-docs/` (already ignored).
+
+---
+
+## 8. GitHub backup
+
+If the GitHub CLI (`gh`) is available and authenticated:
+
+```bash
+gh repo create ahmad-saeed-portfolio --private --source=. --remote=origin --push
+```
+
+If `gh` is not installed, install it, then run these three commands once:
+
+```bash
+gh auth login
+gh repo create ahmad-saeed-portfolio --private --source=. --remote=origin
+git push -u origin main
+```
+
+The repository already has an initial commit on the `main` branch.
+
+---
+
+## 9. Project structure
+
+```
+src/
+  app/                  # routes: /, /filmography, /projects/[slug]
+  components/           # shell, preloader, filmstrip, overlays, detail
+  context/              # LanguageContext (EN/AR + dir)
+  data/                 # site copy, projects, filmography, labels
+  lib/                  # media resolution, lenis helpers, utils
+public/
+  images/projects/      # covers and stills per slug
+scripts/
+  generate-artwork.mjs  # regenerates placeholder SVGs
+  serve-offline.mjs     # built-in-only static server
+start-offline.bat
+DESIGN_SYSTEM.md
+```
