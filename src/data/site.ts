@@ -2,7 +2,7 @@ import type { Localized } from "./types";
 
 export const site = {
   email: "inquiries@ahmadsaeed.tv",
-  url: "https://ahmadsaeed.tv",
+  url: "https://ahmadsaeid.ir",
   name: { en: "Ahmad Saeed", ar: "أحمد سعيد" } as Localized,
   role: {
     en: "Executive Producer & Format Creator",

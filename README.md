@@ -74,6 +74,22 @@ You can also run `npm run preview` after a build.
 
 If PastaCloud asks for a start command, leave it empty or use `npx serve out`; the site is fully static.
 
+### Docker image (PastaCloud Basic 256 MiB)
+
+The repository also includes a two-stage `Dockerfile`: `node:20-alpine` builds `out/`, then `nginx:alpine` serves it on port 80. The runtime image contains only Nginx and static files, so the 256 MiB plan is comfortable.
+
+```bash
+docker build -t ahmad-saeed-portfolio .
+docker run --rm -p 8080:80 ahmad-saeed-portfolio
+```
+
+Open `http://localhost:8080`. For PastaCloud, use the Dockerfile and set the container port to **80**.
+
+- Health probe: `GET /health` returns `200 OK`.
+- Missing routes return `404.html`.
+- Gzip is enabled; `/_next/static/` is cached for one year, images for 30 days, and HTML is `no-cache`.
+- `.dockerignore` keeps private presentations, spreadsheets and local build output out of the build context.
+
 ---
 
 ## 5. Replacing the placeholder artwork
@@ -119,6 +135,7 @@ Language preference is stored in `localStorage` under `as-lang`; the preloader r
 The workspace contains private source presentations and spreadsheets. They are **never committed**:
 
 - `.gitignore` excludes `*.pptx`, `*.xlsx`, `*.xls`, `*.docx`, `*.doc` and `source-docs/`.
+- `.dockerignore` repeats those exclusions, so private files never enter the Docker build context.
 - The public site only uses the identity **Ahmad Saeed / أحمد سعيد**.
 - No private email addresses, employer names, studio names or addresses appear in the code or metadata.
 
@@ -169,5 +186,8 @@ scripts/
   generate-artwork.mjs  # regenerates placeholder SVGs
   serve-offline.mjs     # built-in-only static server
 start-offline.bat
+Dockerfile              # Node build stage + Nginx runtime
+.dockerignore           # private source and build-output exclusions
+nginx.conf              # static serving, /health, gzip, cache headers
 DESIGN_SYSTEM.md
 ```

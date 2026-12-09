@@ -1,0 +1,41 @@
+# Docker build context.
+# Private source documents must never be sent to the builder or image.
+
+# dependencies and generated output
+node_modules
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+
+# version control and local tooling
+.git
+.gitignore
+.vercel
+
+# private source documents
+*.pptx
+*.xlsx
+*.xls
+*.docx
+*.doc
+**/*.pptx
+**/*.xlsx
+**/*.xls
+**/*.docx
+**/*.doc
+source-docs/
+
+# local environment and logs
+.env
+.env.*
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# documentation and local Windows launcher
+README.md
+DESIGN_SYSTEM.md
+ahmad_saeed_design_system.md
+start-offline.bat

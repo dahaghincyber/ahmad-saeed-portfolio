@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ahmadsaeed.tv/sitemap.xml
+Sitemap: https://ahmadsaeid.ir/sitemap.xml
