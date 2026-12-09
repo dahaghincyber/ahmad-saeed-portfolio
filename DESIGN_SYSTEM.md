@@ -1,94 +1,101 @@
-# DESIGN SYSTEM — AHMAD SAEED (Executive Producer & Format Creator)
+# DESIGN SYSTEM — AHMAD SAEED (V2)
 
-**Visual Reference:** Stark Editorial Minimalism & Interactive Filmstrip Gallery (inspired by `cathydolle.com`), re-engineered for a bilingual (**EN / AR**) TV & Documentary Executive Producer portfolio.
-
----
-
-## 1. Core Aesthetic & Brand Philosophy
-- **Tone:** Architectural, cinematic, authoritative, uncluttered.
-- **Key Adaptation from Reference:** Instead of fashion-magazine micro-contrast, we use **Warm Editorial Paper (`#F4F3EF`)** and **Deep Ink (`#111111`)** so colorful TV/Reality stills feel curated and gallery-grade, while Arabic and English typography remain effortlessly legible for broadcast executives.
-- **No Raw Persian Posters:** All project cards use clean, text-free 16:9 or 4:5 cinematic stills/loops. Inactive frames are slightly desaturated (`saturate(0.35)`) and snap to full color (`saturate(1)`) when centered/active.
+Stark editorial minimalism for a bilingual EN / AR executive producer and format creator. The site behaves like a printed portfolio: white space, proportion, restrained type, and images treated as exhibits.
 
 ---
 
-## 2. Color Tokens
-| Token | Hex | Usage |
+## 1. Core Tokens
+
+| Token | Value | Use |
 | :--- | :--- | :--- |
-| `--bg-canvas` | `#F4F3EF` | Primary page background (warm editorial off-white) |
-| `--bg-surface` | `#EAE8E1` | Subtle card/table hover surfaces, placeholders |
-| `--bg-overlay` | `rgba(244, 243, 239, 0.88)` | Frosted glass `About` & `Contact` drawer (`backdrop-filter: blur(18px)`) |
-| `--ink-primary` | `#111111` | Active titles, primary body text, active nav links |
-| `--ink-secondary` | `#555555` | Metadata, roles, episode counts, subtitles |
-| `--ink-muted` | `#9A9891` | Inactive index items in the 3-column list (higher contrast than `#ccc` for Arabic legibility) |
-| `--border-hairline` | `rgba(17, 17, 17, 0.12)` | 1px dividers, filmography table rows |
-| `--accent-cinema` | `#B83B28` | Micro-accent for active indicator dot / live status only |
+| `--bg-canvas` | `#FFFFFF` | Gallery-white page |
+| `--ink-primary` | `#111111` | Active titles, body ink |
+| `--ink-secondary` | `#555555` | Editorial body copy |
+| `--ink-muted` | `#B8B8B8` | Inactive navigation |
+| Side index inactive | `#CCCCCC` | Home index columns |
+| `--border-hairline` | `rgba(17,17,17,0.10)` | Table rules only |
+| `--bg-overlay` | `rgba(255,255,255,0.92)` | Frosted overlays |
+
+No beige surfaces, coloured accents, card fills, pill buttons or decorative shadows.
 
 ---
 
-## 3. Typography (Bilingual EN / AR)
-Load via `next/font/google`:
-- **English Display & UI:** `Inter` or `Plus Jakarta Sans` (Weights: 400, 500, 600)
-- **English Index Numbers / Metadata:** `JetBrains Mono` (Weight: 400)
-- **Arabic Display & UI:** `IBM Plex Sans Arabic` (Weights: 400, 500, 600) — clean, geometric, pairs seamlessly with Inter.
+## 2. Typography
 
-### Type Scale
-| Element | English (`dir="ltr"`) | Arabic (`dir="rtl"`) |
-| :--- | :--- | :--- |
-| **Brand Wordmark** | `13px`, `600`, `tracking-[0.14em]`, `UPPERCASE` | `15px`, `600`, `tracking-normal` |
-| **Nav Links** | `11px`, `500`, `tracking-[0.12em]`, `UPPERCASE` | `13px`, `500` |
-| **Index List Items** | `12px`, `500`, `tracking-[0.06em]`, `UPPERCASE` | `14px`, `500`, `line-height: 1.6` |
-| **Project Hero Title** | `clamp(28px, 4vw, 48px)`, `500`, `tracking-[-0.02em]` | `clamp(28px, 4vw, 48px)`, `600` |
-| **Body / Logline** | `15px`, `400`, `line-height: 1.65`, `max-w-[60ch]` | `16px`, `400`, `line-height: 1.85`, `max-w-[60ch]` |
-| **Metadata / Labels** | `11px`, `JetBrains Mono`, `UPPERCASE` | `12px`, `IBM Plex Sans Arabic` |
+- English UI: Inter 400/500/600.
+- English labels: JetBrains Mono 400.
+- Arabic: IBM Plex Sans Arabic 400/500.
+- Navigation: 11px uppercase / `0.08em` tracking (EN); 13px medium (AR).
+- Index titles: 11px uppercase (EN); 13px medium (AR).
+- Editorial body: 13–14px (EN); 14px with generous leading (AR).
+- Page titles top out at 40px. No 60–96px marketing headlines.
+- Arabic never receives synthetic bolding; weights stop at 500.
 
 ---
 
-## 4. Layout Architecture & Key Interactions
+## 3. Persistent Frame
 
-### A. Global Persistent Frame (Fixed Edges)
-- **Top-Left (EN) / Top-Right (AR):** `AHMAD SAEED` / `أحمد سعيد` (clicks back to Home).
-- **Top-Center-Left:** View toggle `LIST | SLIDER` (on Home) or `← BACK TO INDEX` (on Project Detail).
-- **Top-Right (EN) / Top-Left (AR):** `ABOUT` | `FILMOGRAPHY` | `EN / عربي` language switcher.
-- **Bottom-Right (EN) / Bottom-Left (AR):** Fixed `CONTACT` trigger.
-- **Bottom-Left (EN) / Bottom-Right (AR):** Scroll progress percentage (`0%` → `100%`) on Project Detail pages.
+- Fixed transparent header. No border, no background, no shadow.
+- Start: `AHMAD SAEED` / `أحمد سعيد`.
+- Near start on Home only: plain `LIST / SLIDER` toggle. Active ink is `#111111`; inactive is `#B8B8B8`.
+- End: `FILMOGRAPHY` / `ABOUT` / `EN / عربي`.
+- Bottom-end: plain `CONTACT` / `تواصل`.
+- Bottom-start: 10px monospace scroll percentage.
+- No site footer.
 
-### B. Opening Preloader (00:00 – 00:02)
-- Centered horizontal strip of 10 tiny grayscale project thumbnails (`16px × 20px`) that smoothly expand via GSAP into the vertical center filmstrip column. Total duration: **≤ 1.1 seconds** (skippable on click/scroll).
-
-### C. Home Page — 3-Column Interactive Filmstrip (00:03 – 00:12)
-- **Left Column (`25%` width, sticky):** Projects `01/` to `05/` — **Reality Formats & Scripted Drama** (`Alderee`, `Ziyafet`, `Mr. Judge`, `Our Home`, `Let's Build`).
-- **Center Column (`42%` width, scrollable with Lenis):** Vertical continuous stack of project cover frames (`aspect-[4/3]` or `aspect-[16/10]`, `gap: 0` or `4px`).
-  - As the user scrolls, the frame intersecting the viewport center becomes **Active**: full color, subtle scale `1.0`, and its corresponding title in the left/right column highlights in `--ink-primary` while others dim to `--ink-muted`.
-  - Hovering over the center frame shows a minimal custom cursor pill: `OPEN PROJECT` / `عرض المشروع`.
-  - Clicking any title in the side columns smoothly scrolls the center filmstrip to that project; clicking the active frame navigates to `/projects/[slug]`.
-- **Right Column (`25%` width, sticky):** Projects `06/` to `10/` — **International Documentaries & Formats** (`Bad Safar`, `Karsaz`, `Bride of the Flood`, `Maher`, `No-Return Flight`).
-- **Mobile (`< 1024px`):** Collapses cleanly to a single-column vertical editorial feed with index number + title below each frame.
-
-### D. Project Case Study Page (00:13 – 00:18)
-- **Top Metadata Bar:** Project Title, Role (`Executive Producer` / `Format Creator`), Format Specs (`Episodes`, `Duration`, `Genre`, `Year`, `Broadcast / Status`), and `WATCH TRAILER` button (opens clean video modal).
-- **Main Content Column (`78%` width):**
-  1. Hero 16:9 still / trailer preview.
-  2. Concise **Logline** + **Format Mechanics / Impact** (e.g., `800K+ Avg. Views per Episode` for *Mr. Judge*).
-  3. Vertical editorial gallery of production stills (full-bleed and 2-column paired frames).
-  4. Bottom prompt: `NEXT PROJECT →`.
-- **Sticky Right Thumbnail Minimap (`12%` width, fixed right on LTR / left on RTL):** Vertical stack of tiny thumbnails of the page's gallery images with an active viewport indicator frame, allowing instant jump-scrolling.
-- **Bottom scroll percentage (`0%`–`100%`)** anchored to the inline-start bottom corner.
-
-### E. Frosted `ABOUT` Overlay (00:18 – 00:21)
-- Clicking `ABOUT` reveals a full-screen frosted glass overlay (`--bg-overlay`) over the current page without losing scroll position.
-- Contains:
-  1. Short Producer Bio (Architectural background + storytelling philosophy).
-  2. **4 Key Metrics Row:** `10+ Years` | `200+ Broadcast Hours` | `800K+ Avg. Digital Views` | `Intl. Festival Selections`.
-  3. **Festivals & Recognition:** Monochrome text/laurel list (*Visions du Réel*, *Ischia Film Festival*, *LOFF London*, *Écrans des Mondes Paris*).
-  4. Direct Business Contact & Co-Production Inquiry CTA.
-
-### F. `FILMOGRAPHY` Index Page (Replaces `PLAYGROUND`)
-- Clean, filterable minimalist table (`ALL` / `REALITY FORMATS` / `DRAMA` / `DOCUMENTARIES`) listing curated works with Year (Gregorian), Title, Role, Format, Episodes, and Festival/Broadcast Notes.
+On narrow screens the view toggle moves to a second header row so nothing overlaps.
 
 ---
 
-## 5. Implementation Notes
-- RTL/LTR uses logical utilities only (`ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, `border-s`, `border-e`, `text-start`, `text-end`).
-- Language switching is instant and client-side, persisted in `localStorage` under `as-lang`; `dir` and `lang` update on `<html>`.
-- Motion: GSAP for the preloader, filmstrip entrance and slider transitions; Lenis for inertial scrolling. All motion respects `prefers-reduced-motion`.
-- Focus states are always visible (1px ink outline with 3px offset). Overlays close on `Escape`, trap scroll, and restore focus.
+## 4. Preloader
+
+- Pure white full-screen void.
+- Ten project thumbnails, each `18 × 24px`, in one centred horizontal row with an `8px` gap and a subtle staggered fade.
+- The row contracts into a centred vertical stack, then the white layer fades into the live filmstrip.
+- Total duration under 1.1 seconds. No text.
+
+---
+
+## 5. Home — Three-Column Filmstrip
+
+- Opens directly into the filmstrip; no hero headline.
+- Centre column width: `clamp(280px, 27vw, 440px)`.
+- Frames: `4:3`, edge-to-edge, zero gap, clean images with no badges or labels inside.
+- The first frame is optically centred in the viewport on desktop.
+- Inactive frames: `opacity: 0.92`, desaturated. Active frame: full vibrancy.
+- Hover: `bg-black/25` scrim plus 11px uppercase `OPEN PROJECT` / `عرض المشروع`. No pill.
+- Side indexes are fixed, full height, `py-24`, with five rows on each side using `justify-between`.
+- Inactive rows: `#CCCCCC`; active row: `#111111`. Clicking a row scrolls the filmstrip with Lenis.
+- Mobile: single clean column with index + title below each image.
+
+---
+
+## 6. Project Detail
+
+- Return cue: micro-text `← INDEX` / `← الأعمال` or `SCROLL UP TO INDEX`.
+- Compact three-part header: 15–16px title + short synopsis; borderless ROLE / FORMAT / EPISODES / YEAR metadata; underlined `WATCH TRAILER ↗`.
+- Hero frame: `78vw` max, dramatic 16:9 crop.
+- Borderless mechanics and impact strip.
+- Gallery: alternating wide single frames and 2-up pairs, 10px captions, no boxes.
+- Minimap: frameless floating stack of `36px` thumbnails with `4px` gaps; a single 1px ink frame glides over the active image.
+- Closing `NEXT PROJECT →` link. No footer.
+
+---
+
+## 7. Overlays
+
+- Full-screen white glass: `rgba(255,255,255,0.92)` with 12px blur.
+- About: short bio, borderless metrics, festival list, direct contact.
+- Contact: inquiry types (`FORMAT LICENSING`, `CO-PRODUCTION`, `COMMISSIONS`), direct email, response note.
+- Titles cap around 32px. No centred marketing slogans.
+- Close is plain text; overlays close on `Escape`, trap scroll and restore focus.
+
+---
+
+## 8. Motion & Accessibility
+
+- GSAP for the preloader and first-view entrance; Lenis for desktop scrolling.
+- All motion respects `prefers-reduced-motion`.
+- Focus outline: 1px ink at 3px offset.
+- Logical properties throughout for LTR / RTL; directional arrows flip in Arabic.
+- Arabic body copy uses additional leading and size to protect diacritics and dots.

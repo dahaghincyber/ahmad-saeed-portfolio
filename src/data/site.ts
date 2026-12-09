@@ -9,10 +9,6 @@ export const site = {
     ar: "منتج تنفيذي ومبتكر فورمات",
   } as Localized,
   years: "2014—2025",
-  intro: {
-    en: "Television with a spine — formats and documentaries built on real people, real stakes and a clear point of view.",
-    ar: "تلفزيون له عمود فقري: فورمات وأفلام وثائقية تقوم على أناس حقيقيين ورهانات حقيقية ووجهة نظر واضحة.",
-  } as Localized,
 };
 
 export const ui = {
@@ -33,12 +29,13 @@ export const ui = {
       ar: "فورمات وأفلام وثائقية دولية",
     } as Localized,
     of: { en: "of", ar: "من" } as Localized,
-    view: { en: "View", ar: "عرض" } as Localized,
+    view: { en: "View mode", ar: "طريقة العرض" } as Localized,
   },
   detail: {
-    back: { en: "Back to Index", ar: "العودة إلى الفهرس" } as Localized,
-    watchTrailer: { en: "Watch Trailer", ar: "شاهد الإعلان" } as Localized,
+    back: { en: "Index", ar: "الأعمال" } as Localized,
+    watchTrailer: { en: "Watch Trailer", ar: "مشاهدة الإعلان" } as Localized,
     role: { en: "Role", ar: "الدور" } as Localized,
+    format: { en: "Format", ar: "الفورمات" } as Localized,
     episodes: { en: "Episodes", ar: "الحلقات" } as Localized,
     duration: { en: "Duration", ar: "المدة" } as Localized,
     genre: { en: "Genre", ar: "النوع" } as Localized,
@@ -46,7 +43,7 @@ export const ui = {
     broadcast: { en: "Broadcast / Status", ar: "البث / الحالة" } as Localized,
     logline: { en: "Logline", ar: "الفكرة" } as Localized,
     mechanics: { en: "Format Mechanics", ar: "آليات الفورمات" } as Localized,
-    approach: { en: "Approach", ar: "المقاربة" } as Localized,
+    approach: { en: "Approach", ar: "المعالجة" } as Localized,
     impact: { en: "Impact", ar: "الأثر" } as Localized,
     gallery: { en: "Stills", ar: "لقطات" } as Localized,
     festivals: { en: "Festivals & Recognition", ar: "المهرجانات والتقدير" } as Localized,
@@ -64,7 +61,7 @@ export const ui = {
     title: { en: "Filmography", ar: "قائمة الأعمال" } as Localized,
     intro: {
       en: "A curated record of formats, drama and documentaries produced between 2014 and 2025. Non-political work only.",
-      ar: "سجل مختار للفورمات والدراما والأفلام الوثائقية المنتجة بين 2014 و2025. أعمال غير سياسية فقط.",
+      ar: "سجل مختار للفورمات والدراما والأفلام الوثائقية المنتجة بين 2014 و2025، بأعمال غير سياسية.",
     } as Localized,
     filters: {
       all: { en: "All", ar: "الكل" } as Localized,
@@ -89,11 +86,11 @@ export const ui = {
     bio: [
       {
         en: "Ahmad Saeed is an executive producer and format creator working across reality formats, scripted drama and long-form documentary. His practice begins with structure: how a story is built, who carries it, and what the audience is asked to feel.",
-        ar: "أحمد سعيد منتج تنفيذي ومبتكر فورمات تلفزيونية، يعمل بين فورمات الواقع والدراما والأفلام الوثائقية الطويلة. تبدأ تجربته من البنية: كيف تُبنى الحكاية، ومن يحملها، وما الذي يُطلب من الجمهور أن يشعر به.",
+        ar: "أحمد سعيد منتج تنفيذي ومبتكر فورمات تلفزيونية، يعمل بين فورمات الواقع والدراما والأفلام الوثائقية الطويلة. تستند ممارسته إلى البنية: كيف تُبنى الحكاية، ومن يحملها، وما الذي يُطلب من الجمهور أن يشعر به.",
       },
       {
         en: "Over the past decade he has led more than 200 hours of broadcast programming — from large-scale competition formats and returning lifestyle franchises to intimate documentaries selected by international festivals. His work is held together by a simple conviction: a format is only as strong as the human truth inside it.",
-        ar: "على مدى العقد الماضي، قاد أكثر من 200 ساعة من البرامج التلفزيونية، بين فورمات منافسة واسعة الانتشار وسلاسل لايف ستايل عائدة، وأفلام وثائقية حميمة اختارتها مهرجانات دولية. يجمع عمله قناعة بسيطة: لا يكون الفورمات قوياً إلا بقدر الحقيقة الإنسانية بداخله.",
+        ar: "على مدى العقد الماضي، قاد أكثر من 200 ساعة من البرامج التلفزيونية، بين فورمات منافسة واسعة الانتشار وسلاسل لايف ستايل متجددة، وأفلام وثائقية حميمة اختارتها مهرجانات دولية. وتوحّد عمله قناعة بسيطة: لا يكون الفورمات قوياً إلا بقدر الحقيقة الإنسانية بداخله.",
       },
     ],
     metrics: [
@@ -107,7 +104,7 @@ export const ui = {
       },
       {
         value: { en: "800K+", ar: "+800 ألف" } as Localized,
-        label: { en: "Avg. Digital Views", ar: "مشاهدة رقمية" } as Localized,
+        label: { en: "Avg. Digital Views", ar: "متوسط المشاهدات الرقمية" } as Localized,
       },
       {
         value: { en: "4", ar: "4" } as Localized,
@@ -139,9 +136,9 @@ export const ui = {
     ],
     philosophy: {
       en: "Structure first. Then let the human life fill it.",
-      ar: "البنية أولاً. ثم ندع الحياة الإنسانية تملؤها.",
+      ar: "البنية أولاً، ثم تأتي الحياة لتملؤها.",
     } as Localized,
-    contactTitle: { en: "Commission a format", ar: "كلّفنا بفورمات" } as Localized,
+    contactTitle: { en: "Commission a format", ar: "تطوير فورمات" } as Localized,
     contactBody: {
       en: "For commissions, co-productions, format licensing and press.",
       ar: "للتكليفات والإنتاج المشترك وترخيص الفورمات والصحافة.",
@@ -149,11 +146,17 @@ export const ui = {
   },
   contact: {
     eyebrow: { en: "Contact", ar: "تواصل" } as Localized,
-    title: { en: "Let's start a conversation.", ar: "لنبدأ حواراً." } as Localized,
+    title: { en: "Inquiries", ar: "استفسارات" } as Localized,
     body: {
-      en: "Commissions, co-productions, format licensing and press inquiries. Briefs are welcome in English or Arabic.",
-      ar: "تكليفات، إنتاج مشترك، ترخيص فورمات، واستفسارات صحفية. نرحّب بالملفات بالعربية أو الإنجليزية.",
+      en: "For format licensing, co-production, commissions and press. Briefs are welcome in English or Arabic.",
+      ar: "لترخيص الفورمات والإنتاج المشترك والتكليفات والصحافة. نرحّب بالموجزات بالعربية أو الإنجليزية.",
     } as Localized,
+    inquiryLabel: { en: "Inquiry types", ar: "أنواع الاستفسارات" } as Localized,
+    inquiryTypes: [
+      { en: "Format licensing", ar: "ترخيص الفورمات" } as Localized,
+      { en: "Co-production", ar: "إنتاج مشترك" } as Localized,
+      { en: "Commissions", ar: "تكليفات" } as Localized,
+    ],
     emailLabel: { en: "Email", ar: "البريد الإلكتروني" } as Localized,
     write: { en: "Write to us", ar: "راسلنا" } as Localized,
     response: {
@@ -166,9 +169,9 @@ export const ui = {
     title: { en: "Out of frame.", ar: "خارج الإطار." } as Localized,
     body: {
       en: "The page you are looking for does not exist. Return to the index to browse the selected works.",
-      ar: "الصفحة التي تبحث عنها غير موجودة. عُد إلى الفهرس لتصفح الأعمال المختارة.",
+      ar: "الصفحة التي تبحث عنها غير موجودة. عُد إلى الأعمال لتصفح المشاريع المختارة.",
     } as Localized,
-    cta: { en: "Back to index", ar: "العودة إلى الفهرس" } as Localized,
+    cta: { en: "Back to index", ar: "الأعمال" } as Localized,
   },
   footer: {
     rights: { en: "All rights reserved.", ar: "جميع الحقوق محفوظة." } as Localized,

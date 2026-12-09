@@ -3,7 +3,6 @@
 import { useLanguage } from "@/context/LanguageContext";
 import { site, ui } from "@/data/site";
 import Overlay from "./Overlay";
-import { ArrowUpRight } from "./icons";
 
 type ContactOverlayProps = {
   open: boolean;
@@ -11,28 +10,56 @@ type ContactOverlayProps = {
 };
 
 export default function ContactOverlay({ open, onClose }: ContactOverlayProps) {
-  const { t } = useLanguage();
+  const { t, isRtl } = useLanguage();
 
   return (
-    <Overlay open={open} onClose={onClose} label={t(ui.contact.title)} tone="centered">
-      <div className="mx-auto w-full max-w-3xl px-5 pb-24 sm:px-8">
+    <Overlay open={open} onClose={onClose} label={t(ui.contact.title)}>
+      <div className="mx-auto w-full max-w-6xl px-5 pb-24 sm:px-8">
         <p className="eyebrow">{t(ui.contact.eyebrow)}</p>
-        <h2 className="title-xl mt-4">{t(ui.contact.title)}</h2>
-        <p className="mt-6 max-w-xl text-[15px] leading-[1.75] text-secondary md:text-base">
+        <h2 className="mt-4 text-[clamp(22px,2.4vw,32px)] font-medium leading-tight tracking-[-0.02em] text-ink">
+          {t(ui.contact.title)}
+        </h2>
+        <p
+          className={
+            isRtl
+              ? "mt-4 max-w-xl text-[14px] leading-[1.8] text-secondary"
+              : "mt-4 max-w-xl text-[13px] leading-[1.75] text-secondary"
+          }
+        >
           {t(ui.contact.body)}
         </p>
 
-        <a
-          href={`mailto:${site.email}`}
-          className="group mt-10 inline-flex max-w-full items-baseline gap-3 border-b border-ink/25 pb-2 text-[clamp(20px,5vw,40px)] font-medium leading-none tracking-[-0.02em] text-ink transition hover:border-accent hover:text-accent"
-        >
-          <span className="break-all">{site.email}</span>
-          <ArrowUpRight className="h-5 w-5 shrink-0 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-        </a>
+        <div className="mt-14 grid gap-12 md:grid-cols-2 md:gap-20">
+          <div>
+            <p className="eyebrow text-muted">{t(ui.contact.inquiryLabel)}</p>
+            <ul className="mt-5 space-y-3">
+              {ui.contact.inquiryTypes.map((type, index) => (
+                <li
+                  key={index}
+                  className={
+                    isRtl
+                      ? "text-[13px] font-medium text-ink"
+                      : "text-[11px] uppercase tracking-[0.08em] text-ink"
+                  }
+                >
+                  {t(type)}
+                </li>
+              ))}
+            </ul>
+          </div>
 
-        <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-hairline pt-6">
-          <p className="eyebrow text-muted">{t(ui.contact.response)}</p>
-          <p className="text-xs text-muted">{t(site.role)}</p>
+          <div>
+            <p className="eyebrow text-muted">{t(ui.contact.emailLabel)}</p>
+            <a
+              href={`mailto:${site.email}`}
+              className="mt-4 inline-block max-w-full break-all border-b border-ink/30 pb-1 text-[clamp(16px,2vw,24px)] font-medium leading-tight tracking-[-0.01em] text-ink transition-colors hover:border-ink"
+            >
+              {site.email}
+            </a>
+            <p className="mt-6 text-[11px] text-muted">
+              {t(ui.contact.response)}
+            </p>
+          </div>
         </div>
       </div>
     </Overlay>

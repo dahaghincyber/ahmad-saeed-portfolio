@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { IBM_Plex_Sans_Arabic, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { ViewModeProvider } from "@/context/ViewModeContext";
 import SiteShell from "@/components/SiteShell";
 import SmoothScroll from "@/components/SmoothScroll";
 import { site } from "@/data/site";
@@ -21,7 +22,7 @@ const jetBrainsMono = JetBrains_Mono({
 
 const plexArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500"],
   variable: "--font-arabic",
   display: "swap",
 });
@@ -98,8 +99,10 @@ export default function RootLayout({
         className={`${inter.variable} ${jetBrainsMono.variable} ${plexArabic.variable}`}
       >
         <LanguageProvider>
-          <SmoothScroll />
-          <SiteShell covers={covers}>{children}</SiteShell>
+          <ViewModeProvider>
+            <SmoothScroll />
+            <SiteShell covers={covers}>{children}</SiteShell>
+          </ViewModeProvider>
         </LanguageProvider>
       </body>
     </html>

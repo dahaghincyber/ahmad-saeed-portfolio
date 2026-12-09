@@ -7,7 +7,7 @@ export const categoryLabels: Record<Category, Localized> = {
 };
 
 export const categoryLongLabels: Record<Category, Localized> = {
-  reality: { en: "Reality Format", ar: "فورمات واقع" },
+  reality: { en: "Reality Format", ar: "فورمات واقعي" },
   drama: { en: "Scripted Drama", ar: "دراما مكتوبة" },
   documentary: { en: "Documentary", ar: "فيلم وثائقي" },
 };

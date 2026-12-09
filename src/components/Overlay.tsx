@@ -77,17 +77,17 @@ export default function Overlay({
       onKeyDown={trapFocus}
     >
       <div
-        className="glass absolute inset-0"
+        className="absolute inset-0 bg-white/[0.92] backdrop-blur-md"
         aria-hidden="true"
         onClick={onClose}
       />
       <div className="relative z-10 flex h-full flex-col">
-        <div className="flex shrink-0 justify-end px-4 py-3 sm:px-6">
+        <div className="flex shrink-0 justify-end px-5 py-4 sm:px-8">
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
-            className="group inline-flex items-center gap-2 rounded-full border border-hairline bg-canvas/60 px-4 py-2 text-[10px] font-medium uppercase tracking-label text-secondary transition hover:border-ink/40 hover:text-ink"
+            className="tag group inline-flex items-center gap-2 py-2 text-muted transition-colors hover:text-ink"
           >
             <CloseIcon className="h-3 w-3 transition group-hover:rotate-90" />
             <span>{t(ui.detail.close)}</span>

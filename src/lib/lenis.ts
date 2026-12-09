@@ -41,6 +41,7 @@ export function scrollToElement(
 
   const lenis = getLenis();
   if (lenis) {
+    lenis.resize();
     lenis.scrollTo(top, { duration: 1.15 });
   } else {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

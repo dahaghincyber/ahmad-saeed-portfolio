@@ -14,7 +14,7 @@ export const projects: Project[] = [
     },
     logline: {
       en: "A tactical competition format in which civilians enter a simulated command environment and find out whether they can lead, follow and hold the line under pressure.",
-      ar: "فورمات منافسة تكتيكية يدخل فيها مشاركون مدنيون إلى بيئة قيادة محاكية، ليكتشفوا إن كانوا قادرين على القيادة والانضباط والثبات تحت الضغط.",
+      ar: "فورمات منافسة تكتيكية يدخل فيها مشاركون مدنيون إلى بيئة قيادة تحاكي الميدان، ليكتشفوا إن كانوا قادرين على القيادة والانضباط والثبات تحت الضغط.",
     },
     description: [
       {
@@ -23,7 +23,7 @@ export const projects: Project[] = [
       },
       {
         en: "The format was developed for regional Arabic-language broadcast at scale: 45–60 episodes, a recurring arena, and a casting engine that can be refreshed season after season without losing its core promise.",
-        ar: "طُوّر الفورمات للبث الإقليمي العربي على نطاق واسع: من 45 إلى 60 حلقة، وساحة متكررة، ومحرك اختيار قادر على التجدد موسماً بعد موسم من دون أن يفقد وعده الأساسي.",
+        ar: "طُوّر الفورمات للبث الإقليمي العربي على نطاق واسع: من 45 إلى 60 حلقة، وساحة متكررة، ونظام اختيار قادر على التجدد موسماً بعد موسم من دون أن يفقد وعده الأساسي.",
       },
     ],
     year: "2023",
@@ -125,10 +125,10 @@ export const projects: Project[] = [
         },
       },
       {
-        label: { en: "The Return", ar: "الردّ" },
+        label: { en: "The Return", ar: "الزيارة المقابلة" },
         text: {
           en: "The visiting family hosts next, with the same budget and a point to prove.",
-          ar: "تستضيف العائلة الزائرة في الجولة التالية، بالميزانية نفسها وبشيء تريد إثباته.",
+          ar: "تستضيف العائلة الزائرة مضيفيها في الجولة التالية، بالميزانية نفسها وبما تريد إثباته.",
         },
       },
     ],
@@ -244,7 +244,7 @@ export const projects: Project[] = [
     description: [
       {
         en: "Our Home began as a single-season experiment in financial honesty on camera and grew into a returning franchise across six seasons. Each episode follows one household through an audit, a reset and a thirty-day plan.",
-        ar: "بدأ «بيتنا» كتجربة لموسم واحد عن الصدق المالي أمام الكاميرا، ونما إلى سلسلة عائدة على مدى ستة مواسم. تتبع كل حلقة أسرة واحدة عبر تدقيق وإعادة ضبط وخطة ثلاثين يوماً.",
+        ar: "بدأ «بيتنا» كتجربة لموسم واحد عن الصدق المالي أمام الكاميرا، ونما إلى سلسلة مستمرة على مدى ستة مواسم. تتبع كل حلقة أسرة واحدة عبر تدقيق وإعادة ضبط وخطة ثلاثين يوماً.",
       },
       {
         en: "The format's strength is its restraint: no demolitions, no grand reveals — only the quiet, difficult work of changing how a family spends, saves and talks about money.",
@@ -256,7 +256,7 @@ export const projects: Project[] = [
     episodes: { en: "50+ across seasons 9–14", ar: "أكثر من 50 حلقة في المواسم 9–14" },
     duration: { en: "30 min", ar: "30 دقيقة" },
     format: { en: "Lifestyle & family economy", ar: "لايف ستايل واقتصاد الأسرة" },
-    broadcast: { en: "Returning franchise · 6 seasons", ar: "سلسلة عائدة · 6 مواسم" },
+    broadcast: { en: "Returning franchise · 6 seasons", ar: "سلسلة مستمرة · 6 مواسم" },
     mechanics: [
       {
         label: { en: "The Audit", ar: "التدقيق" },
@@ -408,14 +408,14 @@ export const projects: Project[] = [
         label: { en: "The Detour", ar: "الانحراف" },
         text: {
           en: "Every shortcut has a price; every detour is content. No route is ever the obvious one.",
-          ar: "لكل طريق مختصر ثمن، وكل انحراف عن الخطة محتوى. ولا يكون المسار الواضح هو الصحيح.",
+          ar: "لكل طريق مختصر ثمن، وكل انحراف عن الخطة محتوى. ولا يكون المسار الواضح هو الأفضل دائماً.",
         },
       },
       {
         label: { en: "The Relay", ar: "التتابع" },
         text: {
           en: "Arrival happens in stages: each stop hands over the next clue, and the fastest team does not always win.",
-          ar: "الوصول متعدد المراحل: كل محطة تسلّم الخيط التالية، والفريق الأسرع لا يفوز دائماً.",
+          ar: "الوصول يحدث على مراحل: كل محطة تسلّم الخيط التالي، والفريق الأسرع لا يفوز دائماً.",
         },
       },
     ],
@@ -454,7 +454,7 @@ export const projects: Project[] = [
     description: [
       {
         en: "Karsaz follows first-time founders through a structured build: pitch, prototype, market test, term sheet. Karouya is its companion format — a faster, street-level series where small businesses compete for growth capital and operational support.",
-        ar: "يتابع «كرساز» المؤسسين لأول مرة عبر بناء منظم: عرض، نموذج أولي، اختبار سوق، ورقة شروط. «كارويا» فورمات مرافقه أسرع وأقرب إلى الشارع، تتنافس فيه الأعمال الصغيرة على رأس مال للنمو ودعم تشغيلي.",
+        ar: "يتابع «كرساز» المؤسسين لأول مرة عبر بناء منظم: عرض، نموذج أولي، اختبار سوق، ورقة شروط. «كارويا» فورمات مرافق أسرع وأقرب إلى الشارع، تتنافس فيه الأعمال الصغيرة على رأس مال للنمو ودعم تشغيلي.",
       },
       {
         en: "Together the two shows created a thirty-episode ecosystem for entrepreneurship programming, designed to be produced in parallel and broadcast across a single season.",
@@ -526,7 +526,7 @@ export const projects: Project[] = [
       },
       {
         en: "The result is a documentary about ritual as resistance: the dress, the guest list, the borrowed hall and the quiet negotiations that keep a community in place.",
-        ar: "النتيجة فيلم وثائقي عن الطقس كفعل مقاومة: الفستان، وقائمة المدعوين، والقاعة المستعارة، والمفاوضات الهادئة التي تُبقي المجتمع في مكانه.",
+        ar: "النتيجة فيلم وثائقي عن العرس كفعل مقاومة: الفستان، وقائمة المدعوين، والقاعة المستعارة، والمفاوضات الهادئة التي تُبقي المجتمع في مكانه.",
       },
     ],
     year: "2019",
@@ -600,12 +600,12 @@ export const projects: Project[] = [
     },
     logline: {
       en: "An intimate portrait of a craftsman whose workshop sits between a motorway and a vanishing neighbourhood — and who refuses to move.",
-      ar: "بورتريه حميم لحرفي تقع ورشته بين طريق سريع وحيّ يتبدّد، ويرفض أن يرحل.",
+      ar: "صورة حميمة لحرفي تقع ورشته بين طريق سريع وحيّ يتبدّد، ويرفض أن يرحل.",
     },
     description: [
       {
         en: "Maher is a film about work, patience and the politics of staying put. The camera spends a year in a small workshop as orders slow, the street changes and a craft is passed on — or not.",
-        ar: "«ماهر» فيلم عن العمل والصبر وسياسة البقاء في المكان. تمضي الكاميرا سنة كاملة في ورشة صغيرة بينما تتباطأ الطلبات ويتغير الشارع وتُسلَّم حرفة أو لا تُسلَّم.",
+        ar: "«ماهر» فيلم عن العمل والصبر وسياسة البقاء في المكان. تمضي الكاميرا سنة كاملة في ورشة صغيرة بينما تتباطأ الطلبات ويتغير الشارع، وتنتقل الحرفة إلى تلميذ جديد أو لا تنتقل.",
       },
       {
         en: "Built from long observational passages and a single recurring soundscape, the film premiered on the international festival circuit before a limited theatrical run.",
@@ -617,7 +617,7 @@ export const projects: Project[] = [
     episodes: { en: "Feature", ar: "فيلم طويل" },
     duration: { en: "68′", ar: "68′" },
     format: { en: "Observational documentary", ar: "فيلم وثائقي رصدي" },
-    broadcast: { en: "International festival circuit", ar: "دوران المهرجانات الدولية" },
+    broadcast: { en: "International festival circuit", ar: "عرض في المهرجانات الدولية" },
     mechanics: [
       {
         label: { en: "One Room", ar: "غرفة واحدة" },
@@ -732,7 +732,7 @@ export const projects: Project[] = [
       },
       {
         value: { en: "Miankaleh", ar: "ميانكاله" },
-        label: { en: "Caspian wetland", ar: "أرض رطبة قزوينية" },
+        label: { en: "Caspian wetland", ar: "أرض رطبة على بحر قزوين" },
       },
     ],
     festivals: [],

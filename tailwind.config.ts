@@ -5,13 +5,13 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#F4F3EF",
-        surface: "#EAE8E1",
+        canvas: "#FFFFFF",
+        surface: "#F7F7F7",
         ink: "#111111",
         secondary: "#555555",
-        muted: "#9A9891",
-        hairline: "rgba(17, 17, 17, 0.12)",
-        accent: "#B83B28",
+        muted: "#B8B8B8",
+        hairline: "rgba(17, 17, 17, 0.10)",
+        accent: "#111111",
       },
       fontFamily: {
         sans: ["var(--font-inter)", "system-ui", "sans-serif"],
@@ -19,7 +19,8 @@ const config: Config = {
         arabic: ["var(--font-arabic)", "system-ui", "sans-serif"],
       },
       letterSpacing: {
-        brand: "0.14em",
+        brand: "0.08em",
+        nav: "0.08em",
         label: "0.12em",
       },
       transitionTimingFunction: {

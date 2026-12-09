@@ -42,12 +42,12 @@ export default function FilmographyPage() {
     value === "all" ? ui.filmography.filters.all : ui.filmography.filters[value];
 
   return (
-    <div className="px-4 sm:px-6 lg:px-10">
-      <header className="mx-auto max-w-[1500px] border-b border-hairline pb-10 pt-10 lg:pb-14 lg:pt-16">
+    <div className="px-4 pb-24 sm:px-6 lg:px-10">
+      <header className="mx-auto max-w-[1500px] pb-10 pt-24 lg:pb-14 lg:pt-28">
         <p className="eyebrow text-secondary">{t(ui.filmography.eyebrow)}</p>
         <div className="mt-5 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <h1 className="title-xl">{t(ui.filmography.title)}</h1>
-          <p className="max-w-sm text-sm leading-relaxed text-secondary">
+          <p className="max-w-sm text-[13px] leading-[1.75] text-secondary">
             {t(ui.filmography.intro)}
           </p>
         </div>
@@ -55,7 +55,7 @@ export default function FilmographyPage() {
 
       <section className="mx-auto max-w-[1500px] py-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t(ui.filmography.title)}>
+          <div className="flex flex-wrap items-center gap-5" role="group" aria-label={t(ui.filmography.title)}>
             {filters.map((value) => (
               <button
                 key={value}
@@ -63,10 +63,10 @@ export default function FilmographyPage() {
                 onClick={() => setFilter(value)}
                 aria-pressed={filter === value}
                 className={cn(
-                  "tag rounded-full border px-3.5 py-1.5 transition-colors duration-300",
+                  "tag px-0 py-1 transition-colors duration-300",
                   filter === value
-                    ? "border-ink bg-ink text-canvas"
-                    : "border-hairline text-muted hover:border-ink/30 hover:text-ink",
+                    ? "text-ink"
+                    : "text-[#B8B8B8] hover:text-secondary",
                 )}
               >
                 {t(filterLabel(value))}
@@ -117,10 +117,10 @@ export default function FilmographyPage() {
                     {projectSlugs[entry.title.en] ? (
                       <Link
                         href={`/projects/${projectSlugs[entry.title.en]}/`}
-                        className="group/title inline-flex items-baseline gap-1.5 text-[15px] font-medium leading-snug text-ink transition hover:text-accent"
+                        className="group/title inline-flex items-baseline gap-1.5 text-[15px] font-medium leading-snug text-ink transition-opacity hover:opacity-60"
                       >
                         {t(entry.title)}
-                        <ArrowUpRight className="h-3 w-3 shrink-0 text-muted transition group-hover/title:text-accent" />
+                        <ArrowUpRight className="h-3 w-3 shrink-0 text-muted transition group-hover/title:opacity-60" />
                       </Link>
                     ) : (
                       <span className="text-[15px] font-medium leading-snug text-ink">
@@ -155,7 +155,7 @@ export default function FilmographyPage() {
           </table>
         </div>
 
-        <ul key={filter} className="mt-6 divide-y divide-hairline border-y border-hairline md:hidden">
+        <ul key={filter} className="mt-6 divide-y divide-hairline md:hidden">
           {rows.map((entry) => (
             <li key={`${entry.year}-${entry.title.en}`} className="py-5">
               <div>
@@ -168,10 +168,10 @@ export default function FilmographyPage() {
                   {projectSlugs[entry.title.en] ? (
                     <Link
                       href={`/projects/${projectSlugs[entry.title.en]}/`}
-                      className="group/title inline-flex items-baseline gap-1.5 transition hover:text-accent"
+                      className="group/title inline-flex items-baseline gap-1.5 transition-opacity hover:opacity-60"
                     >
                       {t(entry.title)}
-                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted transition group-hover/title:text-accent" />
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted transition group-hover/title:opacity-60" />
                     </Link>
                   ) : (
                     t(entry.title)
