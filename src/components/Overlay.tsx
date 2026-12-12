@@ -77,7 +77,7 @@ export default function Overlay({
       onKeyDown={trapFocus}
     >
       <div
-        className="absolute inset-0 bg-white/[0.88] backdrop-blur-md"
+        className="absolute inset-0 bg-[var(--overlay-bg)] backdrop-blur-md"
         aria-hidden="true"
         onClick={onClose}
       />

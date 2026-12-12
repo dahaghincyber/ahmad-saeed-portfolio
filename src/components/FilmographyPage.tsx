@@ -42,7 +42,7 @@ export default function FilmographyPage() {
     value === "all" ? ui.filmography.filters.all : ui.filmography.filters[value];
 
   return (
-    <div className="px-4 pb-24 sm:px-6 lg:px-10">
+    <div className="bg-[var(--bg)] px-4 pb-24 text-[var(--ink)] sm:px-6 lg:px-10">
       <header className="mx-auto max-w-[1500px] pb-10 pt-28 lg:pb-14 lg:pt-32">
         <p className="eyebrow text-secondary">{t(ui.filmography.eyebrow)}</p>
         <div className="mt-5 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -71,7 +71,7 @@ export default function FilmographyPage() {
                   "tag px-0 py-1 transition-colors duration-300",
                   filter === value
                     ? "text-ink"
-                    : "text-[#B8B8B8] hover:text-secondary",
+                    : "text-muted hover:text-secondary",
                 )}
               >
                 {t(filterLabel(value))}

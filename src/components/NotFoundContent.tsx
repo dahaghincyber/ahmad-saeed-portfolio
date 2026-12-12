@@ -9,7 +9,7 @@ export default function NotFoundContent() {
   const { t, isRtl } = useLanguage();
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-6 pt-24 text-center">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg)] px-6 pt-24 text-center text-[var(--ink)]">
       <p className="eyebrow text-muted">{t(ui.notFound.eyebrow)}</p>
       <h1 className="mt-5 text-[clamp(30px,4.6vw,52px)] font-medium leading-none tracking-[-0.03em] text-ink">
         {t(ui.notFound.title)}

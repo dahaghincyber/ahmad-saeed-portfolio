@@ -7,6 +7,7 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 import { ViewModeProvider } from "@/context/ViewModeContext";
 import SiteShell from "@/components/SiteShell";
 import SmoothScroll from "@/components/SmoothScroll";
@@ -93,7 +94,7 @@ export const metadata: Metadata = {
   },
 };
 
-const languageScript = `(function(){try{var lang=localStorage.getItem('as-lang');var fa=${ENABLE_PERSIAN_PREVIEW ? "true" : "false"};if(lang==='ar'||(fa&&lang==='fa')){document.documentElement.lang=lang;document.documentElement.dir='rtl';}}catch(e){}})();`;
+const bootstrapScript = `(function(){var root=document.documentElement;try{var lang=localStorage.getItem('as-lang');var fa=${ENABLE_PERSIAN_PREVIEW ? "true" : "false"};if(lang==='ar'||(fa&&lang==='fa')){root.lang=lang;root.dir='rtl';}}catch(e){}var theme='light';try{var stored=localStorage.getItem('as-theme');if(stored==='dark'||stored==='light')theme=stored;}catch(e){}root.dataset.theme=theme;root.style.colorScheme=theme;})();`;
 
 export default function RootLayout({
   children,
@@ -103,19 +104,21 @@ export default function RootLayout({
   const covers = resolveAllCovers();
 
   return (
-    <html lang="en" dir="ltr" suppressHydrationWarning>
+    <html lang="en" dir="ltr" data-theme="light" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: languageScript }} />
+        <script dangerouslySetInnerHTML={{ __html: bootstrapScript }} />
       </head>
       <body
         className={`${inter.variable} ${jetBrainsMono.variable} ${plexArabic.variable} ${vazirmatn.variable}`}
       >
-        <LanguageProvider>
-          <ViewModeProvider>
-            <SmoothScroll />
-            <SiteShell covers={covers}>{children}</SiteShell>
-          </ViewModeProvider>
-        </LanguageProvider>
+        <ThemeProvider>
+          <LanguageProvider>
+            <ViewModeProvider>
+              <SmoothScroll />
+              <SiteShell covers={covers}>{children}</SiteShell>
+            </ViewModeProvider>
+          </LanguageProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

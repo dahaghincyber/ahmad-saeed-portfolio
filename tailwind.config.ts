@@ -5,13 +5,13 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#FFFFFF",
-        surface: "#F7F7F7",
-        ink: "#111111",
-        secondary: "#555555",
-        muted: "#B8B8B8",
-        hairline: "rgba(17, 17, 17, 0.10)",
-        accent: "#111111",
+        canvas: "var(--bg)",
+        surface: "rgb(var(--surface-rgb) / <alpha-value>)",
+        ink: "rgb(var(--ink-rgb) / <alpha-value>)",
+        secondary: "rgb(var(--ink-secondary-rgb) / <alpha-value>)",
+        muted: "rgb(var(--ink-muted-rgb) / <alpha-value>)",
+        hairline: "var(--hairline)",
+        accent: "var(--ink)",
       },
       fontFamily: {
         sans: ["var(--font-inter)", "system-ui", "sans-serif"],

@@ -61,7 +61,7 @@ export default function ProjectDetail({ project, media }: ProjectDetailProps) {
   ];
 
   return (
-    <article className="pb-24">
+    <article className="bg-[var(--bg)] pb-24 text-[var(--ink)]">
       <div className="mx-auto max-w-[1600px] px-4 pt-28 sm:px-6 lg:px-10 lg:pt-32">
         <Link
           href="/"
@@ -305,7 +305,7 @@ export default function ProjectDetail({ project, media }: ProjectDetailProps) {
           ))}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-px top-0 h-6 border border-ink transition-transform duration-300 ease-editorial"
+            className="pointer-events-none absolute -inset-x-px top-0 h-6 border border-[color:var(--ink)] transition-transform duration-300 ease-editorial"
             style={{ transform: `translateY(${activeThumb * 28}px)` }}
           />
         </div>

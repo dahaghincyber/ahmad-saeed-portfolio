@@ -14,6 +14,11 @@ export const site = {
 };
 
 export const ui = {
+  theme: {
+    dark: { en: "DARK", ar: "داكن", fa: "تیره" } as Localized,
+    light: { en: "LIGHT", ar: "فاتح", fa: "روشن" } as Localized,
+    label: { en: "Color theme", ar: "سمة الألوان", fa: "حالت رنگ" } as Localized,
+  },
   nav: {
     filmography: { en: "Filmography", ar: "الأعمال" } as Localized,
     about: { en: "About", ar: "نبذة" } as Localized,

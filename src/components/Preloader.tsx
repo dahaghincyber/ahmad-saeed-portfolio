@@ -2,6 +2,7 @@
 
 import gsap from "gsap";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { finishPreloader, startPreloader } from "@/lib/preloaderState";
 import { useIsomorphicLayoutEffect } from "@/lib/useIsomorphicLayoutEffect";
 
 let hasPlayedOnThisDocumentLoad = false;
@@ -21,6 +22,7 @@ export default function Preloader({ covers }: PreloaderProps) {
     if (finishedRef.current) return;
     finishedRef.current = true;
     timelineRef.current?.kill();
+    finishPreloader();
     setActive(false);
   }, []);
 
@@ -29,6 +31,7 @@ export default function Preloader({ covers }: PreloaderProps) {
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (hasPlayedOnThisDocumentLoad || reduced) {
+      finishPreloader();
       setActive(false);
       return;
     }
@@ -44,6 +47,7 @@ export default function Preloader({ covers }: PreloaderProps) {
     }
 
     hasPlayedOnThisDocumentLoad = true;
+    startPreloader();
 
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
@@ -53,6 +57,7 @@ export default function Preloader({ covers }: PreloaderProps) {
     const startY = (viewportHeight - totalHeight) / 2;
     const centerX = viewportWidth / 2;
     const rects = thumbs.map((thumb) => thumb.getBoundingClientRect());
+    const middle = (thumbs.length - 1) / 2;
 
     const timeline = gsap.timeline({
       defaults: { ease: "power3.inOut" },
@@ -66,35 +71,58 @@ export default function Preloader({ covers }: PreloaderProps) {
         position: "fixed",
         top: 0,
         left: 0,
-        width: rect.width,
-        height: rect.height,
+        width: rect.width || size,
+        height: rect.height || size,
         x: rect.left,
         y: rect.top,
         opacity: 0,
-        transformOrigin: "top left",
+        rotate: 0,
+        transformOrigin: "center center",
+        force3D: true,
       });
+
       timeline.to(
         thumb,
         { opacity: 1, duration: 0.14, ease: "power1.out" },
-        index * 0.02,
+        index * 0.012,
       );
+
+      timeline.to(
+        thumb,
+        {
+          x: rect.left + index * 1.4,
+          y: rect.top + (index - middle) * 2.4,
+          rotate: -14,
+          scale: 1 - Math.abs(index - middle) * 0.012,
+          duration: 0.28,
+          ease: "power2.out",
+        },
+        0.18 + index * 0.006,
+      );
+
       timeline.to(
         thumb,
         {
           x: centerX - size / 2,
           y: startY + index * (size + gap),
+          rotate: 0,
+          scale: 1,
           width: size,
           height: size,
-          duration: 0.45,
+          duration: 0.55,
+          ease: "power3.inOut",
         },
-        0.5,
+        0.46 + index * 0.01,
       );
     });
 
-    timeline.to(root, { opacity: 0, duration: 0.2, ease: "power1.out" }, 0.95);
+    timeline.to(root, { opacity: 0, duration: 0.18, ease: "power1.out" }, 1.08);
 
     return () => {
-      timeline.kill();
+      if (!finishedRef.current) {
+        timeline.kill();
+        finishPreloader();
+      }
     };
   }, [active, close]);
 
@@ -117,7 +145,7 @@ export default function Preloader({ covers }: PreloaderProps) {
     <div
       ref={rootRef}
       data-preloader
-      className="fixed inset-0 z-[90] flex cursor-pointer items-center justify-center bg-white"
+      className="fixed inset-0 z-[90] flex cursor-pointer items-center justify-center overflow-hidden bg-[var(--bg)]"
       onClick={close}
       aria-hidden="true"
     >
@@ -127,7 +155,7 @@ export default function Preloader({ covers }: PreloaderProps) {
             key={`${cover}-${index}`}
             data-thumb
             aria-hidden="true"
-            className="relative block h-[14px] w-[14px] overflow-hidden bg-surface bg-cover bg-center grayscale opacity-0"
+            className="relative block h-[14px] w-[14px] overflow-hidden bg-surface bg-cover bg-center opacity-0"
             style={{ backgroundImage: `url(${cover})` }}
           />
         ))}
