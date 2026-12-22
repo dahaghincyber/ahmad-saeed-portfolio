@@ -489,7 +489,7 @@ function readGalleryRaw() {
 
 export function exportFullBackup() {
   return {
-    version: "6.1.0",
+    version: "6.2.0",
     exportedAt: new Date().toISOString(),
     content: readContentOverrides(),
     gallery: readGalleryRaw(),

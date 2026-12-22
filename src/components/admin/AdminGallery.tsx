@@ -585,7 +585,7 @@ export default function AdminGallery({ onUnauthorized }: { onUnauthorized: () =>
                               dir="rtl"
                               value={item.caption.fa ?? ""}
                               onChange={(e) => updateCaption(idx, "fa", e.target.value)}
-                              placeholder={faCopy[item.caption.en] || "کپشن فارسی"}
+                              placeholder={item.caption.fa || faCopy[item.caption.en] || "کپشن فارسی"}
                               className="w-full border border-[var(--hairline)] bg-transparent px-2 py-1 text-[11px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--ink)] focus:outline-none"
                             />
                             <input
@@ -763,7 +763,11 @@ export default function AdminGallery({ onUnauthorized }: { onUnauthorized: () =>
                       <div>
                         <p className="text-[13px] font-medium text-[var(--ink)]">
                           {previewLang === "fa"
-                            ? faProjectTitle(currentProject.title.en, currentProject.title.ar)
+                            ? faProjectTitle(
+                                currentProject.title.en,
+                                currentProject.title.ar,
+                                currentProject.title.fa,
+                              )
                             : previewLang === "ar"
                               ? currentProject.title.ar
                               : currentProject.title.en}
@@ -774,7 +778,9 @@ export default function AdminGallery({ onUnauthorized }: { onUnauthorized: () =>
                               ? staticMeta.logline.en
                               : previewLang === "ar"
                                 ? staticMeta.logline.ar
-                                : faCopy[staticMeta.logline.en] || staticMeta.logline.en}
+                                : staticMeta.logline.fa ||
+                                  faCopy[staticMeta.logline.en] ||
+                                  staticMeta.logline.en}
                           </p>
                         )}
                       </div>
@@ -784,7 +790,11 @@ export default function AdminGallery({ onUnauthorized }: { onUnauthorized: () =>
                           <div>
                             {previewLang === "en"
                               ? staticMeta.format.en
-                              : faCopy[staticMeta.format.en] || staticMeta.format.ar}
+                              : previewLang === "ar"
+                                ? staticMeta.format.ar
+                                : staticMeta.format.fa ||
+                                  faCopy[staticMeta.format.en] ||
+                                  staticMeta.format.ar}
                           </div>
                         </div>
                       )}

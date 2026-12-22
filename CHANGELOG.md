@@ -8,6 +8,22 @@
 
 ---
 
+## [v6.2.0] — ۲۰۲۶-۱۲-۲۲
+**جایگزینی کامل متون تأییدشدهٔ سه‌زبانه (انگلیسی/عربی/فارسی)، همگام‌سازی پیش‌فرض‌های CMS و پاک‌سازی نهایی فیلموگرافی**
+
+### تغییرات
+- **بازنویسی و تأیید محتوای سایت و صفحهٔ درباره (`src/data/site.ts`, `src/data/fa.ts`):**
+  - جایگزینی بیوگرافی ۲پاراگرافی، بیانیهٔ فلسفی، ۴ شاخص کلیدی (`+10` سال، `200+` ساعت پخش، `800K+` میانگین بازدید دیجیتال، `5` انتخاب جشنواره بین‌المللی) و ۵ جشنوارهٔ بین‌المللی تأییدشده با هویت دقیق `Ahmad Saeed / أحمد سعيد / احمد شفیعی`.
+- **۱۰ پروژهٔ شاخص با متون بومی سه‌زبانه (`src/data/projects.ts`, `server/data/projects-meta.json`):**
+  - جایگزینی کامل خلاصه‌ها، تگ‌لاین‌ها، توضیحات، ساختار/رویکرد، مدت‌زمان، تعداد قسمت‌ها، سال‌ها، آمار کلیدی، جشنواره‌ها و کپشن تصاویر برای هر ۱۰ اثر (`الدرع`، `ضیافت`، `آقای قاضی`، `خانه ما`، `بریم بسازیم`، `بدسفر`، `کارساز و کارویا`، `عروس سیل`، `ماهر`، `پرواز بی‌بازگشت`).
+- **فیلموگرافی ۱۸ اثری تأییدشده (`src/data/filmography.ts`):**
+  - بازنویسی کامل با ۱۸ اثر واقعی و غیرسیاسی از رزومهٔ رسمی تهیه‌کننده و لینک‌دهی دقیق به صفحات پروژه (`projectSlug`).
+- **نمایش مستقیم متون بومی فارسی و همگام‌سازی سرور (`ProjectDetail.tsx`, `FilmographyPage.tsx`, `AdminGallery.tsx`, `server/gallery.mjs`, `server/content.mjs`):**
+  - اطمینان از رندر مستقیم مقادیر بومی `.fa` در رابط عمومی و پیش‌نمایش گالری پنل مدیریت، حفظ خودکار مقادیر `.fa` و `.ar` در `server/gallery.mjs`، و بهبود تایپوگرافی RTL فهرست جشنواره‌ها در صفحهٔ پروژه.
+  - حفظ کامل هدرهای استاتیک HTML، `sitemap.xml`، `robots.txt` و `og.png` در قالب بین‌المللی EN/AR بدون هیچ نام سازمانی یا اطلاعات تماس شخصی.
+
+---
+
 ## [v6.1.0] — ۲۰۲۶-۱۲-۲۲
 **آمادگی ایندکس گوگل/بینگ، بنر پیش‌نمایش شبکه‌های اجتماعی، پرترهٔ تطبیقی درباره و انتخاب انعطاف‌پذیر پروژه‌های صفحهٔ اصلی**
 
@@ -131,6 +147,15 @@
 [فارسی (اصلی)](#تاریخچهٔ-نسخه‌ها-changelog) · **English**
 
 All notable changes to the **Ahmad Saeed / أحمد سعيد** portfolio are documented below.
+
+## [v6.2.0] — 2026-12-22
+**Verified Trilingual Resume Content, Synced CMS Defaults & Clean 18-Entry Filmography**
+- Replaced site bio, philosophy manifesto, 4 key metrics (`+10`, `200+`, `800K+`, `5`), and 5 international festival selections in `src/data/site.ts` and `src/data/fa.ts` using strict identity `Ahmad Saeed` (`en`), `أحمد سعيد` (`ar`), and `احمد شفیعی` (`fa`).
+- Replaced all 10 flagship project records (`src/data/projects.ts` and `server/data/projects-meta.json`) with verified trilingual `{ en, ar, fa }` synopses, taglines, descriptions, mechanics, runtimes, episodes, years, impact metrics, festivals, and still captions.
+- Replaced `src/data/filmography.ts` with 18 verified, non-political resume entries linked directly via `projectSlug` (including both `Karsaz` and `Karouya` → `karsaz`).
+- Updated `ProjectDetail.tsx`, `FilmographyPage.tsx`, `AdminGallery.tsx`, and `server/gallery.mjs` so native `fa` strings render directly from `Localized` objects and persist cleanly across CMS resets and gallery previews, with RTL-aware festival typography on project pages.
+- Kept static HTML `<head>`, `sitemap.xml`, `robots.txt`, and `og.png` strictly in EN/AR with zero organizational names, addresses, phone numbers, or personal emails in data files.
+- Bumped backup/export schema version in `server/content.mjs` and `package.json` to `6.2.0`.
 
 ## [v6.1.0] — 2026-12-22
 **Google/Bing Indexing Readiness, Configurable Social Preview Banner, Adaptive About Portrait & Flexible Home Featured Projects**

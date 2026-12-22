@@ -42,39 +42,39 @@ export const defaultAboutContent: AboutContent = {
   portrait: null,
   bio: [
     {
-      en: "Ahmad Saeed is an executive producer and format creator working across reality formats, scripted drama and long-form documentary. His practice begins with structure: how a story is built, who carries it, and what the audience is asked to feel.",
-      ar: "أحمد سعيد منتج تنفيذي ومبتكر فورمات تلفزيونية، يعمل بين فورمات الواقع والدراما والأفلام الوثائقية الطويلة. تستند ممارسته إلى البنية: كيف تُبنى الحكاية، ومن يحملها، وما الذي يُطلب من الجمهور أن يشعر به.",
-      fa: "احمد شفیعی تهیه‌کننده و طراح فرمت در حوزه برنامه‌های واقع‌نما (ریلیتی‌شو)، سریال و سینمای مستند است. نقطه آغاز او در هر پروژه، معماری ساختار است؛ اینکه روایت روی چه ستونی بنا شود، بار دراماتیک بر دوش کدام شخصیت باشد و مخاطب در پایان با چه تجربه‌ای بماند.",
+      en: "Ahmad Saeed is an executive producer and format creator working across reality television, scripted drama, and long-form documentary. Trained in architecture, he approaches media production as structural design—building resilient narrative frameworks that turn real human stakes into compelling television.",
+      ar: "أحمد سعيد منتج تنفيذي ومبتكر فورمات يعمل عبر برامج الواقع التلفزيونية والدراما والأفلام الوثائقية الطويلة. بخلفيته الأكاديمية في الهندسة المعمارية، يتعامل مع الإنتاج الإعلامي بوصفه تصميماً بنيوياً يصوغ أُطراً سردية متماسكة تحوّل التجارب الإنسانية الحقيقية إلى تجربة بصرية مؤثرة.",
+      fa: "احمد شفیعی تهیه‌کننده و طراح فرمت در حوزه برنامه‌های واقع‌نما (ریلیتی‌شو)، سریال و سینمای مستند است. او با پیشینه تحصیلی معماری، به تولید رسانه همچون طراحی سازه نگاه می‌کند؛ بنا کردن چارچوب‌های روایی مستحکمی که چالش‌های واقعی انسان را به تجربه‌ای ماندگار برای مخاطب تبدیل می‌کند.",
     },
     {
-      en: "Over the past decade he has led more than 200 hours of broadcast programming — from large-scale competition formats and returning lifestyle franchises to intimate documentaries selected by international festivals. His work is held together by a simple conviction: a format is only as strong as the human truth inside it.",
-      ar: "على مدى العقد الماضي، قاد أكثر من 200 ساعة من البرامج التلفزيونية، بين فورمات منافسة واسعة الانتشار وسلاسل لايف ستايل متجددة، وأفلام وثائقية حميمة اختارتها مهرجانات دولية. وتوحّد عمله قناعة بسيطة: لا يكون الفورمات قوياً إلا بقدر الحقيقة الإنسانية بداخله.",
-      fa: "او در یک دهه گذشته بیش از ۲۰۰ ساعت برنامه تلویزیونی و مستند تولید کرده است؛ از مستندمسابقه‌های میدانی در مقیاس بزرگ و مجموعه‌های پرمخاطب سبک زندگی تا مستندهایی که در جشنواره‌های معتبر بین‌المللی پذیرفته شده‌اند. خط مشترک همه این آثار یک باور ساده است: هیچ فرمتی از حقیقت انسانیِ درونش قوی‌تر نیست.",
+      en: "Over more than a decade, he has led over 200 hours of broadcast programming—from large-scale tactical and travel reality formats and returning lifestyle franchises to observational documentaries selected at international festivals. His work rests on a clear conviction: lasting formats are built where structural innovation meets authentic human truth.",
+      ar: "على مدى أكثر من عقد، قاد إنتاج أكثر من 200 ساعة من البث التلفزيوني، بدءاً من فورمات المنافسات الميدانية والسفر وبرامج أسلوب الحياة المتجددة، وصولاً إلى الأفلام الوثائقية الرصدية المختارة في المهرجانات الدولية. ويرتكز عمله على قناعة راسخة: الفورمات الناجح يولد حيث يلتقي الابتكار البنيوي بصدق التجربة الإنسانية.",
+      fa: "او در بیش از یک دهه فعالیت حرفه‌ای، تولید بیش از ۲۰۰ ساعت برنامه تلویزیونی و مستند را راهبری کرده است؛ از مستندمسابقه‌های میدانی و گردشگری در مقیاس بزرگ و مجموعه‌های پرمخاطب سبک زندگی تا مستندهایی که در جشنواره‌های معتبر بین‌المللی پذیرفته شده‌اند. خط مشترک همه این آثار یک باور روشن است: هیچ فرمتی از حقیقت انسانیِ درونش قوی‌تر نیست.",
     },
   ],
   metrics: [
     {
-      value: { en: "10+", ar: "+10", fa: "+۱۰" },
-      label: { en: "Years", ar: "سنوات", fa: "سال سابقه" },
+      value: { en: "+10", ar: "+10", fa: "+۱۰" },
+      label: { en: "Years in Production", ar: "سنوات في الإنتاج", fa: "سال سابقه تولید" },
     },
     {
       value: { en: "200+", ar: "+200", fa: "+۲۰۰" },
-      label: { en: "Broadcast Hours", ar: "ساعة بث", fa: "ساعت پخش" },
+      label: { en: "Broadcast Hours", ar: "ساعة بث تلفزيوني", fa: "ساعت پخش تلویزیونی" },
     },
     {
       value: { en: "800K+", ar: "+800 ألف", fa: "+۸۰۰ هزار" },
       label: {
-        en: "Avg. Digital Views",
+        en: "Avg. Digital Views (Mr. Judge)",
         ar: "متوسط المشاهدات الرقمية",
-        fa: "میانگین بازدید دیجیتال",
+        fa: "میانگین بازدید دیجیتال هر قسمت",
       },
     },
     {
-      value: { en: "4", ar: "4", fa: "۴" },
+      value: { en: "5", ar: "5", fa: "۵" },
       label: {
         en: "Intl. Festival Selections",
-        ar: "مهرجانات دولية",
-        fa: "حضور جشنواره بین‌المللی",
+        ar: "مشاركات في مهرجانات دولية",
+        fa: "حضور در جشنواره‌های بین‌المللی",
       },
     },
   ],
@@ -86,29 +86,54 @@ export const defaultAboutContent: AboutContent = {
   festivals: [
     {
       name: "Visions du Réel",
-      place: { en: "Nyon, Switzerland", ar: "نيون، سويسرا", fa: "نیون، سوئیس" },
+      place: {
+        en: "Official Selection · Nyon, Switzerland",
+        ar: "اختيار رسمي · نيون، سويسرا",
+        fa: "انتخاب رسمی · نیون، سوئیس",
+      },
       year: "2019",
     },
     {
-      name: "Ischia Film Festival",
-      place: { en: "Ischia, Italy", ar: "إيشيا، إيطاليا", fa: "ایشیا، ایتالیا" },
+      name: "Ischia Global Film & Music Festival",
+      place: {
+        en: "Official Selection · Ischia, Italy",
+        ar: "اختيار رسمي · إيشيا، إيطاليا",
+        fa: "منتخب نوزدهمین دوره · ایسکیا، ایتالیا",
+      },
       year: "2019",
     },
     {
-      name: "LOFF London",
-      place: { en: "London, United Kingdom", ar: "لندن، المملكة المتحدة", fa: "لندن، بریتانیا" },
-      year: "2022",
+      name: "London Online Film Festival (LOFF)",
+      place: {
+        en: "Official Selection · London, United Kingdom",
+        ar: "اختيار رسمي · لندن، المملكة المتحدة",
+        fa: "منتخب جشنواره · لندن، بریتانیا",
+      },
+      year: "2020",
     },
     {
-      name: "Écrans des Mondes",
-      place: { en: "Paris, France", ar: "باريس، فرنسا", fa: "پاریس، فرانسه" },
-      year: "2022",
+      name: "Écrans des Mondes (Regard d'Iran)",
+      place: {
+        en: "Official Screening · Paris, France",
+        ar: "عرض رسمي · باريس، فرنسا",
+        fa: "اکران در بخش نگاه به ایران · پاریس، فرانسه",
+      },
+      year: "2020",
+    },
+    {
+      name: "Cinema Vérité International Documentary Festival",
+      place: {
+        en: "Multiple Official Selections",
+        ar: "اختيارات رسمية متعددة",
+        fa: "منتخب چندین دوره جشنواره بین‌المللی حقیقت",
+      },
+      year: "2019—2024",
     },
   ],
   philosophy: {
-    en: "Structure first. Then let the human life fill it.",
-    ar: "البنية أولاً، ثم تأتي الحياة لتملؤها.",
-    fa: "نخست ساختار؛ سپس زندگی واقعی آن را جان می‌بخشد.",
+    en: "Structure first—then let real human truth fill the frame.",
+    ar: "البنية أولاً، ثم نترك للحقيقة الإنسانية أن تملأ الكادر.",
+    fa: "اول معماریِ ساختار؛ و بعد سپردن قاب به حقیقتِ زندگی.",
   },
   contactTitle: {
     en: "Inquiries & Collaboration",

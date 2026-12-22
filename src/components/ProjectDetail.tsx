@@ -119,7 +119,7 @@ export default function ProjectDetail({
       { src: media.cover, caption: project.title },
       ...media.stills.map((src, index) => ({
         src,
-        caption: liveCaptions[index] || { en: "", ar: "" },
+        caption: liveCaptions[index] || { en: "", ar: "", fa: "" },
       })),
     ],
     [media.cover, media.stills, liveCaptions, project.title],
@@ -138,15 +138,15 @@ export default function ProjectDetail({
         rows.push({
           kind: "pair",
           items: [
-            { src: media.stills[cursor], caption: liveCaptions[cursor] || { en: "", ar: "" }, index: cursor + 1 },
-            { src: media.stills[cursor + 1], caption: liveCaptions[cursor + 1] || { en: "", ar: "" }, index: cursor + 2 },
+            { src: media.stills[cursor], caption: liveCaptions[cursor] || { en: "", ar: "", fa: "" }, index: cursor + 1 },
+            { src: media.stills[cursor + 1], caption: liveCaptions[cursor + 1] || { en: "", ar: "", fa: "" }, index: cursor + 2 },
           ],
         });
         cursor += 2;
       } else {
         rows.push({
           kind: "wide",
-          item: { src: media.stills[cursor], caption: liveCaptions[cursor] || { en: "", ar: "" }, index: cursor + 1 },
+          item: { src: media.stills[cursor], caption: liveCaptions[cursor] || { en: "", ar: "", fa: "" }, index: cursor + 1 },
         });
         cursor += 1;
       }
@@ -314,7 +314,7 @@ export default function ProjectDetail({
     { label: ui.detail.role, value: project.role },
     { label: ui.detail.format, value: project.format },
     { label: ui.detail.episodes, value: project.episodes },
-    { label: ui.detail.year, value: { en: project.year, ar: project.year } },
+    { label: ui.detail.year, value: { en: project.year, ar: project.year, fa: project.year } },
   ];
 
   const activeLightbox = lightboxIndex !== null ? lightboxItems[lightboxIndex] : null;
@@ -521,7 +521,10 @@ export default function ProjectDetail({
               {project.festivals.map((festival, index) => (
                 <li
                   key={index}
-                  className="text-[10px] uppercase tracking-[0.08em] text-secondary"
+                  className={cn(
+                    "text-secondary",
+                    isRtl ? "text-[12.5px] leading-relaxed" : "text-[10px] uppercase tracking-[0.08em]",
+                  )}
                 >
                   {t(festival)}
                 </li>

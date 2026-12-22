@@ -73,12 +73,12 @@ export function getAllProjectsMeta() {
       title: {
         en: patch?.title?.en || meta.title.en,
         ar: patch?.title?.ar || meta.title.ar,
-        ...(patch?.title?.fa ? { fa: patch.title.fa } : {}),
+        ...(patch?.title?.fa || meta.title?.fa ? { fa: patch?.title?.fa || meta.title?.fa } : {}),
       },
       logline: {
         en: patch?.logline?.en || meta.logline?.en || "",
-        ar: patch?.logline?.ar || "",
-        ...(patch?.logline?.fa ? { fa: patch.logline.fa } : {}),
+        ar: patch?.logline?.ar || meta.logline?.ar || "",
+        ...(patch?.logline?.fa || meta.logline?.fa ? { fa: patch?.logline?.fa || meta.logline?.fa } : {}),
       },
       updatedAt: patch?.updatedAt || null,
       custom: false,
@@ -218,7 +218,7 @@ function resolveSlugGallery(slug, configMap, metaOverride = null) {
     .filter((a) => !a.isCoverDefault && a.origin === "builtin")
     .map((a, idx) => ({
       src: a.src,
-      caption: defaultCaptions[idx] || { en: "", ar: "" },
+      caption: defaultCaptions[idx] || { en: "", ar: "", fa: "" },
     }));
 
   const fallbackStills =
@@ -227,12 +227,12 @@ function resolveSlugGallery(slug, configMap, metaOverride = null) {
       : assets
           .filter((a) => a.src !== defaultCover)
           .slice(0, 6)
-          .map((a) => ({ src: a.src, caption: { en: "", ar: "" } }));
+          .map((a) => ({ src: a.src, caption: { en: "", ar: "", fa: "" } }));
 
   const effectiveDefaults =
     fallbackStills.length > 0
       ? fallbackStills
-      : [{ src: defaultCover, caption: { en: "", ar: "" } }];
+      : [{ src: defaultCover, caption: { en: "", ar: "", fa: "" } }];
 
   if (!saved) {
     return {
@@ -269,7 +269,9 @@ function resolveSlugGallery(slug, configMap, metaOverride = null) {
             caption: {
               en: String(item.caption?.en ?? defaultCaptions[idx]?.en ?? "").slice(0, 180),
               ar: String(item.caption?.ar ?? defaultCaptions[idx]?.ar ?? "").slice(0, 180),
-              ...(item.caption?.fa ? { fa: String(item.caption.fa).slice(0, 180) } : {}),
+              ...(item.caption?.fa || defaultCaptions[idx]?.fa
+                ? { fa: String(item.caption?.fa ?? defaultCaptions[idx]?.fa ?? "").slice(0, 180) }
+                : {}),
             },
           };
         })

@@ -19,10 +19,13 @@ const projectSlugs: Record<string, string> = {
   "Let's Build": "lets-build",
   Ziyafet: "ziyafet",
   "Karsaz & Karouya": "karsaz",
+  Karsaz: "karsaz",
+  Karouya: "karsaz",
   Alderee: "alderee",
   Maher: "maher",
   "Mr. Judge": "mr-judge",
   "Our Home": "our-home",
+  "Our Home (Seasons 9–14)": "our-home",
   "Bride of the Flood": "bride-of-the-flood",
 };
 

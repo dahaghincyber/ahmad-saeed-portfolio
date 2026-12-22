@@ -75,6 +75,6 @@ export function useLiveProjectMedia(
     captions:
       Array.isArray(entry.captions) && entry.captions.length === entry.stills.length
         ? entry.captions
-        : entry.stills.map((_, i) => fallbackCaptions[i] || { en: "", ar: "" }),
+        : entry.stills.map((_, i) => fallbackCaptions[i] || { en: "", ar: "", fa: "" }),
   };
 }

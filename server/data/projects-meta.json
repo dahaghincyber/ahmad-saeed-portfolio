@@ -4,65 +4,81 @@
     "order": 1,
     "title": {
       "en": "Alderee",
-      "ar": "الدرع"
+      "ar": "الدرع",
+      "fa": "الدرع"
     },
     "stills": [
       {
-        "en": "First light over the command yard",
-        "ar": "أول الضوء فوق ساحة القيادة"
+        "en": "Command perimeter at dawn",
+        "ar": "محيط القيادة عند الفجر",
+        "fa": "خط مقدم تمرین در سپیده‌دم"
       },
       {
-        "en": "The shield wall briefing",
-        "ar": "إحاطة جدار الدرع"
+        "en": "Tactical briefing before deployment",
+        "ar": "الإحاطة التكتيكية قبل المهمة",
+        "fa": "توجیه عملیاتی پیش از شروع مرحله"
       },
       {
-        "en": "Between missions",
-        "ar": "بين مهمتين"
+        "en": "Field communication under pressure",
+        "ar": "التواصل الميداني تحت الضغط",
+        "fa": "هماهنگی تیمی در میانه چالش"
       },
       {
-        "en": "A night exercise",
-        "ar": "تمرين ليلي"
+        "en": "Obstacle breach sequence",
+        "ar": "اجتياز العوائق الميدانية",
+        "fa": "عبور از موانع میدانی"
       },
       {
-        "en": "The debrief room",
-        "ar": "غرفة الاستخلاص"
+        "en": "Squad debrief after mission",
+        "ar": "تقييم الفريق بعد المهمة",
+        "fa": "جمع‌بندی و ارزیابی پایان مرحله"
       }
     ],
     "logline": {
-      "en": "A tactical competition format in which civilians enter a simulated command environment and find out whether they can lead, follow and hold the line under pressure."
+      "en": "A large-scale Arabic tactical competition format equipping civilian squads with realistic digital field gear to test physical endurance, emotional intelligence, and decision-making under pressure.",
+      "ar": "فورمات منافسة تكتيكية عربي واسع النطاق يزوّد فرقاً من المدنيين بمعدات ميدانية رقمية تحاكي الواقع لاختبار الجاهزية البدنية والذكاء العاطفي واتخاذ القرار تحت الضغط.",
+      "fa": "مستندمسابقه‌ای پرتحرک به زبان عربی که گروه‌های شرکت‌کننده را با تجهیزات دیجیتال و شبیه‌سازی واقعی شرایط سخت میدانی به چالش می‌کشد تا آمادگی جسمانی، هوش هیجانی و تصمیم‌گیری در لحظه را محک بزند."
     }
   },
   {
     "slug": "ziyafet",
     "order": 2,
     "title": {
-      "en": "Ziyafet — The Feast",
-      "ar": "ضيافت"
+      "en": "Ziyafet",
+      "ar": "ضیافت",
+      "fa": "ضیافت"
     },
     "stills": [
       {
-        "en": "The long table, set at dusk",
-        "ar": "المائدة الطويلة عند الغروب"
+        "en": "Arrival in the host city",
+        "ar": "الوصول إلى المدينة المضيفة",
+        "fa": "ورود دو خانواده به شهر میزبان"
       },
       {
-        "en": "Hands and inherited recipes",
-        "ar": "أيدٍ ووصفات موروثة"
+        "en": "The host's first cultural challenge",
+        "ar": "أول تحدٍّ ثقافي من المضيف",
+        "fa": "نخستین چالش طراحی‌شده توسط میزبان"
       },
       {
-        "en": "The first tasting",
-        "ar": "التذوق الأول"
+        "en": "In the heart of the old bazaar",
+        "ar": "في قلب السوق القديم",
+        "fa": "گشت‌وگذار و رقابت در بافت سنتی شهر"
       },
       {
-        "en": "A courtyard welcome",
-        "ar": "استقبال في الفناء"
+        "en": "Shared evening table",
+        "ar": "مائدة المساء المشتركة",
+        "fa": "ضیافت شام و گفت‌وگوی صمیمی"
       },
       {
-        "en": "The last cup of tea",
-        "ar": "آخر كأس شاي"
+        "en": "Farewell across borders",
+        "ar": "وداع عابر للحدود",
+        "fa": "جمع‌بندی سفر و خداحافظی"
       }
     ],
     "logline": {
-      "en": "Two households, two borders, one shared table. A cultural travel format where hospitality itself becomes the field of play."
+      "en": "Two socially and culturally active families from one country travel as guests of a prominent public figure in a neighboring nation, experiencing everyday life through host-designed cultural challenges.",
+      "ar": "عائلتان فاعلتان ثقافياً واجتماعياً من بلد واحد تحلّان ضيفتين على شخصية بارزة في بلد مجاور، في رحلة تجريبية يصمم فيها المضيف تحديات ومنافسات ممتعة للتعريف ببلده.",
+      "fa": "دو خانواده فعال فرهنگی و اجتماعی از یک کشور، میهمان یک چهره شاخص در کشور همسایه می‌شوند؛ سفری تجربی که میزبان با طراحی چالش‌ها و رقابت‌های سرگرم‌کننده، لایه‌های واقعی فرهنگ و جامعه خود را معرفی می‌کند."
     }
   },
   {
@@ -70,32 +86,40 @@
     "order": 3,
     "title": {
       "en": "Mr. Judge",
-      "ar": "السيد القاضي"
+      "ar": "السيد القاضي",
+      "fa": "آقای قاضی"
     },
     "stills": [
       {
-        "en": "Chambers before the hearing",
-        "ar": "غرفة القاضي قبل الجلسة"
+        "en": "The judge takes the bench",
+        "ar": "القاضي يعتلي المنصة",
+        "fa": "آغاز جلسه دادگاه در حضور قاضی"
       },
       {
-        "en": "The public gallery",
-        "ar": "قاعة الجمهور"
+        "en": "Plaintiff and defendant testimony",
+        "ar": "شهادة المدعي والمدعى عليه",
+        "fa": "طرح ادعا و دفاع طرفین پرونده"
       },
       {
-        "en": "A recess in the corridor",
-        "ar": "استراحة في الممر"
+        "en": "Examining the evidence",
+        "ar": "فحص الأدلة والوثائق",
+        "fa": "بررسی مستندات و ادله در دادگاه"
       },
       {
-        "en": "The gavel",
-        "ar": "المطرقة"
+        "en": "A tense courtroom cross-examination",
+        "ar": "مواجهة حادة داخل القاعة",
+        "fa": "لحظه مواجهه شاکی و متشاکی"
       },
       {
-        "en": "After the verdict",
-        "ar": "بعد الحكم"
+        "en": "Delivering the final verdict",
+        "ar": "النطق بالحكم النهائي",
+        "fa": "صدور رأی و پایان دادرسی"
       }
     ],
     "logline": {
-      "en": "A prime-time courtroom drama that follows a principled judge through cases drawn from everyday life, where the law and the family story pull in different directions."
+      "en": "A 42-episode courtroom drama presenting two distinct civil or criminal disputes in every episode—from theft and breach of trust to verbal abuse—as plaintiffs and defendants argue their case before the judge.",
+      "ar": "دراما قضائية من 42 حلقة تعرض في كل حلقة قضيتين منفصلتين تماماً، مدنية أو جنائية، حيث يعرض المدعي والمدعى عليه حججهما أمام القاضي قبل صدور الحكم.",
+      "fa": "مجموعه‌ای ۴۲ قسمتی در ژانر درام دادگاهی که در هر قسمت دو پرونده کاملاً مجزای حقوقی یا کیفری—از سرقت و خیانت در امانت تا نزاع و آزار کلامی—را پیش روی قاضی به تصویر می‌کشد."
     }
   },
   {
@@ -103,32 +127,40 @@
     "order": 4,
     "title": {
       "en": "Our Home",
-      "ar": "بيتنا"
+      "ar": "بيتنا",
+      "fa": "خانه ما"
     },
     "stills": [
       {
-        "en": "A kitchen that runs the household",
-        "ar": "مطبخ يدير شؤون البيت"
+        "en": "A Bushehr coastal household",
+        "ar": "عائلة ساحلية في بوشهر",
+        "fa": "خانواده شرکت‌کننده در فصل بوشهر"
       },
       {
-        "en": "The family ledger",
-        "ar": "دفتر حسابات العائلة"
+        "en": "Planning the monthly family budget",
+        "ar": "تخطيط ميزانية الأسرة الشهرية",
+        "fa": "برنامه‌ریزی و گفت‌وگو بر سر هزینه‌های خانه"
       },
       {
-        "en": "A difficult conversation",
-        "ar": "حديث صعب"
+        "en": "Zahedan season family portrait",
+        "ar": "لقطة عائلية من موسم زاهدان",
+        "fa": "قاب خانوادگی در فصل چهاردهم (زاهدان)"
       },
       {
-        "en": "The thirty-day plan",
-        "ar": "خطة الثلاثين يوماً"
+        "en": "Everyday shopping choices",
+        "ar": "اختيارات التسوق اليومية",
+        "fa": "تصمیم‌گیری‌های روزمره در خرید و مصرف"
       },
       {
-        "en": "Sunday, without the bills",
-        "ar": "الأحد، بلا فواتير"
+        "en": "Season finale gathering",
+        "ar": "لقاء ختام الموسم",
+        "fa": "جمع‌بندی و اعلام نتایج پایان فصل"
       }
     ],
     "logline": {
-      "en": "A long-running lifestyle format that enters real homes to untangle the economics of family life — bills, habits, dreams and the small decisions that add up."
+      "en": "A hit returning lifestyle competition (Seasons 9–14) showing how small, practical shifts in household spending and consumption habits transform family satisfaction.",
+      "ar": "برنامج واقع ناجح (المواسم 9 إلى 14) يكشف كيف تصنع التغييرات الصغيرة في إدارة نفقات الأسرة وأنماط الاستهلاك فارقاً حقيقياً في جودة الحياة.",
+      "fa": "فصل‌های نهم تا چهاردهم از پرمخاطب‌ترین ریلیتی‌شوی سبک زندگی تلویزیون که نشان می‌دهد اصلاحات کوچک در الگوی مصرف و مدیریت هزینه‌های خانواده چگونه رضایت از زندگی را متحول می‌کند."
     }
   },
   {
@@ -136,65 +168,81 @@
     "order": 5,
     "title": {
       "en": "Let's Build",
-      "ar": "لنبنِ معاً"
+      "ar": "لنبنِ معاً",
+      "fa": "بریم بسازیم"
     },
     "stills": [
       {
-        "en": "The nominated lot",
-        "ar": "الأرض المرشحة"
+        "en": "The custom Let's Build van on the road",
+        "ar": "حافلة «لنبنِ معاً» على الطريق",
+        "fa": "خودروی اختصاصی بریم بسازیم در مسیر روستا"
       },
       {
-        "en": "Neighbours with a blueprint",
-        "ar": "جيران ومعهم مخطط"
+        "en": "Brainstorming inside the mobile studio",
+        "ar": "جلسة تخطيط داخل الحافلة",
+        "fa": "جلسه اتاق فکر در خودروی سیار"
       },
       {
-        "en": "Day one of ten",
-        "ar": "اليوم الأول من عشرة"
+        "en": "Working side by side with villagers",
+        "ar": "العمل جنباً إلى جنب مع الأهالي",
+        "fa": "همدلی و کار گروهی با مردم منطقه"
       },
       {
-        "en": "Hands on the structure",
-        "ar": "أيدٍ على الهيكل"
+        "en": "Construction milestone in Khaveh",
+        "ar": "مرحلة البناء في قرية خاوه",
+        "fa": "پیشرفت پروژه عمرانی در روستای خاوه"
       },
       {
-        "en": "The finished courtyard",
-        "ar": "الفناء بعد الإنجاز"
+        "en": "Community celebration at completion",
+        "ar": "احتفال الأهالي بإنجاز المشروع",
+        "fa": "جشن پایان کار و بهره‌برداری با اهالی"
       }
     ],
     "logline": {
-      "en": "Communities nominate a neglected space; a team of builders, designers and neighbours rebuild it in ten days."
+      "en": "A constructive reality series following four core hosts and their custom-built camper van as they travel to underserved rural regions to solve civic, cultural, and entrepreneurial challenges alongside local residents.",
+      "ar": "برنامج واقع بنّاء يرافق أربعة مقدمين وحافلتهم المجهزة كغرفة عمليات وورشة متنقلة في رحلاتهم إلى المناطق الريفية لحل المشكلات العمرانية والثقافية بمشاركة الأهالي.",
+      "fa": "مجموعه‌ای واقع‌نما با محوریت کارآفرینی، کار گروهی و مشارکت مردمی که در هر فصل همراه با چهار شخصیت اصلی و خودروی مخصوصشان، برای حل مشکلات عمرانی و فرهنگی به یکی از مناطق کشور سفر می‌کند."
     }
   },
   {
     "slug": "bad-safar",
     "order": 6,
     "title": {
-      "en": "Bad Safar — Unplanned Journey",
-      "ar": "رحلة غير متوقعة"
+      "en": "Bad Safar",
+      "ar": "بدسفر",
+      "fa": "بدسفر"
     },
     "stills": [
       {
-        "en": "The drop",
-        "ar": "الإنزال"
+        "en": "Two rival squads arrive in a new city",
+        "ar": "وصول الفريقين المتنافسين إلى مدينة جديدة",
+        "fa": "ورود دو گروه سه‌نفره به شهر مقصد"
       },
       {
-        "en": "A city without a map",
-        "ar": "مدينة بلا خريطة"
+        "en": "Opening the sealed destination clue",
+        "ar": "فتح ظرف الوجهة المجهولة",
+        "fa": "باز کردن پاکت مقصد ناشناخته"
       },
       {
-        "en": "The wrong train, the right story",
-        "ar": "القطار الخطأ، الحكاية الصحيحة"
+        "en": "Designing a challenge for the rival team",
+        "ar": "تصميم تحدٍّ للفريق المنافس",
+        "fa": "طراحی چالش توسط گروه رقیب"
       },
       {
-        "en": "A stranger's directions",
-        "ar": "إرشادات غريب"
+        "en": "Navigating local landmarks on a clock",
+        "ar": "التنقل بين المعالم تحت ضغط الوقت",
+        "fa": "تلاش برای عبور از چالش در بافت شهری"
       },
       {
-        "en": "Arrival, barely",
-        "ar": "الوصول، بالكاد"
+        "en": "Final checkpoint showdown",
+        "ar": "المواجهة عند نقطة الوصول الأخيرة",
+        "fa": "رقابت نهایی در ایستگاه پنجم"
       }
     ],
     "logline": {
-      "en": "Pairs are dropped into unfamiliar cities with no plan and a single instruction: get there before the others, and bring back a story worth telling."
+      "en": "Two three-person teams from different cities enter an unfamiliar city for five days across five landmarks—with zero advance knowledge of their next stop and every challenge designed by the opposing team.",
+      "ar": "فريقان من ثلاثـة أشخاص من مدينتين مختلفتين يدخلان مدينة جديدة لخمسة أيام عبر خمس نقاط سياحية، من دون معرفة مسبقة بالوجهة التالية، حيث يصمم كل فريق تحديات الفريق المنافس.",
+      "fa": "دو گروه سه‌نفره از دو شهر متفاوت وارد شهری جدید می‌شوند تا طی پنج روز در پنج نقطه گردشگری رقابت کنند؛ بدون هیچ اطلاعی از مقصد بعدی و با چالش‌هایی که گروه رقیب طراحی می‌کند."
     }
   },
   {
@@ -202,32 +250,40 @@
     "order": 7,
     "title": {
       "en": "Karsaz & Karouya",
-      "ar": "صانع الأعمال"
+      "ar": "كار ساز وكارويا",
+      "fa": "کارساز و کارویا"
     },
     "stills": [
       {
-        "en": "The first pitch",
-        "ar": "العرض الأول"
+        "en": "Inside the Karouya elevator pitch",
+        "ar": "داخل مصعد العرض في كارويا",
+        "fa": "لحظه ارائه ایده داخل آسانسور کارویا"
       },
       {
-        "en": "Prototype week",
-        "ar": "أسبوع النموذج"
+        "en": "Mentors evaluating prototypes in Karsaz",
+        "ar": "المدربون يقيّمون المشاريع في كار ساز",
+        "fa": "ارزیابی ایده‌ها توسط مربیان در کارساز"
       },
       {
-        "en": "The market test",
-        "ar": "اختبار السوق"
+        "en": "Young founders presenting technical skills",
+        "ar": "رواد أعمال شباب يستعرضون مهاراتهم",
+        "fa": "معرفی کسب‌وکارهای خرد و مهارتی"
       },
       {
-        "en": "Mentors in the room",
-        "ar": "المرشدون في الغرفة"
+        "en": "Investor panel deliberation",
+        "ar": "مداولات لجنة الاستثمار",
+        "fa": "داوری و تصمیم‌گیری پنل سرمایه‌گذاران"
       },
       {
-        "en": "The term sheet",
-        "ar": "ورقة الشروط"
+        "en": "Final pitch stage",
+        "ar": "منصة العرض النهائي",
+        "fa": "مرحله نهایی انتخاب طرح‌های برتر"
       }
     ],
     "logline": {
-      "en": "Two connected formats that take founders from first pitch to first customer, with mentors, market tests and a live investor room."
+      "en": "Two complementary entrepreneurship formats: Karsaz (10 episodes) mentors talented everyday founders lacking capital, while Karouya (20 episodes) challenges knowledge-based startups to pitch their venture in the duration of a single elevator ride.",
+      "ar": "فورماتان متكاملان لريادة الأعمال: «كار ساز» (10 حلقات) يحتضن أصحاب الأفكار والمواهب العملية، و«كارويا» (20 حلقة) يتحدى الشركات المعرفية لعرض مشروعها خلال مدة ركوب المصعد.",
+      "fa": "دو فرمت مکمل در حوزه کسب‌وکار: «کارساز» (۱۰ قسمت) برای کشف و هدایت استعدادهای معمولی در راه‌اندازی کسب‌وکارهای کوچک، و «کارویا» (۲۰ قسمت) مسابقه ارائه ایده استارتاپ‌های دانش‌بنیان تنها به اندازه یک سفر با آسانسور."
     }
   },
   {
@@ -235,32 +291,40 @@
     "order": 8,
     "title": {
       "en": "Bride of the Flood",
-      "ar": "عروس الفيضان"
+      "ar": "عروس الفيضان",
+      "fa": "عروس سیل"
     },
     "stills": [
       {
-        "en": "The dress, before the water",
-        "ar": "الفستان، قبل الماء"
+        "en": "Wedding morning before the river rises",
+        "ar": "صباح العرس قبل ارتفاع النهر",
+        "fa": "صبح روز عروسی پیش از طغیان رودخانه"
       },
       {
-        "en": "The river at the edge of the yard",
-        "ar": "النهر على حدود الفناء"
+        "en": "Alaa rallying the village",
+        "ar": "علاء يحشد أهالي القرية",
+        "fa": "علاء چنانی در حال فراخواندن اهالی روستا"
       },
       {
-        "en": "A postponed henna night",
-        "ar": "ليلة حنّاء مؤجلة"
+        "en": "Reinforcing the earthen embankment",
+        "ar": "تعزيز السواتر الترابية أمام المياه",
+        "fa": "تلاش شبانه‌روزی روستاییان برای مهار سیلاب"
       },
       {
-        "en": "Borrowed chairs, borrowed hall",
-        "ar": "كراسٍ مستعارة وقاعة مستعارة"
+        "en": "Quiet resolve amid flooded fields",
+        "ar": "ثبات هادئ وسط الحقول المغمورة",
+        "fa": "چهره مصمم اهالی در میانه زمین‌های آب‌گرفته"
       },
       {
-        "en": "The wedding, anyway",
-        "ar": "العرس، رغم كل شيء"
+        "en": "Celebration reclaimed after the storm",
+        "ar": "استعادة الفرح بعد انحسار الخطر",
+        "fa": "بازگشت آرامش و جشن پس از فروکش کردن سیل"
       }
     ],
     "logline": {
-      "en": "In a riverine village, a young bride prepares for a wedding as the water climbs — a portrait of ceremony, memory and the cost of staying."
+      "en": "On the very day of his wedding celebration, Alaa Chanani sets aside his ceremony to join fellow villagers in defending their homes against a devastating flood.",
+      "ar": "في يوم حفل زفافه تحديداً، يترك علاء چناني مراسم عرسه لينضم إلى أهالي قريته في معركة إنقاذ بيوتهم من الفيضان.",
+      "fa": "ماجرای واقعی علاء چنانی که درست در روز برگزاری مراسم عروسی‌اش، جشن را رها می‌کند و پا‌به‌پای اهالی روستا به مقابله با سیل می‌رود."
     }
   },
   {
@@ -268,32 +332,40 @@
     "order": 9,
     "title": {
       "en": "Maher",
-      "ar": "ماهر"
+      "ar": "ماهر",
+      "fa": "ماهر"
     },
     "stills": [
       {
-        "en": "The workshop at seven",
-        "ar": "الورشة في السابعة"
+        "en": "Maher's journey into Aq Qala",
+        "ar": "رحلة ماهر نحو آق قلا",
+        "fa": "ورود ماهر به شهر سیل‌زده آق‌قلا"
       },
       {
-        "en": "Tools older than the street",
-        "ar": "أدوات أقدم من الشارع"
+        "en": "Streets turned into waterways",
+        "ar": "شوارع تحولت إلى مجارٍ مائية",
+        "fa": "محله‌های محاصره‌شده در آب"
       },
       {
-        "en": "The order book",
-        "ar": "دفتر الطلبات"
+        "en": "Waiting out the floodwaters",
+        "ar": "الانتظار وسط المياه المحاصرة",
+        "fa": "روزهای انتظار و همراهی با خانواده"
       },
       {
-        "en": "Motorway light",
-        "ar": "ضوء الطريق السريع"
+        "en": "Boats navigating residential alleys",
+        "ar": "القوارب تعبر الأزقة السكنية",
+        "fa": "تردد قایق‌ها در کوچه‌های مسکونی"
       },
       {
-        "en": "The last apprentice",
-        "ar": "آخر تلميذ"
+        "en": "Quiet aftermath in Aq Qala",
+        "ar": "الهدوء الذي يعقب الفيضان",
+        "fa": "چشم‌انداز شهر پس از فروکش کردن سیل"
       }
     ],
     "logline": {
-      "en": "An intimate portrait of a craftsman whose workshop sits between a motorway and a vanishing neighbourhood — and who refuses to move."
+      "en": "A young man named Maher travels from Turkey to Aq Qala to attend his sister's wedding, only to become stranded in the middle of the historic Aq Qala flood.",
+      "ar": "قصة الشاب ماهر الذي يسافر من تركيا إلى مدينة آق قلا لحضور حفل زفاف شقيقته، ليجد نفسه عالقاً في قلب فيضان آق قلا.",
+      "fa": "ماجرای جوانی به نام ماهر که برای شرکت در مراسم عروسی خواهرش از ترکیه به آق‌قلا می‌آید، اما درست در میانه سیل مهیب آق‌قلا گرفتار می‌شود."
     }
   },
   {
@@ -301,32 +373,40 @@
     "order": 10,
     "title": {
       "en": "No-Return Flight",
-      "ar": "رحلة بلا عودة"
+      "ar": "رحلة بلا عودة",
+      "fa": "پرواز بی‌بازگشت"
     },
     "stills": [
       {
-        "en": "The waterline",
-        "ar": "خط الماء"
+        "en": "Morning mist over Miankaleh Wetland",
+        "ar": "ضباب الصباح فوق أرض ميانكاله الرطبة",
+        "fa": "مه صبحگاهی بر فراز تالاب میانکاله"
       },
       {
-        "en": "A migration morning",
-        "ar": "صباح الهجرة"
+        "en": "Field documentation along the shoreline",
+        "ar": "التوثيق الميداني على طول الساحل",
+        "fa": "بررسی میدانی در حاشیه تالاب"
       },
       {
-        "en": "Reed beds and engine noise",
-        "ar": "القصب وضجيج المحركات"
+        "en": "Migratory flocks over the Caspian lagoon",
+        "ar": "أسراب الطيور المهاجرة فوق البحيرة",
+        "fa": "پرواز پرندگان مهاجر بر فراز آب‌های میانکاله"
       },
       {
-        "en": "The ranger's notebook",
-        "ar": "دفتر الحارس"
+        "en": "Examining ecological clues in the reeds",
+        "ar": "فحص المؤشرات البيئية بين القصب",
+        "fa": "جست‌وجوی نشانه‌های فاجعه در نیزارهای تالاب"
       },
       {
-        "en": "Where the map ends",
-        "ar": "حيث تنتهي الخريطة"
+        "en": "Still waters at dusk",
+        "ar": "مياه ساكنة عند الغروب",
+        "fa": "غروب آرام و تلخ تالاب میانکاله"
       }
     ],
     "logline": {
-      "en": "A field diary from Miankaleh, where migrating birds, shrinking water and a community's future meet at the edge of the Caspian."
+      "en": "An investigative environmental documentary unraveling the causes behind the mass mortality of migratory birds in Miankaleh Wetland.",
+      "ar": "فيلم وثائقي بيئي يفكّ شيفرة الكارثة البيئية المتمثلة في نفوق أعداد كبيرة من الطيور المهاجرة في أرض ميانكاله الرطبة.",
+      "fa": "مستند زیست‌محیطی که به رمزگشایی علمی و میدانی از فاجعه مرگ پرندگان مهاجر در تالاب بین‌المللی میانکاله می‌پردازد."
     }
   }
 ]
