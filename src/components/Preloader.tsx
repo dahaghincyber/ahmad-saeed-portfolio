@@ -17,9 +17,14 @@ function clamp(value: number, min: number, max: number) {
 
 function targetFrameDimensions(index: number, viewportWidth: number) {
   const landscape = index % 2 === 0;
+  const isNarrow = viewportWidth < 480;
   const width = landscape
-    ? clamp(viewportWidth * 0.245, 290, 430)
-    : clamp(viewportWidth * 0.185, 230, 330);
+    ? isNarrow
+      ? clamp(viewportWidth * 0.62, 210, 290)
+      : clamp(viewportWidth * 0.245, 290, 430)
+    : isNarrow
+      ? clamp(viewportWidth * 0.54, 190, 240)
+      : clamp(viewportWidth * 0.185, 230, 330);
   return {
     width,
     height: landscape ? width * 0.75 : width * 1.25,
@@ -98,7 +103,7 @@ export default function Preloader({ covers }: PreloaderProps) {
       .map((el, projectIndex) => {
         const offsetY = wrapOffset(centers[projectIndex] - focusPos);
         const normalized = clamp(offsetY / Math.max(1, vh * 0.55), -1.2, 1.2);
-        const parallaxYPercent = -normalized * 14;
+        const parallaxYPercent = -normalized * 24;
         return {
           el,
           inner: el.querySelector<HTMLElement>("[data-thumb-inner]"),
@@ -154,15 +159,15 @@ export default function Preloader({ covers }: PreloaderProps) {
     });
     timelineRef.current = timeline;
 
-    // Stage 1: Centered 10x10 crosshair square fills dark
+    // Stage 1: Centered 10x10 crosshair square fills dark (~30% calmer pacing)
     timeline.to(
       seedFill,
       {
         scaleY: 1,
-        duration: 0.32,
+        duration: 0.42,
         ease: "power2.inOut",
       },
-      0.06,
+      0.08,
     );
 
     // Stage 2: Expands horizontally into a thin dark bar
@@ -171,10 +176,10 @@ export default function Preloader({ covers }: PreloaderProps) {
       {
         width: clamp(vw * 0.06, 64, 96),
         height: 4,
-        duration: 0.24,
-        ease: "power3.inOut",
+        duration: 0.34,
+        ease: "power2.inOut",
       },
-      0.38,
+      0.5,
     );
 
     // Stage 3: Bar fades as thumbnails fan out into horizontal row
@@ -183,10 +188,10 @@ export default function Preloader({ covers }: PreloaderProps) {
       {
         opacity: 0,
         scaleX: 1.8,
-        duration: 0.18,
+        duration: 0.26,
         ease: "power2.out",
       },
-      0.62,
+      0.82,
     );
 
     items.forEach(({ el }, slot) => {
@@ -198,10 +203,10 @@ export default function Preloader({ covers }: PreloaderProps) {
           y: centerY - thumbSize / 2,
           opacity: 1,
           scale: 1,
-          duration: 0.34,
-          ease: "power3.out",
+          duration: 0.46,
+          ease: "power2.inOut",
         },
-        0.6 + Math.abs(slot - middleSlot) * 0.014,
+        0.78 + Math.abs(slot - middleSlot) * 0.018,
       );
     });
 
@@ -219,14 +224,14 @@ export default function Preloader({ covers }: PreloaderProps) {
           width: intermediateSize,
           height: intermediateSize,
           rotate: -5,
-          duration: 0.36,
+          duration: 0.48,
           ease: "power2.inOut",
         },
-        1.0 + Math.abs(relativeSlot) * 0.008,
+        1.3 + Math.abs(relativeSlot) * 0.01,
       );
 
       // Stage 5: Expand straight into exact HomeFilmstrip frame dimensions & positions
-      // AND smoothly interpolate inner image to the exact resting scale(1.24) + parallaxY!
+      // AND smoothly interpolate inner image to the exact resting scale(1.34) + parallaxY(-normalized * 24)!
       timeline.to(
         el,
         {
@@ -235,36 +240,36 @@ export default function Preloader({ covers }: PreloaderProps) {
           width: dim.width,
           height: dim.height,
           rotate: 0,
-          duration: 0.54,
-          ease: "power3.inOut",
+          duration: 0.72,
+          ease: "expo.inOut",
         },
-        1.34 + Math.abs(relativeSlot) * 0.006,
+        1.74 + Math.abs(relativeSlot) * 0.008,
       );
 
       if (inner) {
         timeline.to(
           inner,
           {
-            scale: 1.24,
+            scale: 1.34,
             yPercent: parallaxYPercent,
-            duration: 0.54,
-            ease: "power3.inOut",
+            duration: 0.72,
+            ease: "expo.inOut",
           },
-          1.34 + Math.abs(relativeSlot) * 0.006,
+          1.74 + Math.abs(relativeSlot) * 0.008,
         );
       }
     });
 
     // Stage 6: Pixel-matched handoff to live HomeFilmstrip (zero zoom/parallax jump!)
-    timeline.call(() => finishPreloader(), undefined, 1.84);
+    timeline.call(() => finishPreloader(), undefined, 2.42);
     timeline.to(
       root,
       {
         opacity: 0,
-        duration: 0.22,
+        duration: 0.28,
         ease: "power1.out",
       },
-      1.92,
+      2.48,
     );
 
     return () => {

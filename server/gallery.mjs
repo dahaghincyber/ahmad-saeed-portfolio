@@ -149,14 +149,27 @@ function resolveSlugGallery(slug, configMap) {
   const stills = Array.isArray(saved.stills)
     ? saved.stills
         .filter((item) => item && typeof item.src === "string" && validSrcs.has(item.src))
-        .map((item, idx) => ({
-          src: item.src,
-          caption: {
-            en: String(item.caption?.en ?? defaultCaptions[idx]?.en ?? "").slice(0, 180),
-            ar: String(item.caption?.ar ?? defaultCaptions[idx]?.ar ?? "").slice(0, 180),
-            ...(item.caption?.fa ? { fa: String(item.caption.fa).slice(0, 180) } : {}),
-          },
-        }))
+        .map((item, idx) => {
+          if (typeof item.caption === "string") {
+            const text = item.caption.slice(0, 180);
+            return {
+              src: item.src,
+              caption: {
+                en: String(defaultCaptions[idx]?.en ?? text).slice(0, 180),
+                ar: String(defaultCaptions[idx]?.ar ?? text).slice(0, 180),
+                fa: text,
+              },
+            };
+          }
+          return {
+            src: item.src,
+            caption: {
+              en: String(item.caption?.en ?? defaultCaptions[idx]?.en ?? "").slice(0, 180),
+              ar: String(item.caption?.ar ?? defaultCaptions[idx]?.ar ?? "").slice(0, 180),
+              ...(item.caption?.fa ? { fa: String(item.caption.fa).slice(0, 180) } : {}),
+            },
+          };
+        })
     : defaultStills;
 
   return {

@@ -28,8 +28,8 @@ export const projects: Project[] = [
     ],
     year: "2023",
     role: { en: "Format Creator · Executive Producer", ar: "مبتكر فورمات · منتج تنفيذي" },
-    episodes: { en: "45–60 per season", ar: "45–60 في الموسم" },
-    duration: { en: "45–60 min", ar: "45–60 دقيقة" },
+    episodes: { en: "45 per season", ar: "45 في الموسم" },
+    duration: { en: "50 min", ar: "50 دقيقة" },
     format: { en: "Tactical competition", ar: "منافسة تكتيكية" },
     broadcast: { en: "Regional primetime · Arabic", ar: "أمسيات إقليمية · بالعربية" },
     mechanics: [
@@ -57,7 +57,7 @@ export const projects: Project[] = [
     ],
     impact: [
       {
-        value: { en: "45–60", ar: "45–60" },
+        value: { en: "45", ar: "45" },
         label: { en: "Episodes per season", ar: "حلقة في الموسم" },
       },
       {
@@ -106,7 +106,7 @@ export const projects: Project[] = [
     year: "2024",
     role: { en: "Executive Producer", ar: "منتج تنفيذي" },
     episodes: { en: "10", ar: "10" },
-    duration: { en: "45 min", ar: "45 دقيقة" },
+    duration: { en: "48 min", ar: "48 دقيقة" },
     format: { en: "Cultural travel reality", ar: "واقع سفر ثقافي" },
     broadcast: { en: "Cross-border release · Arabic", ar: "عرض عابر للحدود · بالعربية" },
     mechanics: [
@@ -180,7 +180,7 @@ export const projects: Project[] = [
     year: "2022",
     role: { en: "Executive Producer", ar: "منتج تنفيذي" },
     episodes: { en: "42", ar: "42" },
-    duration: { en: "40 min", ar: "40 دقيقة" },
+    duration: { en: "45 min", ar: "45 دقيقة" },
     format: { en: "Courtroom drama series", ar: "مسلسل دراما محاكم" },
     broadcast: { en: "Prime-time · 800K+ digital views", ar: "وقت الذروة · أكثر من 800 ألف مشاهدة" },
     mechanics: [
@@ -254,7 +254,7 @@ export const projects: Project[] = [
     year: "2019—2024",
     role: { en: "Executive Producer", ar: "منتج تنفيذي" },
     episodes: { en: "50+ across seasons 9–14", ar: "أكثر من 50 حلقة في المواسم 9–14" },
-    duration: { en: "30 min", ar: "30 دقيقة" },
+    duration: { en: "45 min", ar: "45 دقيقة" },
     format: { en: "Lifestyle & family economy", ar: "لايف ستايل واقتصاد الأسرة" },
     broadcast: { en: "Returning franchise · 6 seasons", ar: "سلسلة مستمرة · 6 مواسم" },
     mechanics: [
@@ -324,8 +324,8 @@ export const projects: Project[] = [
     ],
     year: "2024",
     role: { en: "Format Creator · Executive Producer", ar: "مبتكر فورمات · منتج تنفيذي" },
-    episodes: { en: "24", ar: "24" },
-    duration: { en: "40 min", ar: "40 دقيقة" },
+    episodes: { en: "22", ar: "22" },
+    duration: { en: "45 min", ar: "45 دقيقة" },
     format: { en: "Social impact reality", ar: "واقع أثر اجتماعي" },
     broadcast: { en: "Community broadcast · Arabic", ar: "بث مجتمعي · بالعربية" },
     mechanics: [
@@ -352,7 +352,7 @@ export const projects: Project[] = [
       },
     ],
     impact: [
-      { value: { en: "24", ar: "24" }, label: { en: "Episodes", ar: "حلقة" } },
+      { value: { en: "22", ar: "22" }, label: { en: "Episodes", ar: "حلقة" } },
       { value: { en: "12", ar: "12" }, label: { en: "Communities", ar: "مجتمعاً" } },
       { value: { en: "10", ar: "10" }, label: { en: "Days per build", ar: "أيام للبناء" } },
     ],
@@ -531,8 +531,8 @@ export const projects: Project[] = [
     ],
     year: "2019",
     role: { en: "Producer", ar: "منتج" },
-    episodes: { en: "Feature", ar: "فيلم طويل" },
-    duration: { en: "52′ / 74′", ar: "52′ / 74′" },
+    episodes: { en: "1×45′", ar: "1×45′" },
+    duration: { en: "45′", ar: "45′" },
     format: { en: "Observational documentary", ar: "فيلم وثائقي رصدي" },
     broadcast: { en: "Festival premiere · International", ar: "عرض أول في المهرجانات · دولي" },
     mechanics: [
@@ -567,7 +567,7 @@ export const projects: Project[] = [
         value: { en: "Official Selection", ar: "اختيار رسمي" },
         label: { en: "Ischia Film Festival", ar: "مهرجان إيشيا السينمائي" },
       },
-      { value: { en: "2", ar: "2" }, label: { en: "Versions · 52′ / 74′", ar: "نسختان · 52′ / 74′" } },
+      { value: { en: "45′", ar: "45′" }, label: { en: "Runtime", ar: "مدة العرض" } },
     ],
     festivals: [
       {
@@ -614,8 +614,8 @@ export const projects: Project[] = [
     ],
     year: "2022",
     role: { en: "Producer", ar: "منتج" },
-    episodes: { en: "Feature", ar: "فيلم طويل" },
-    duration: { en: "68′", ar: "68′" },
+    episodes: { en: "1×45′", ar: "1×45′" },
+    duration: { en: "45′", ar: "45′" },
     format: { en: "Observational documentary", ar: "فيلم وثائقي رصدي" },
     broadcast: { en: "International festival circuit", ar: "عرض في المهرجانات الدولية" },
     mechanics: [
@@ -650,7 +650,7 @@ export const projects: Project[] = [
         value: { en: "Official Selection", ar: "اختيار رسمي" },
         label: { en: "Écrans des Mondes, Paris", ar: "شاشات العالم، باريس" },
       },
-      { value: { en: "68′", ar: "68′" }, label: { en: "Runtime", ar: "مدة العرض" } },
+      { value: { en: "45′", ar: "45′" }, label: { en: "Runtime", ar: "مدة العرض" } },
     ],
     festivals: [
       {
@@ -697,8 +697,8 @@ export const projects: Project[] = [
     ],
     year: "2025",
     role: { en: "Producer", ar: "منتج" },
-    episodes: { en: "Feature", ar: "فيلم طويل" },
-    duration: { en: "80′", ar: "80′" },
+    episodes: { en: "1×45′", ar: "1×45′" },
+    duration: { en: "45′", ar: "45′" },
     format: { en: "Environmental documentary", ar: "فيلم وثائقي بيئي" },
     broadcast: { en: "Festival submission · 2025", ar: "تقديم للمهرجانات · 2025" },
     mechanics: [
@@ -725,7 +725,7 @@ export const projects: Project[] = [
       },
     ],
     impact: [
-      { value: { en: "80′", ar: "80′" }, label: { en: "Runtime", ar: "مدة العرض" } },
+      { value: { en: "45′", ar: "45′" }, label: { en: "Runtime", ar: "مدة العرض" } },
       {
         value: { en: "18", ar: "18" },
         label: { en: "Months in the field", ar: "شهراً في الميدان" },

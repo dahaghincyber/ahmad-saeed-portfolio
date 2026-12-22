@@ -1,4 +1,4 @@
-# DESIGN SYSTEM — AHMAD SAEED (V5)
+# DESIGN SYSTEM — AHMAD SAEED (V6)
 
 Stark editorial minimalism for a bilingual EN / AR executive producer and format creator, with a gated Persian producer preview and a matching unlinked `/admin/` studio panel. The site behaves like a printed portfolio and darkroom aperture: neutral surfaces, restrained typography, hairline rules, and imagery treated as exhibits.
 
@@ -16,7 +16,7 @@ Theme state lives in `ThemeContext.tsx` (`localStorage` key `as-theme`), bootstr
 | `--ink-secondary` | `#555555` | `#a3a3a3` | Editorial body copy |
 | `--ink-muted` | `#9e9e9e` | `#6e6e6e` | Inactive navigation, table metadata |
 | `--hairline` / `--border-hairline` | `rgba(17, 17, 17, 0.12)` | `rgba(242, 242, 242, 0.14)` | Rules, borders, minimap frame |
-| `--overlay-bg` / `--bg-overlay` | `rgba(252, 252, 252, 0.9)` | `rgba(10, 10, 10, 0.88)` | Frosted About / Contact / Trailer overlays |
+| `--overlay-bg` / `--bg-overlay` | `rgba(252, 252, 252, 0.84)` | `rgba(10, 10, 10, 0.80)` | Frosted About+Contact / Trailer / Lightbox overlays (`blur(6px)`) |
 | `--header-h` | `64px` | `64px` | Fixed header reference height |
 | `color-scheme` | `light` | `dark` | Native browser UI sync |
 
@@ -52,22 +52,25 @@ All webfonts are bundled locally under `src/app/fonts/` and loaded via `next/fon
 
 ---
 
-## 4. Persistent Frame & Header
+## 4. Strict 4-Corner Persistent Navigation
 
-- Fixed transparent header (`site-header-fixed`, pinned via `view-transition-name: site-header`); adds a subtle frosted canvas backing (`bg-[var(--bg)]/85 backdrop-blur-[6px]`) on subpages.
-- Start: brand name (`AHMAD SAEED` / `أحمد سعيد` / `احمد شفیعی`).
-- Home-only floating toggle (`Vertical / Horizontal`) revealed once the preloader completes.
-- End: `FILMOGRAPHY` / `ABOUT` / language switcher / theme square toggle (`.theme-square` outlined in light mode, filled in dark mode).
-- Bottom-start: `10px` monospace scroll progress indicator.
-- Bottom-end: fixed `CONTACT` trigger (`site-contact-fixed`, pinned via `view-transition-name: site-contact`).
-- Rendered completely separately on `/admin/` (the public shell is bypassed on admin routes).
+- **Top-Start** (Top-Right in FA/AR, Top-Left in EN): brand link (`AHMAD SAEED` / `أحمد سعيد` / `احمد شفیعی`).
+- **Top-End** (Top-Left in FA/AR, Top-Right in EN): single horizontal controls cluster containing:
+  1. Home-only view toggle (`Vertical / Horizontal` / `عمودی / افقی`).
+  2. Color theme toggle (`.theme-square` outlined in light mode, filled in dark mode; compact square on narrow mobile).
+  3. **Globe language popover** (`GlobeIcon` 14px SVG stroke) opening a borderless dropdown (`فارسی`, `العربية`, `English`), closing on selection, outside click, or `Escape`.
+- **Bottom-Start**: plain `FILMOGRAPHY` / `الأعمال` / `فیلموگرافی` link.
+- **Bottom-Center** (inner scrollable pages only): `10px` monospace scroll progress (`0%–100%`).
+- **Bottom-End**: plain `ABOUT` / `نبذة` / `درباره` trigger opening the merged **About & Contact** overlay (`ContactOverlay.tsx` removed).
+- Mobile header (`< 768px`) keeps a subtle frosted backdrop (`bg-[var(--bg)]/80 backdrop-blur-md`) on ALL pages including Home, staying on one clean row with zero wrap or overlap.
+- Public shell is completely bypassed on `/admin/`.
 
 ---
 
 ## 5. Preloader
 
 - Full-screen canvas (`bg-[var(--bg)]`) playing once per full document load or refresh (suppressed during internal SPA navigations by `preloaderState.ts`).
-- Starts as a centered `10 × 10px` crosshair square that fills dark, expands into a thin horizontal bar, fans out 10 project thumbnails into a horizontal row, tilts into a vertical stack, and expands directly into the pixel-matched `HomeFilmstrip` resting dimensions and parallax offsets (`scale(1.24)`).
+- Calmer ~`2.4s–2.6s` choreography using smooth `power2.inOut` / `expo.inOut` curves: centered `10 × 10px` crosshair square fills dark, expands into a thin horizontal bar, fans out 10 thumbnails, tilts into a vertical stack, and expands directly into the pixel-matched `HomeFilmstrip` resting dimensions and aperture parallax offsets (`scale(1.34)`, `yPercent: -normalized * 24`).
 - Click, wheel, touchmove, or keydown skips immediately.
 - Users with `prefers-reduced-motion: reduce` skip the preloader entirely.
 
@@ -75,9 +78,9 @@ All webfonts are bundled locally under `src/app/fonts/` and loaded via `next/fon
 
 ## 6. Home — Locked `100svh` Virtual Infinite-Loop Aperture
 
-- Full-viewport locked stage (`HomeFilmstrip.tsx`) driven by continuous virtual scroll coordinates with `LERP = 0.085` smoothing and `SNAP_IDLE_MS = 140` magnetic snap to the nearest project frame.
+- Full-viewport locked stage (`HomeFilmstrip.tsx`) driven by continuous virtual scroll coordinates with `LERP = 0.058` liquid inertia and `SNAP_IDLE_MS = 220` magnetic settle.
 - Alternating frame aspect ratios: even frames `4 / 3` (`clamp(290px, 24.5vw, 430px)`), odd frames `4 / 5` (`clamp(230px, 18.5vw, 330px)`), scaled by `SLIDER_SCALE = 1.38` in horizontal mode.
-- Inner image parallax (`scale(1.24)`) runs continuously relative to frame distance from optical center.
+- Deeper internal aperture parallax (`scale(1.34)`, travel `-normalized * 24%`, velocity skew `±3.5deg`) synced 1:1 with the preloader handoff.
 - **Vertical (`list`) mode:** flanked by fixed start/end side indexes (`01–05` and `06–10`) whose opacity interpolates continuously via circular distance from the active frame.
 - **Horizontal (`slider`) mode:** side indexes hide and a minimal **flat horizontal wheel-picker** fades in at the bottom (`mask-image` edge fade, `01/` mono index + title) that snaps and navigates on click.
 
@@ -85,9 +88,10 @@ All webfonts are bundled locally under `src/app/fonts/` and loaded via `next/fon
 
 ## 7. SVG Pixel-Contrast Crosshair
 
-- Centered `10 × 10px` interactive crosshair button anchored at `left-1/2 top-1/2`, revealed after the preloader completes.
-- Uses `backdrop-filter: grayscale(1) invert(1) contrast(999)` clipped into a 1px hollow frame (filling solid on hover) so every pixel dynamically renders pure black or pure white against live photography underneath.
-- Companion masked label (`OPEN PROJECT` / `عرض المشروع` / `مشاهده پروژه`) uses an inline `<svg><mask id="crosshair-text-mask">` with the exact same per-pixel B/W backdrop filter, sliding up on crosshair hover.
+- **Desktop (`(hover: hover) and (pointer: fine)` and `>= 768px`):** both the `10 × 10px` square and the `OPEN PROJECT` / `عرض المشروع` / `مشاهده پروژه` label remain completely hidden (`opacity: 0`) unless hovering the active center card after the preloader completes.
+- **Mobile / Touch (`< 768px` or `(hover: none)`):**
+  - **Vertical mode:** square remains visible after preloader finishes with the **active centered project title** rendered cleanly beside it using the exact same per-pixel pure B&W SVG backdrop-filter mask.
+  - **Horizontal mode:** center square and crosshair overlay are completely hidden (the bottom wheel-picker displays project titles).
 
 ---
 
@@ -111,19 +115,22 @@ All webfonts are bundled locally under `src/app/fonts/` and loaded via `next/fon
 
 ## 10. Overlays & Layout Stability
 
-- Frosted full-screen overlays (`--overlay-bg`, backdrop blur) for **About**, **Contact**, and **Trailer**.
-- Focus-trapped, `Escape`-dismissed, scroll-locked via Lenis (`data-lenis-prevent`).
+- Frosted full-screen overlays (`--overlay-bg`, restrained `blur(6px)`) for **About & Contact (merged)**, **Trailer** (supports real MP4/WebM or YouTube/Vimeo/Aparat embeds with NDA fallback), and **Lightbox**.
+- **Click-anywhere close:** clicking anywhere on an overlay (including static text or whitespace) dismisses it smoothly, ignoring only interactive controls (`a`, `button`, `video`, `iframe`, inputs, `[data-overlay-interactive]`) and active text selections.
 - Hidden scrollbars (`scrollbar-width: none`, zero webkit scrollbar chrome) paired with fixed-layout filmography tables so filters and language switches never trigger horizontal overflow.
 
 ---
 
-## 11. Admin Panel (`/admin/`)
+## 11. Zero-Redeploy Admin CMS (`/admin/`)
 
-Unlinked, Persian RTL studio interface (`AdminApp.tsx`, `AdminGallery.tsx`, `AdminAnalytics.tsx`) sharing the exact editorial monochrome tokens and self-hosted Vazirmatn typography:
+Unlinked, Persian RTL studio interface (`AdminApp.tsx`) with five tabs sharing the exact editorial monochrome tokens and self-hosted Vazirmatn typography:
 
 - **Auth Gate:** `scrypt` password hashing + HMAC-signed `HttpOnly` session cookies (`ADMIN_PASSWORD` env or first-run setup UI).
-- **Gallery Manager:** direct image upload (JPG / PNG / WebP / AVIF / safe SVG), cover selection, include/exclude toggle, Persian caption editing, drag-and-drop & arrow/first reordering, and live project page preview (16:9 cover, alternating rows, minimap) synced via `PUT /api/admin/gallery/:slug`.
-- **Analytics Dashboard:** `24h` (hourly) / `7d` / `30d` / `90d` (daily Jalali) ranges, default bot & admin exclusion toggles, KPIs (views, unique visitors, avg dwell time, pages/session), browser/WebView, OS, device, and traffic-source breakdowns (including AI referrers), plus offline SVG maps for 178 world countries and all 31 Iran provinces (`src/data/geoMaps.json`).
+- **Analytics Dashboard (`AdminAnalytics.tsx`):** `24h` / `7d` / `30d` / `90d` ranges, default bot & admin exclusion, KPIs, browser/device/source breakdowns, and offline SVG maps (178 countries + 31 Iran provinces).
+- **Gallery Manager (`AdminGallery.tsx`):** upload, cover selection, drag-and-drop reorder, **trilingual captions (`fa / en / ar`)**, and live preview synced via `/api/gallery`.
+- **Projects CMS (`AdminProjectsCMS.tsx`):** edit all 10 flagship projects in `fa / en / ar` (title, logline, tagline, role, format, episodes, duration, year, genre, broadcast status, **Trailer URL**, mechanics, key figures, festivals).
+- **Filmography CMS (`AdminFilmographyCMS.tsx`):** add, edit, reorder, delete, and link entries to project slugs in `fa / en / ar`.
+- **Site & About CMS (`AdminSiteCMS.tsx`):** brand name & role per language (including one-click Persian brand switch between «احمد شفیعی» and «احمد سعید»), live `enablePersian` toggle, About bio, manifesto, metrics, festivals, merged Contact details, NDA trailer note, and JSON backup export/import + section/full reset via `/api/admin/content`, `/api/admin/content/reset`, `/api/admin/backup`, and `/api/admin/backup/restore`.
 
 ---
 

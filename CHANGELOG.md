@@ -8,6 +8,35 @@
 
 ---
 
+## [v6.0.0] — ۲۰۲۶-۱۲-۲۲
+**بازطراحی ناوبری چهارگوشه، اصلاح حرکت و پارالاکس، بازنویسی فارسی، اصلاح فیلموگرافی و CMS سه‌زبانهٔ بدون نیاز به دیپلوی مجدد**
+
+### ویژگی‌ها و تغییرات اصلی
+- **اصلاح فیزیک حرکت، پریلودر و پارالاکس عمیق‌تر:**
+  - تنظیم Lenis در صفحات داخلی (`duration: 1.45`، منحنی نمایی نرم، `wheelMultiplier: 0.9`، `touchMultiplier: 1.3`).
+  - نرم‌ترکردن اینرسی اسکرول صفحهٔ اصلی (`LERP: 0.058`، `SNAP_IDLE_MS: 220`) و آرام‌ترکردن پریلودر (~`2.4s–2.6s` با منحنی‌های `power2.inOut` / `expo.inOut`).
+  - افزایش مقیاس داخلی تصاویر (`1.34`) و عمق حرکت پارالاکس (`-normalized * 24%`) با همگام‌سازی کامل بین `Preloader.tsx` و `HomeFilmstrip.tsx`.
+- **رفتار هوشمند کراس‌هر در دسکتاپ و موبایل:**
+  - دسکتاپ: مربع `10×10px` و برچسب `OPEN PROJECT` تنها هنگام هاور روی کارت مرکزی نمایش داده می‌شوند.
+  - موبایل / لمسی: در حالت عمودی مربع مرکزی همراه با **عنوان پروژهٔ فعال** با کنتراست خودکار سیاه/سفید نمایش داده می‌شود؛ در حالت افقی کراس‌هر کاملاً پنهان است.
+- **ناوبری دقیق چهارگوشه، ادغام About/Contact و منوی زبان Globe:**
+  - ادغام کامل اطلاعات تماس در `AboutOverlay.tsx` و حذف `ContactOverlay.tsx`.
+  - چیدمان آینه‌ای چهارگوشه (`LTR ↔ RTL`): نام برند در بالا-شروع، خوشهٔ کنترل‌ها (حالت نمایش + تم + آیکون کره زمین 🌐 با منوی بدون حاشیه) در بالا-پایان، `فیلموگرافی` در پایین-شروع، `درباره` در پایین-پایان و درصد اسکرول در پایین-وسط.
+  - پس‌زمینهٔ شیشه‌ای ظریف هدر در موبایل روی **همهٔ صفحات از جمله خانه** بدون شکست خط یا هم‌پوشانی.
+- **صفحهٔ پروژه، بلور لطیف‌تر و بستن با کلیک در هر نقطه:**
+  - تراز RTL دکمهٔ «پروژه بعدی» (پایین-راست در انگلیسی، پایین-چپ در فارسی/عربی) با فلش هم‌جهت خواندن.
+  - کاهش بلور اوورلی‌ها و لایت‌باکس به `blur(6px)` با پس‌زمینهٔ ملایم‌تر و امکان بستن با کلیک در هر نقطهٔ غیرتعاملی (با حفظ انتخاب متن و کلیک روی لینک/دکمه/ویدیو).
+  - پشتیبانی از **پخش زندهٔ تریلر** (MP4/WebM یا YouTube/Vimeo/Aparat) با پیام NDA به‌عنوان حالت جایگزین.
+- **حذف ۷ اثر ساختگی از فیلموگرافی و بازنویسی طبیعی متون فارسی:**
+  - حذف کامل ۷ عنوان ساختگی قبلی از `src/data/filmography.ts` و جایگزینی با ۸ اثر واقعی غیرسیاسی از کارنامهٔ تهیه‌کننده (`القائد`، `ماریان`، `مسیر نو`، `آن روز که سنگ بارید`، `محرمانه خانوادگی`، `نادرشو`، `زندگی دیگران`، `من یک کاتولیک هستم`).
+  - اصلاح مدت‌زمان و تعداد قسمت‌های ۱۰ پروژهٔ شاخص (`پرواز بی‌بازگشت` ۱×۴۵′، `ماهر` ۱×۴۵′، `عروس سیل` ۱×۴۵′، `خانه ما` فصل‌های ۹–۱۴ و …).
+  - بازنویسی کامل و روان `src/data/fa.ts` با لحن حرفه‌ای سینمایی/تلویزیونی.
+- **ارتقای `/admin/` به CMS سه‌زبانهٔ کامل (Zero-Redeploy):**
+  - افزودن `server/content.mjs` با ذخیره‌سازی اتمیک `/data/content.json` و APIهای `/api/content`، `/api/admin/content`، `/api/admin/content/reset`، `/api/admin/backup` و `/api/admin/backup/restore`.
+  - افزودن تب‌های **متن و تریلر پروژه‌ها**، **فیلموگرافی** و **درباره، تماس و تنظیمات** (شامل کلید تغییر آنی نام فارسی بین «احمد شفیعی» و «احمد سعید»، کلید نمایش زبان فارسی و بکاپ/بازیابی JSON) به‌همراه کپشن‌های سه‌زبانه در **گالری پروژه‌ها**.
+
+---
+
 ## [v5.1.0] — ۲۰۲۶-۱۲-۲۲
 **پاک‌سازی پیش از دیپلوی، میزبانی محلی فونت‌ها و مقاوم‌سازی داکر پاستاکلود**
 
@@ -84,6 +113,15 @@
 [فارسی (اصلی)](#تاریخچهٔ-نسخه‌ها-changelog) · **English**
 
 All notable changes to the **Ahmad Saeed / أحمد سعيد** portfolio are documented below.
+
+## [v6.0.0] — 2026-12-22
+**4-Corner Navigation, Motion/Parallax Refinement, Natural Persian Copy, Verified Filmography & Zero-Redeploy Multilingual CMS**
+- Tuned Lenis smooth scroll (`duration: 1.45`, exponential easing, `wheelMultiplier: 0.9`, `touchMultiplier: 1.3`), softened `HomeFilmstrip` inertia (`LERP = 0.058`, `SNAP_IDLE_MS = 220`), slowed preloader choreography (~`2.4s–2.6s` with `power2.inOut` / `expo.inOut`), and deepened aperture parallax (`scale: 1.34`, travel `-normalized * 24%`) synced seamlessly across `Preloader.tsx` and `HomeFilmstrip.tsx`.
+- Fixed crosshair UX: hidden on desktop until hovering the active center card; on mobile/touch, Vertical mode displays the square + active project title with pure B&W pixel-contrast mask while Horizontal mode hides the crosshair completely.
+- Enforced strict 4-corner logical navigation (`LTR ↔ RTL`), replaced inline language text buttons with a minimalist Globe popover, moved scroll progress to bottom-center, added frosted mobile header backing across all pages including Home, and merged `ContactOverlay` into `AboutOverlay`.
+- Aligned `Next Project` to the logical end (bottom-right LTR, bottom-left RTL), refined overlay/lightbox blur to `blur(6px)`, enabled click-anywhere close (ignoring interactive elements and text selection), and added real trailer playback (MP4/WebM/YouTube/Vimeo/Aparat) with editable NDA fallback.
+- Removed 7 fabricated titles from `src/data/filmography.ts`, replaced them with 8 verified non-political resume credits (EN/AR/FA), verified flagship runtimes/episodes (`1×45′` docs, `Our Home` Seasons 9–14, etc.), and rewrote `src/data/fa.ts` in natural Persian prose.
+- Upgraded `/admin/` into a zero-redeploy trilingual CMS backed by `/data/content.json` (`server/content.mjs`, `ContentContext.tsx`), adding **Projects & Trailer CMS**, **Filmography CMS**, **Site & About CMS** (live Persian brand switch, `enablePersian` toggle, JSON backup export/import, reset-to-defaults), and trilingual gallery captions.
 
 ## [v5.1.0] — 2026-12-22
 **Pre-Deployment Cleanup, Offline Self-Hosted Fonts & PastaCloud Docker Hardening**

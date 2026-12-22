@@ -13,6 +13,8 @@ type OverlayProps = {
 };
 
 const EXIT_MS = 320;
+const INTERACTIVE_SELECTOR =
+  "a, button, video, iframe, input, textarea, select, [data-overlay-interactive]";
 
 export default function Overlay({
   open,
@@ -84,10 +86,14 @@ export default function Overlay({
     }
   };
 
-  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
+  // Click anywhere (even over static text or whitespace) to close.
+  // Ignore only clicks on interactive controls or when the user just dragged to select text.
+  const handleOverlayClick = (event: React.MouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement | null;
     if (!target) return;
-    if (target.closest("[data-overlay-body]")) return;
+    if (target.closest(INTERACTIVE_SELECTOR)) return;
+    const selection = window.getSelection()?.toString().trim() ?? "";
+    if (selection.length > 0) return;
     onClose();
   };
 
@@ -96,22 +102,22 @@ export default function Overlay({
       ref={panelRef}
       tabIndex={-1}
       className={cn(
-        "fixed inset-0 z-[70] outline-none",
+        "fixed inset-0 z-[70] cursor-pointer outline-none",
         visible ? "pointer-events-auto" : "pointer-events-none",
       )}
       role="dialog"
       aria-modal="true"
       aria-label={label}
       onKeyDown={trapFocus}
-      onClick={handleBackdropClick}
+      onClick={handleOverlayClick}
     >
-      {/* Animate background-color and backdrop-filter in exact lockstep (no parent opacity delay!) */}
+      {/* Animate background-color and refined 6px backdrop-filter in exact lockstep */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundColor: visible ? "var(--overlay-bg)" : "transparent",
-          backdropFilter: visible ? "blur(14px)" : "blur(0px)",
-          WebkitBackdropFilter: visible ? "blur(14px)" : "blur(0px)",
+          backdropFilter: visible ? "blur(6px)" : "blur(0px)",
+          WebkitBackdropFilter: visible ? "blur(6px)" : "blur(0px)",
           transition:
             "background-color 320ms cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 320ms cubic-bezier(0.22, 1, 0.36, 1), -webkit-backdrop-filter 320ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
@@ -130,7 +136,7 @@ export default function Overlay({
             tone === "centered" && "flex items-center justify-center",
           )}
         >
-          <div data-overlay-body className="mx-auto w-fit max-w-full">
+          <div data-overlay-body className="mx-auto w-fit max-w-full cursor-auto">
             {children}
           </div>
         </div>

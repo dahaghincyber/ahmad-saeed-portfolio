@@ -4,6 +4,13 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { resolveAttribution, SOURCE_COOKIE } from "./attribution.mjs";
 import {
+  exportFullBackup,
+  readContentOverrides,
+  resetContentSection,
+  restoreFullBackup,
+  saveContentOverrides,
+} from "./content.mjs";
+import {
   deleteUploadedImage,
   getAdminGalleryList,
   getPublicGalleryForSlug,
@@ -281,6 +288,17 @@ async function handleApi(req, res, reqUrl) {
   const method = req.method || "GET";
   const ip = extractClientIp(req);
 
+  // Public CMS content overrides (no-cache so edits appear immediately with zero redeploy)
+  if (method === "GET" && pathname === "/api/content") {
+    sendJson(
+      res,
+      200,
+      { content: readContentOverrides() },
+      { "Cache-Control": "no-cache" },
+    );
+    return;
+  }
+
   // Public gallery API
   if (method === "GET" && pathname === "/api/gallery") {
     sendJson(res, 200, { galleries: getPublicGalleryMap() });
@@ -423,6 +441,62 @@ async function handleApi(req, res, reqUrl) {
     const excludeAdmin = excludeAdminParam !== "false" && excludeAdminParam !== "0";
     const data = buildAnalytics({ days, excludeBots, excludeAdmin });
     sendJson(res, 200, data);
+    return;
+  }
+
+  // Admin CMS content management
+  if (method === "GET" && pathname === "/api/admin/content") {
+    if (!requireAdmin(req, res)) return;
+    sendJson(res, 200, { content: readContentOverrides() });
+    return;
+  }
+
+  if (method === "PUT" && pathname === "/api/admin/content") {
+    if (!requireAdmin(req, res)) return;
+    const body = await readJsonBody(req, 1024 * 1024);
+    try {
+      const saved = saveContentOverrides(body);
+      sendJson(res, 200, { ok: true, content: saved });
+    } catch (err) {
+      sendJson(res, 400, { error: "save_failed", message: err.message });
+    }
+    return;
+  }
+
+  if (method === "POST" && pathname === "/api/admin/content/reset") {
+    if (!requireAdmin(req, res)) return;
+    const body = await readJsonBody(req, 16 * 1024);
+    try {
+      const saved = resetContentSection({
+        section: String(body?.section || "all"),
+        slug: String(body?.slug || ""),
+      });
+      sendJson(res, 200, { ok: true, content: saved });
+    } catch (err) {
+      sendJson(res, 400, { error: "reset_failed", message: err.message });
+    }
+    return;
+  }
+
+  if (method === "GET" && pathname === "/api/admin/backup") {
+    if (!requireAdmin(req, res)) return;
+    const snapshot = exportFullBackup();
+    const stamp = new Date().toISOString().slice(0, 10);
+    sendJson(res, 200, snapshot, {
+      "Content-Disposition": `attachment; filename="ahmad-saeed-backup-${stamp}.json"`,
+    });
+    return;
+  }
+
+  if (method === "POST" && pathname === "/api/admin/backup/restore") {
+    if (!requireAdmin(req, res)) return;
+    const body = await readJsonBody(req, 4 * 1024 * 1024);
+    try {
+      const result = restoreFullBackup(body);
+      sendJson(res, 200, result);
+    } catch (err) {
+      sendJson(res, 400, { error: "restore_failed", message: err.message });
+    }
     return;
   }
 

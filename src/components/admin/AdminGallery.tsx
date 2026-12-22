@@ -534,13 +534,32 @@ export default function AdminGallery({ onUnauthorized }: { onUnauthorized: () =>
                           <div className="truncate font-mono text-[10px] text-[var(--ink-muted)]" dir="ltr">
                             {item.src}
                           </div>
-                          <input
-                            type="text"
-                            value={item.caption.fa ?? ""}
-                            onChange={(e) => updateCaption(idx, "fa", e.target.value)}
-                            placeholder={faCopy[item.caption.en] || "کپشن فارسی (اختیاری)"}
-                            className="w-full border border-[var(--hairline)] bg-transparent px-2 py-1 text-[11.5px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--ink)] focus:outline-none"
-                          />
+                          <div className="grid gap-1.5 sm:grid-cols-3">
+                            <input
+                              type="text"
+                              dir="rtl"
+                              value={item.caption.fa ?? ""}
+                              onChange={(e) => updateCaption(idx, "fa", e.target.value)}
+                              placeholder={faCopy[item.caption.en] || "کپشن فارسی"}
+                              className="w-full border border-[var(--hairline)] bg-transparent px-2 py-1 text-[11px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--ink)] focus:outline-none"
+                            />
+                            <input
+                              type="text"
+                              dir="ltr"
+                              value={item.caption.en ?? ""}
+                              onChange={(e) => updateCaption(idx, "en", e.target.value)}
+                              placeholder="English caption"
+                              className="w-full border border-[var(--hairline)] bg-transparent px-2 py-1 text-[11px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--ink)] focus:outline-none"
+                            />
+                            <input
+                              type="text"
+                              dir="rtl"
+                              value={item.caption.ar ?? ""}
+                              onChange={(e) => updateCaption(idx, "ar", e.target.value)}
+                              placeholder="التعليق العربي"
+                              className="w-full border border-[var(--hairline)] bg-transparent px-2 py-1 text-[11px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--ink)] focus:outline-none"
+                            />
+                          </div>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1 sm:flex-col sm:items-end">

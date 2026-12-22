@@ -10,9 +10,12 @@
 - تغییر آنی زبان **انگلیسی / عربی** (به‌همراه پیش‌نمایش موقت **فارسی** با کنترل `ENABLE_PERSIAN_PREVIEW`) و چیدمان کامل `LTR ↔ RTL` + حالت **روشن / تیره**.
 - صفحهٔ اصلی تعاملی با چرخش عمودی و افقی (`Vertical / Horizontal`)، افکت پارالاکس، کراس‌هر مرکزی، پریلودر، صفحات جزئیات پروژه، مینی‌مپ شناور و لایت‌باکس.
 - صفحهٔ **فیلموگرافی** با فیلتر دسته‌بندی و اوورلی‌های **درباره** و **تماس**.
-- **پنل مدیریت اختصاصی (`/admin/`)** بدون نمایش هیچ لینکی در سایت عمومی و همراه با `noindex, nofollow`:
-  - **مدیریت گالری پروژه‌ها:** آپلود عکس‌های جدید، انتخاب تصویر کاور، فعال/غیرفعال‌کردن تصاویر، ویرایش کپشن، جابه‌جایی ترتیب با **Drag & Drop** یا دکمه‌های بالا/پایین/اول و **پیش‌نمایش زندهٔ صفحهٔ پروژه** پیش از ذخیره. تغییرات بلافاصله روی سایت زنده اعمال می‌شوند.
-  - **آمار و تحلیل بازدیدها:** انتخاب بازهٔ **۲۴ ساعت / ۷ روز / ۳۰ روز / ۹۰ روز اخیر**، **تفکیک ربات‌ها و ترافیک ادمین** (پیش‌فرض حذف‌شده؛ با چک‌باکس اختیاری برای مشاهدهٔ آمار خام)، تعداد بازدید، کاربران یکتا، میانگین ماندگاری در سایت، مرورگرها، نوع دستگاه، منابع ترافیک (موتورهای جستجو، هوش مصنوعی مانند ChatGPT / Perplexity / Claude / Gemini، پیام‌رسان‌ها و شبکه‌های اجتماعی، ورود مستقیم و ارجاع)، نمودار زمانی (ساعتی/روزانه) و **نقشهٔ جغرافیایی آفلاین** (کشورهای جهان + ۳۱ استان ایران).
+- **پنل مدیریت و CMS سه‌زبانه (`/admin/`)** بدون نمایش هیچ لینکی در سایت عمومی و همراه با `noindex, nofollow` (بدون نیاز به دیپلوی مجدد برای تغییرات محتوا):
+  - **مدیریت گالری پروژه‌ها:** آپلود عکس‌های جدید، انتخاب کاور، کپشن‌های سه‌زبانه (`FA / EN / AR`)، مرتب‌سازی با **Drag & Drop** و **پیش‌نمایش زندهٔ صفحهٔ پروژه**.
+  - **متن و تریلر پروژه‌ها (Projects CMS):** ویرایش همهٔ فیلدهای ۱۰ پروژه در سه زبان + لینک تریلر زنده (`MP4 / WebM / YouTube / Vimeo / Aparat`).
+  - **مدیریت فیلموگرافی (Filmography CMS):** افزودن، ویرایش، مرتب‌سازی و حذف آثار در سه زبان.
+  - **درباره، تماس و تنظیمات سایت (Site & About CMS):** تغییر آنی نام برند فارسی («احمد شفیعی» ↔ «احمد سعید»)، کلید نمایش زبان فارسی، ویرایش بیو/آمار/جشنواره‌ها/تماس و خروجی/بازیابی بکاپ JSON (`content.json` + `gallery.json`).
+  - **آمار و تحلیل بازدیدها:** بازه‌های **۲۴ ساعت / ۷ / ۳۰ / ۹۰ روز اخیر**، **تفکیک ربات‌ها و ترافیک ادمین**، نمودار زمانی، مرورگرها، منابع ترافیک (شامل هوش مصنوعی) و **نقشهٔ جغرافیایی آفلاین** (کشورهای جهان + ۳۱ استان ایران).
 - **حریم خصوصی:** آی‌پی خام بازدیدکنندگان هرگز ذخیره نمی‌شود (فقط هش روزانه با HMAC) و تشخیص کشور/استان کاملاً آفلاین انجام می‌شود.
 
 ---
@@ -129,7 +132,8 @@ src/
 server/
   index.mjs             # سرور HTTP، احراز هویت، APIها، تله‌متری و سرو فایل‌های استاتیک
   store.mjs             # ذخیره‌سازی NDJSON، سشن HMAC و تجمیع آمار
-  gallery.mjs           # مدیریت ترتیب تصاویر، کپشن‌ها و آپلود امن
+  content.mjs           # CMS سه‌زبانه بدون نیاز به دیپلوی مجدد (content.json + بکاپ/بازیابی)
+  gallery.mjs           # مدیریت ترتیب تصاویر، کپشن‌های سه‌زبانه و آپلود امن
   geoip.mjs             # تشخیص آفلاین کشور و استان‌های ایران
   ua-parser.mjs         # تشخیص مرورگر، سیستم‌عامل، دستگاه و ربات‌ها
   attribution.mjs       # تشخیص منابع ترافیک (جستجو، هوش مصنوعی، اجتماعی، مستقیم)
@@ -162,9 +166,7 @@ A production-ready portfolio for **Ahmad Saeed (أحمد سعيد)**, executive 
 - Instant **English / Arabic** switching (plus optional **Persian** preview via `ENABLE_PERSIAN_PREVIEW`) with full `LTR ↔ RTL` layout and **light / dark** theme support.
 - Interactive home filmstrip (`Vertical / Horizontal`), parallax motion, center pixel crosshair, preloader, case studies, floating minimap, and fullscreen lightbox.
 - Filterable **Filmography** table and frosted **About / Contact** overlays.
-- **Admin Panel (`/admin/`)** — unlinked from the public site and served with `X-Robots-Tag: noindex, nofollow`:
-  - **Project Gallery Manager:** upload photos, choose the cover image, toggle photos in/out, edit captions, reorder via **drag-and-drop** or arrow buttons, and inspect a **live project page preview** before saving. Changes apply instantly on the live site without rebuilding.
-  - **Privacy-First Analytics:** switch between **24h / 7d / 30d / 90d**, **exclude bots & admin traffic** by default (with optional checkboxes to include raw traffic), view total/unique visits, average dwell time, browsers, devices, traffic sources (search engines, AI assistants like ChatGPT / Perplexity / Claude / Gemini, messaging/social apps, direct, referral), time-series charts, and **offline geo maps** (world countries + all 31 Iran provinces).
+- **Zero-Redeploy Trilingual Admin CMS (`/admin/`):** unlinked (`noindex, nofollow`) panel with **Gallery Manager** (trilingual captions + drag-and-drop + live preview), **Projects & Trailer CMS** (`fa/en/ar` + live video/embed trailers), **Filmography CMS**, **Site & About CMS** (live `enablePersian` toggle, Persian brand switch, JSON backup/restore via `/data/content.json`), and **Privacy-First Analytics** with offline World + 31 Iran province SVG maps.
 - **Privacy:** raw visitor IPs are never persisted (only daily HMAC hashes); GeoIP resolution is completely offline.
 
 ---

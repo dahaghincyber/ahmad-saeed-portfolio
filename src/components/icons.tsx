@@ -70,6 +70,22 @@ export function PlayIcon({ className }: IconProps) {
   );
 }
 
+export function GlobeIcon({ className }: IconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      className={className}
+    >
+      <circle cx="8" cy="8" r="6" />
+      <path d="M2 8h12M8 2a9.5 9.5 0 0 1 0 12M8 2a9.5 9.5 0 0 0 0 12" />
+    </svg>
+  );
+}
+
 export function LaurelMark({ className }: IconProps) {
   return (
     <svg

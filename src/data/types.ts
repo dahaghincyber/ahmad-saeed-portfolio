@@ -24,6 +24,7 @@ export type Project = {
   duration: Localized;
   format: Localized;
   broadcast: Localized;
+  trailerUrl?: string;
   mechanics: {
     label: Localized;
     text: Localized;
@@ -37,6 +38,7 @@ export type Project = {
 };
 
 export type FilmographyEntry = {
+  id?: string;
   year: string;
   title: Localized;
   category: Category;
@@ -44,9 +46,62 @@ export type FilmographyEntry = {
   format: Localized;
   episodes: Localized;
   notes: Localized;
+  projectSlug?: string;
 };
 
 export type MediaSet = {
   cover: string;
   stills: string[];
+};
+
+export type FestivalRecognition = {
+  name: string;
+  place: Localized;
+  year: string;
+};
+
+export type MetricItem = {
+  value: Localized;
+  label: Localized;
+};
+
+export type SiteSettingsContent = {
+  email: string;
+  url: string;
+  name: Localized;
+  role: Localized;
+  years: string;
+  enablePersian: boolean;
+  trailerNote: Localized;
+};
+
+export type AboutContent = {
+  eyebrow: Localized;
+  title: Localized;
+  bio: Localized[];
+  philosophy: Localized;
+  metrics: MetricItem[];
+  festivalsTitle: Localized;
+  festivals: FestivalRecognition[];
+  contactTitle: Localized;
+  contactBody: Localized;
+  inquiryLabel: Localized;
+  inquiryTypes: Localized[];
+  emailLabel: Localized;
+  response: Localized;
+};
+
+export type ContentBundle = {
+  site: SiteSettingsContent;
+  about: AboutContent;
+  projects: Project[];
+  filmography: FilmographyEntry[];
+};
+
+export type ContentOverrides = {
+  site?: Partial<SiteSettingsContent>;
+  about?: Partial<AboutContent>;
+  projects?: Record<string, Partial<Project>>;
+  filmography?: FilmographyEntry[];
+  updatedAt?: string | null;
 };

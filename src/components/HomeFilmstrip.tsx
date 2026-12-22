@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useContent } from "@/context/ContentContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useViewMode } from "@/context/ViewModeContext";
-import { projects } from "@/data/projects";
-import { site, ui } from "@/data/site";
+import { ui } from "@/data/site";
 import type { Project } from "@/data/types";
 import { cn } from "@/lib/cn";
 import { useLiveGalleryMap } from "@/lib/galleryClient";
@@ -34,11 +34,12 @@ type Position = {
   target: number;
 };
 
-const COUNT = projects.length;
-const LERP = 0.085;
+const LERP = 0.058;
 const SIDE_REVEAL_MS = 700;
 const SLIDER_SCALE = 1.38;
-const SNAP_IDLE_MS = 140;
+const SNAP_IDLE_MS = 220;
+const APERTURE_SCALE = 1.34;
+const APERTURE_PARALLAX = 24;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -46,18 +47,42 @@ function clamp(value: number, min: number, max: number) {
 
 function frameDimensions(index: number, viewportWidth: number) {
   const landscape = index % 2 === 0;
+  const isNarrow = viewportWidth < 480;
   const width = landscape
-    ? clamp(viewportWidth * 0.245, 290, 430)
-    : clamp(viewportWidth * 0.185, 230, 330);
+    ? isNarrow
+      ? clamp(viewportWidth * 0.62, 210, 290)
+      : clamp(viewportWidth * 0.245, 290, 430)
+    : isNarrow
+      ? clamp(viewportWidth * 0.54, 190, 240)
+      : clamp(viewportWidth * 0.185, 230, 330);
   return {
     width,
     height: landscape ? width * 0.75 : width * 1.25,
   };
 }
 
-function buildMetrics(mode: Mode, viewportWidth: number, viewportHeight: number): Metrics {
+function syncFrameSizes(
+  frameRefs: React.MutableRefObject<Array<HTMLAnchorElement | null>>,
+  count: number,
+  viewportWidth: number,
+) {
+  for (let index = 0; index < count; index += 1) {
+    const frame = frameRefs.current[index];
+    if (!frame) continue;
+    const { width, height } = frameDimensions(index, viewportWidth);
+    frame.style.width = `${width.toFixed(1)}px`;
+    frame.style.height = `${height.toFixed(1)}px`;
+  }
+}
+
+function buildMetrics(
+  mode: Mode,
+  viewportWidth: number,
+  viewportHeight: number,
+  count: number,
+): Metrics {
   const sliderGap = mode === "slider" ? clamp(viewportWidth * 0.026, 22, 42) : 0;
-  const sizes = projects.map((_, index) => {
+  const sizes = Array.from({ length: count }, (_, index) => {
     const { width, height } = frameDimensions(index, viewportWidth);
     return mode === "list" ? height : width * SLIDER_SCALE + sliderGap;
   });
@@ -128,14 +153,14 @@ function activeFloatAt(position: number, metrics: Metrics) {
   return 0;
 }
 
-function circularIndexDistance(floatIndex: number, itemIndex: number) {
-  let difference = Math.abs(floatIndex - itemIndex) % COUNT;
-  if (difference > COUNT / 2) difference = COUNT - difference;
+function circularIndexDistance(floatIndex: number, itemIndex: number, count: number) {
+  let difference = Math.abs(floatIndex - itemIndex) % count;
+  if (difference > count / 2) difference = count - difference;
   return difference;
 }
 
-function circularOpacity(floatIndex: number, itemIndex: number) {
-  const distance = circularIndexDistance(floatIndex, itemIndex);
+function circularOpacity(floatIndex: number, itemIndex: number, count: number) {
+  const distance = circularIndexDistance(floatIndex, itemIndex, count);
   return Math.max(0.15, 0.15 + 0.8 * Math.pow(0.42, distance));
 }
 
@@ -144,6 +169,10 @@ function dialogIsOpen() {
 }
 
 export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
+  const { content } = useContent();
+  const projects = content.projects;
+  const site = content.site;
+  const COUNT = projects.length;
   const { t, lang, isRtl } = useLanguage();
   const { view } = useViewMode();
   const router = useRouter();
@@ -151,6 +180,22 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [crosshairHover, setCrosshairHover] = useState(false);
   const [preloaderReady, setPreloaderReady] = useState(() => isPreloaderDone());
+  const [isMobileOrTouch, setIsMobileOrTouch] = useState(false);
+
+  useEffect(() => {
+    const mqNarrow = window.matchMedia("(max-width: 767px)");
+    const mqNoHover = window.matchMedia("(hover: none), (pointer: coarse)");
+    const sync = () => {
+      setIsMobileOrTouch(mqNarrow.matches || mqNoHover.matches);
+    };
+    sync();
+    mqNarrow.addEventListener("change", sync);
+    mqNoHover.addEventListener("change", sync);
+    return () => {
+      mqNarrow.removeEventListener("change", sync);
+      mqNoHover.removeEventListener("change", sync);
+    };
+  }, []);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const frameRefs = useRef<Array<HTMLAnchorElement | null>>([]);
@@ -161,9 +206,11 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
 
   const viewRef = useRef<Mode>(view);
   const isRtlRef = useRef(isRtl);
+  const countRef = useRef(COUNT);
+  const projectsRef = useRef(projects);
   const prefersReducedRef = useRef(false);
-  const listMetricsRef = useRef<Metrics>(buildMetrics("list", 1440, 900));
-  const sliderMetricsRef = useRef<Metrics>(buildMetrics("slider", 1440, 900));
+  const listMetricsRef = useRef<Metrics>(buildMetrics("list", 1440, 900, COUNT));
+  const sliderMetricsRef = useRef<Metrics>(buildMetrics("slider", 1440, 900, COUNT));
   const listPosRef = useRef<Position>({ current: 0, target: 0 });
   const sliderPosRef = useRef<Position>({ current: 0, target: 0 });
   const modeProgressRef = useRef({ value: 0 });
@@ -186,6 +233,11 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
   useEffect(() => {
     isRtlRef.current = isRtl;
   }, [isRtl]);
+
+  useEffect(() => {
+    countRef.current = COUNT;
+    projectsRef.current = projects;
+  }, [COUNT, projects]);
 
   // Magnetic snap helper: smoothly pulls the nearest slide into exact center when scrolling stops
   const scheduleMagneticSnap = useCallback((delay = SNAP_IDLE_MS) => {
@@ -222,7 +274,8 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
     const activePosition = mode === "list" ? listPos.current : sliderPos.current;
     const velocity =
       mode === "list" ? listPos.target - listPos.current : sliderPos.target - sliderPos.current;
-    const skew = clamp(velocity * 0.008, -2.5, 2.5);
+    const skew = clamp(velocity * 0.011, -3.5, 3.5);
+    const total = countRef.current;
 
     const activeFloat = activeFloatAt(activePosition, activeMetrics);
     const nearest = nearestIndex(activePosition, activeMetrics);
@@ -241,7 +294,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
     const reveal = revealRef.current;
     const cardScale = 1 + (SLIDER_SCALE - 1) * progress;
 
-    for (let index = 0; index < COUNT; index += 1) {
+    for (let index = 0; index < total; index += 1) {
       const frame = frameRefs.current[index];
       if (!frame) continue;
 
@@ -265,14 +318,14 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
           -1.2,
           1.2,
         );
-        const parallax = -normalized * 14;
+        const parallax = -normalized * APERTURE_PARALLAX;
         const translateX = parallax * progress;
         const translateY = parallax * (1 - progress);
         const skewX = skew * progress;
         const skewY = skew * (1 - progress);
         inner.style.transform = `translate3d(${translateX.toFixed(
           2,
-        )}%, ${translateY.toFixed(2)}%, 0) scale(1.24) skew(${skewX.toFixed(
+        )}%, ${translateY.toFixed(2)}%, 0) scale(${APERTURE_SCALE}) skew(${skewX.toFixed(
           2,
         )}deg, ${skewY.toFixed(2)}deg)`;
       }
@@ -280,7 +333,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
       const side = sideRefs.current[index];
       if (side) {
         const baseOpacity =
-          hoveredSideRef.current === index ? 1 : circularOpacity(activeFloat, index);
+          hoveredSideRef.current === index ? 1 : circularOpacity(activeFloat, index, total);
         const listVisibility = 1 - progress;
         side.style.opacity = (baseOpacity * reveal * listVisibility).toFixed(3);
         side.style.filter =
@@ -292,7 +345,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
       if (wheelEl) {
         const sliderFloat = activeFloatAt(sliderPos.current, sliderMetrics);
         const signedDelta =
-          ((((index - sliderFloat) % COUNT) + COUNT + COUNT / 2) % COUNT) - COUNT / 2;
+          ((((index - sliderFloat) % total) + total + total / 2) % total) - total / 2;
         const absDist = Math.abs(signedDelta);
         const wheelStep = clamp(sliderMetrics.viewport * 0.145, 145, 220);
         const wx = signedDelta * wheelStep;
@@ -335,8 +388,9 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    const listMetrics = buildMetrics("list", window.innerWidth, window.innerHeight);
-    const sliderMetrics = buildMetrics("slider", window.innerWidth, window.innerHeight);
+    const listMetrics = buildMetrics("list", window.innerWidth, window.innerHeight, countRef.current);
+    const sliderMetrics = buildMetrics("slider", window.innerWidth, window.innerHeight, countRef.current);
+    syncFrameSizes(frameRefs, countRef.current, window.innerWidth);
     listMetricsRef.current = listMetrics;
     sliderMetricsRef.current = sliderMetrics;
     listPosRef.current = {
@@ -429,8 +483,9 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
   useEffect(() => {
     const onResize = () => {
       const active = activeRef.current;
-      const listMetrics = buildMetrics("list", window.innerWidth, window.innerHeight);
-      const sliderMetrics = buildMetrics("slider", window.innerWidth, window.innerHeight);
+      const listMetrics = buildMetrics("list", window.innerWidth, window.innerHeight, countRef.current);
+      const sliderMetrics = buildMetrics("slider", window.innerWidth, window.innerHeight, countRef.current);
+      syncFrameSizes(frameRefs, countRef.current, window.innerWidth);
       listMetricsRef.current = listMetrics;
       sliderMetricsRef.current = sliderMetrics;
       listPosRef.current = {
@@ -513,7 +568,8 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
       const metrics = mode === "list" ? listMetricsRef.current : sliderMetricsRef.current;
       const position = mode === "list" ? listPosRef.current : sliderPosRef.current;
       const from = nearestIndex(position.target, metrics);
-      const next = (from + direction + COUNT) % COUNT;
+      const total = countRef.current;
+      const next = (from + direction + total) % total;
       position.target = shortestTarget(metrics.centers[next], position.current, metrics.span);
     };
 
@@ -574,7 +630,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
         position.target -= pointerVelocity * 240;
       }
       if (moved) {
-        scheduleMagneticSnap(110);
+        scheduleMagneticSnap(180);
         suppressClickRef.current = true;
         window.setTimeout(() => {
           suppressClickRef.current = false;
@@ -603,7 +659,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
 
   const openProject = useCallback(
     (index: number) => {
-      const project = projects[index];
+      const project = projectsRef.current[index];
       if (!project) return;
       navigateWithTransition(router, `/projects/${project.slug}/`);
     },
@@ -658,6 +714,17 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
   const activeProject = projects[activeIndex] ?? projects[0];
   const openLabel = `${t(ui.home.openProject)} — ${t(activeProject.title)}`;
   const openProjectText = t(ui.home.openProject);
+  const mobileProjectTitle = t(activeProject.title);
+
+  // Crosshair visibility rules:
+  // - Desktop (hover capable & >=768px): square + label completely hidden unless hovering center card.
+  // - Mobile / Touch:
+  //   - Vertical mode ("list"): permanently show square + active project title (after preloader).
+  //   - Horizontal mode ("slider"): completely hide square & crosshair overlay.
+  const showCrosshair =
+    preloaderReady &&
+    (isMobileOrTouch ? view === "list" : crosshairHover);
+  const crosshairText = isMobileOrTouch ? mobileProjectTitle : openProjectText;
 
   return (
     <section
@@ -727,7 +794,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
                   innerRefs.current[index] = node;
                 }}
                 className="absolute -inset-[4%] will-change-transform"
-                style={{ transform: "scale(1.24)" }}
+                style={{ transform: `scale(${APERTURE_SCALE})` }}
               >
                 <Image
                   src={liveGallery?.[project.slug]?.cover || covers[index]}
@@ -749,14 +816,15 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
         })}
       </div>
 
-      {/* Real-time per-pixel pure Black-or-White Center Crosshair (hidden until preloader finishes) */}
+      {/* Real-time per-pixel pure Black-or-White Center Crosshair */}
       <div
         className={cn(
-          "pointer-events-none fixed inset-0 z-50 flex items-center justify-center transition-opacity duration-500 ease-editorial",
-          preloaderReady ? "opacity-100" : "opacity-0",
+          "pointer-events-none fixed inset-0 z-50 flex items-center justify-center transition-opacity duration-300 ease-editorial",
+          showCrosshair ? "opacity-100" : "opacity-0",
         )}
+        aria-hidden={!showCrosshair}
       >
-        {/* Inline SVG mask so the backdrop-filter shapes are clipped strictly to the square + glyph outlines */}
+        {/* Inline SVG mask so the backdrop-filter shapes are clipped strictly to the glyph outlines */}
         <svg
           aria-hidden="true"
           width="0"
@@ -764,10 +832,10 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
           className="pointer-events-none absolute h-0 w-0 overflow-hidden"
         >
           <defs>
-            <mask id="crosshair-text-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="220" height="32">
-              <rect x="0" y="0" width="220" height="32" fill="black" />
+            <mask id="crosshair-text-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="260" height="32">
+              <rect x="0" y="0" width="260" height="32" fill="black" />
               <text
-                x={isRtl ? "216" : "4"}
+                x={isRtl ? "256" : "4"}
                 y="17"
                 direction={isRtl ? "rtl" : "ltr"}
                 dominantBaseline="central"
@@ -783,7 +851,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
                   textTransform: lang === "en" ? "uppercase" : "none",
                 }}
               >
-                {openProjectText}
+                {crosshairText}
               </text>
             </mask>
           </defs>
@@ -793,14 +861,14 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
           {/* Interactive 10x10 center square with per-pixel pure B/W backdrop filter */}
           <button
             type="button"
-            tabIndex={preloaderReady ? 0 : -1}
+            tabIndex={showCrosshair ? 0 : -1}
             onClick={() => openProject(activeRef.current)}
-            onPointerEnter={() => preloaderReady && setHover(true)}
-            onPointerLeave={() => setHover(false)}
+            onPointerEnter={() => preloaderReady && !isMobileOrTouch && setHover(true)}
+            onPointerLeave={() => !isMobileOrTouch && setHover(false)}
             aria-label={openLabel}
             className={cn(
               "fixed left-1/2 top-1/2 block h-[10px] w-[10px] -translate-x-1/2 -translate-y-1/2 cursor-pointer",
-              preloaderReady ? "pointer-events-auto" : "pointer-events-none",
+              showCrosshair ? "pointer-events-auto" : "pointer-events-none",
             )}
           >
             {/* Hollow 1px border frame using per-pixel grayscale -> invert -> contrast(999) */}
@@ -821,26 +889,25 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
               style={{
                 backdropFilter: "grayscale(1) invert(1) contrast(999)",
                 WebkitBackdropFilter: "grayscale(1) invert(1) contrast(999)",
-                clipPath: crosshairHover ? "inset(0%)" : "inset(100%)",
+                clipPath:
+                  !isMobileOrTouch && crosshairHover ? "inset(0%)" : "inset(100%)",
                 transition: "clip-path 0.35s cubic-bezier(0.215, 0.61, 0.355, 1)",
               }}
             />
           </button>
 
-          {/* Per-pixel pure B/W "OPEN PROJECT" / "مشاهده پروژه" masked onto live backdrop */}
-          <div
-            className="pointer-events-none absolute start-full top-1/2 h-[32px] w-[220px] -translate-y-1/2 overflow-hidden ps-3"
-          >
+          {/* Per-pixel pure B/W label (Desktop hover: "OPEN PROJECT" · Mobile vertical: active project title) */}
+          <div className="pointer-events-none absolute start-full top-1/2 h-[32px] w-[260px] -translate-y-1/2 overflow-hidden ps-3">
             <div
-              className="h-[32px] w-[220px] will-change-transform"
+              className="h-[32px] w-[260px] will-change-transform"
               style={{
-                transform: crosshairHover ? "translateY(0%)" : "translateY(100%)",
+                transform: showCrosshair ? "translateY(0%)" : "translateY(100%)",
                 transition: "transform 0.35s cubic-bezier(0.215, 0.61, 0.355, 1)",
               }}
             >
               <div
                 aria-hidden="true"
-                className="h-[32px] w-[220px]"
+                className="h-[32px] w-[260px]"
                 style={{
                   backdropFilter: "grayscale(1) invert(1) contrast(999)",
                   WebkitBackdropFilter: "grayscale(1) invert(1) contrast(999)",
@@ -849,7 +916,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
                 }}
               />
             </div>
-            <span className="sr-only">{openProjectText}</span>
+            <span className="sr-only">{crosshairText}</span>
           </div>
         </div>
       </div>
@@ -857,7 +924,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
       {/* Minimal Flat Horizontal Wheel-Picker (Horizontal / slider mode) */}
       <div
         className={cn(
-          "pointer-events-none fixed inset-x-0 bottom-7 z-30 flex justify-center transition-opacity duration-500 ease-editorial sm:bottom-8",
+          "pointer-events-none fixed inset-x-0 bottom-14 z-30 flex justify-center transition-opacity duration-500 ease-editorial sm:bottom-10 lg:bottom-8",
           view === "slider" ? "opacity-100" : "opacity-0",
         )}
         aria-hidden={view !== "slider"}

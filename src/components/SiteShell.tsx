@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useContent } from "@/context/ContentContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useViewMode } from "@/context/ViewModeContext";
-import { ENABLE_PERSIAN_PREVIEW, site, ui } from "@/data/site";
+import { ui } from "@/data/site";
+import type { Lang } from "@/data/types";
 import { cn } from "@/lib/cn";
 import { isPreloaderDone, onPreloaderDone } from "@/lib/preloaderState";
 import { navigateWithTransition, notifyRouteChanged } from "@/lib/viewTransition";
 import AboutOverlay from "./AboutOverlay";
-import ContactOverlay from "./ContactOverlay";
+import { GlobeIcon } from "./icons";
 import Preloader from "./Preloader";
 import TelemetryTracker from "./TelemetryTracker";
 
@@ -20,20 +22,19 @@ type SiteShellProps = {
   children: React.ReactNode;
 };
 
-type OverlayName = "about" | "contact" | null;
-
 export default function SiteShell({ covers, children }: SiteShellProps) {
+  const { content } = useContent();
   const { lang, isRtl, t } = useLanguage();
   const pathname = usePathname();
   const router = useRouter();
-  const [overlay, setOverlay] = useState<OverlayName>(null);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [progress, setProgress] = useState(0);
   const [preloaderReady, setPreloaderReady] = useState(() => isPreloaderDone());
 
   const isAdmin = Boolean(pathname && pathname.startsWith("/admin"));
   const isHome = pathname === "/";
   const isFilmography = Boolean(pathname && pathname.startsWith("/filmography"));
-  const closeOverlay = useCallback(() => setOverlay(null), []);
+  const closeAbout = useCallback(() => setAboutOpen(false), []);
 
   useEffect(() => {
     notifyRouteChanged();
@@ -128,117 +129,99 @@ export default function SiteShell({ covers, children }: SiteShellProps) {
             : "رفتن به محتوا"}
       </a>
 
+      {/* Strict 4-Corner Top Bar: Top-Start (Brand) + Top-End (ViewMode / Theme / Globe) */}
       <header
         className={cn(
           "site-header-fixed pointer-events-none fixed inset-x-0 top-0 z-[52]",
-          !isHome && "bg-[var(--bg)]/85 backdrop-blur-[6px]",
+          // Real frosted glass backdrop (CSS var alpha via --frosted-bg) on ALL pages on mobile (<768px),
+          // and on inner scrollable pages on desktop.
+          isHome ? "site-header-frosted-mobile" : "site-header-frosted",
         )}
       >
-        <div className="relative flex w-full flex-col gap-2 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-[1.1vw] lg:py-[0.85vw]">
-          <div className="flex items-center justify-between gap-3 lg:contents">
-            <Link
-              href="/"
-              className="brand pointer-events-auto shrink-0 transition-opacity duration-[250ms] hover:opacity-50"
-              aria-label={t(site.name)}
-            >
-              {t(site.name)}
-            </Link>
+        <div className="flex w-full flex-nowrap items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6 md:py-3 lg:px-[1.1vw] lg:py-[0.85vw]">
+          {/* TOP-START: Brand Name */}
+          <Link
+            href="/"
+            className="brand pointer-events-auto shrink-0 whitespace-nowrap transition-opacity duration-[250ms] hover:opacity-50"
+            aria-label={t(content.site.name)}
+          >
+            {t(content.site.name)}
+          </Link>
 
+          {/* TOP-END: Single grouped UX controls cluster */}
+          <div className="pointer-events-auto flex shrink-0 flex-nowrap items-center gap-2.5 sm:gap-4 lg:gap-[1.6vw]">
             {isHome && (
               <div
                 className={cn(
-                  "pointer-events-auto hidden transition-all duration-700 ease-editorial lg:fixed lg:start-[16.5vw] lg:top-[0.85vw] lg:flex",
+                  "flex items-center transition-all duration-700 ease-editorial",
                   preloaderReady
                     ? "opacity-100 blur-0"
-                    : "pointer-events-none opacity-0 blur-[4px]",
+                    : "md:pointer-events-none md:opacity-0 md:blur-[4px]",
                 )}
               >
                 <ViewToggle />
               </div>
             )}
 
-            <nav className="pointer-events-auto flex shrink-0 items-center gap-4 sm:gap-7 lg:gap-[2.4vw]">
-              <button
-                type="button"
-                onClick={() => setOverlay(overlay === "about" ? null : "about")}
-                className={cn(
-                  "nav-link group relative py-0.5 transition-opacity duration-[250ms]",
-                  overlay === "about" ? "text-ink opacity-100" : "text-ink opacity-85 hover:opacity-50",
-                )}
-              >
-                {t(ui.nav.about)}
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "absolute -bottom-1 start-1/2 h-[3px] w-[3px] -translate-x-1/2 rounded-full bg-ink transition-opacity duration-200",
-                    overlay === "about" ? "opacity-100" : "opacity-0 group-hover:opacity-60",
-                  )}
-                />
-              </button>
-              <Link
-                href="/filmography/"
-                className={cn(
-                  "nav-link group relative py-0.5 transition-opacity duration-[250ms]",
-                  isFilmography ? "text-ink opacity-100" : "text-ink opacity-85 hover:opacity-50",
-                )}
-                aria-current={isFilmography ? "page" : undefined}
-              >
-                {t(ui.nav.filmography)}
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "absolute -bottom-1 start-1/2 h-[3px] w-[3px] -translate-x-1/2 rounded-full bg-ink transition-opacity duration-200",
-                    isFilmography ? "opacity-100" : "opacity-0 group-hover:opacity-60",
-                  )}
-                />
-              </Link>
-              <LanguageSwitcher className="hidden lg:flex" />
-              <ThemeToggle className="hidden lg:inline-flex" />
-            </nav>
-          </div>
-
-          <div className="pointer-events-auto flex items-center justify-between gap-2 lg:hidden">
-            {isHome ? <ViewToggle /> : <span aria-hidden="true" />}
-            <div className="ms-auto flex items-center gap-2">
-              <LanguageSwitcher />
-              <ThemeToggle />
-            </div>
+            <ThemeToggle />
+            <LanguageGlobe />
           </div>
         </div>
       </header>
 
       <main id="main">{children}</main>
 
+      {/* Subtle frosted bottom bar backing on inner scrollable pages so corner links stay crisp over scrolling rows */}
+      {!isHome && (
+        <div
+          aria-hidden="true"
+          className="site-footer-frosted pointer-events-none fixed inset-x-0 bottom-0 z-40 h-11 sm:h-12 lg:h-[3vw]"
+        />
+      )}
+
+      {/* BOTTOM-START: Filmography link */}
+      <Link
+        href="/filmography/"
+        aria-current={isFilmography ? "page" : undefined}
+        className={cn(
+          "fixed bottom-3 start-3.5 z-50 whitespace-nowrap text-ink transition-opacity duration-[250ms] hover:opacity-55 sm:bottom-4 sm:start-6 lg:bottom-[0.85vw] lg:start-[1.1vw]",
+          isRtl ? "font-arabic text-[13px] font-medium" : "nav-link",
+          isFilmography ? "underline underline-offset-4 opacity-100" : "opacity-90",
+        )}
+      >
+        {t(ui.nav.filmography)}
+      </Link>
+
+      {/* BOTTOM-CENTER: Scroll Progress (0%-100%) on inner scrollable pages only */}
       {!isHome && (
         <span
           aria-hidden="true"
-          className="pointer-events-none fixed bottom-3 start-4 z-50 font-mono text-[10px] font-medium tracking-[0.06em] text-ink sm:bottom-4 sm:start-6 lg:bottom-[0.85vw] lg:start-[1.1vw]"
+          className="pointer-events-none fixed bottom-3 left-1/2 z-50 -translate-x-1/2 font-mono text-[10px] font-medium tracking-[0.06em] text-ink/75 sm:bottom-4 lg:bottom-[0.85vw]"
         >
           {progress}%
         </span>
       )}
 
+      {/* BOTTOM-END: Merged About & Contact trigger */}
       <button
         type="button"
-        onClick={() => setOverlay(overlay === "contact" ? null : "contact")}
+        onClick={() => setAboutOpen((current) => !current)}
         className={cn(
-          "site-contact-fixed fixed bottom-3 end-4 z-50 text-ink transition-opacity duration-[250ms] hover:underline hover:opacity-70 sm:bottom-4 sm:end-6 lg:bottom-[0.85vw] lg:end-[1.1vw]",
-          isRtl
-            ? "font-arabic text-[13px] font-medium"
-            : "nav-link",
+          "site-contact-fixed fixed bottom-3 end-3.5 z-50 whitespace-nowrap text-ink transition-opacity duration-[250ms] hover:opacity-55 sm:bottom-4 sm:end-6 lg:bottom-[0.85vw] lg:end-[1.1vw]",
+          isRtl ? "font-arabic text-[13px] font-medium" : "nav-link",
+          aboutOpen ? "underline underline-offset-4 opacity-100" : "opacity-90",
         )}
       >
-        {t(ui.nav.contact)}
+        {t(ui.nav.about)}
       </button>
 
-      <AboutOverlay open={overlay === "about"} onClose={closeOverlay} />
-      <ContactOverlay open={overlay === "contact"} onClose={closeOverlay} />
+      <AboutOverlay open={aboutOpen} onClose={closeAbout} />
     </>
   );
 }
 
 function ThemeToggle({ className }: { className?: string }) {
-  const { lang, t } = useLanguage();
+  const { t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
   const label = t(isDark ? ui.theme.dark : ui.theme.light);
@@ -258,14 +241,11 @@ function ThemeToggle({ className }: { className?: string }) {
     >
       <span
         aria-hidden="true"
-        className="theme-square block h-[7px] w-[7px] shrink-0 border border-ink"
+        className="theme-square block h-[8px] w-[8px] shrink-0 border border-ink"
       />
       <span
         aria-hidden="true"
-        className={cn(
-          "theme-label nav-link inline-flex h-full items-center justify-start whitespace-nowrap leading-none",
-          lang === "en" ? "w-[36px]" : "w-[42px]",
-        )}
+        className="theme-label nav-link hidden h-full items-center whitespace-nowrap leading-none sm:inline-flex"
       >
         <span className="theme-label-light">{t(ui.theme.light)}</span>
         <span className="theme-label-dark">{t(ui.theme.dark)}</span>
@@ -274,66 +254,92 @@ function ThemeToggle({ className }: { className?: string }) {
   );
 }
 
-function LanguageSwitcher({ className }: { className?: string }) {
-  const { lang, t, setLang } = useLanguage();
+function LanguageGlobe() {
+  const { lang, persianEnabled, setLang, t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const options: Array<{ code: Lang; label: string; dir: "ltr" | "rtl" }> = [
+    ...(persianEnabled ? [{ code: "fa" as const, label: "فارسی", dir: "rtl" as const }] : []),
+    { code: "ar", label: "العربية", dir: "rtl" },
+    { code: "en", label: "English", dir: "ltr" },
+  ];
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
 
   return (
-    <div
-      className={cn("flex items-center gap-1 sm:gap-1.5", className)}
-      role="group"
-      aria-label={t(ui.a11y.language)}
-    >
+    <div ref={containerRef} className="relative flex items-center">
       <button
         type="button"
-        lang="en"
-        onClick={() => setLang("en")}
-        aria-pressed={lang === "en"}
+        onClick={() => setOpen((current) => !current)}
+        aria-label={t(ui.a11y.language)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        title={t(ui.a11y.language)}
         className={cn(
-          "inline-flex w-[22px] items-center justify-center font-mono text-[10px] leading-none tracking-[0.06em] transition-opacity duration-[250ms]",
-          lang === "en" ? "text-ink opacity-100" : "text-ink opacity-35 hover:opacity-70",
+          "inline-flex h-5 w-5 shrink-0 items-center justify-center text-ink transition-opacity duration-[250ms]",
+          open ? "opacity-100" : "opacity-85 hover:opacity-50",
         )}
       >
-        EN
+        <GlobeIcon className="h-[14px] w-[14px]" />
       </button>
-      <span
-        className="inline-flex w-[6px] justify-center font-mono text-[9px] text-ink opacity-25"
-        aria-hidden="true"
-      >
-        /
-      </span>
-      <button
-        type="button"
-        lang="ar"
-        onClick={() => setLang("ar")}
-        aria-pressed={lang === "ar"}
-        className={cn(
-          "inline-flex w-[34px] items-center justify-center font-arabic text-[13px] leading-none transition-opacity duration-[250ms]",
-          lang === "ar" ? "text-ink opacity-100" : "text-ink opacity-35 hover:opacity-70",
-        )}
-      >
-        عربي
-      </button>
-      {ENABLE_PERSIAN_PREVIEW && (
-        <>
-          <span
-            className="inline-flex w-[6px] justify-center font-mono text-[9px] text-ink opacity-25"
-            aria-hidden="true"
-          >
-            /
-          </span>
-          <button
-            type="button"
-            lang="fa"
-            onClick={() => setLang("fa")}
-            aria-pressed={lang === "fa"}
-            className={cn(
-              "inline-flex w-[44px] items-center justify-center font-arabic text-[13px] leading-none transition-opacity duration-[250ms]",
-              lang === "fa" ? "text-ink opacity-100" : "text-ink opacity-35 hover:opacity-70",
-            )}
-          >
-            فارسی
-          </button>
-        </>
+
+      {open && (
+        <div
+          role="menu"
+          aria-label={t(ui.a11y.language)}
+          className="site-popover-surface absolute end-0 top-full z-[60] mt-2 flex min-w-[104px] flex-col gap-0.5 px-2.5 py-2 shadow-sm"
+        >
+          {options.map((opt) => {
+            const active = lang === opt.code;
+            return (
+              <button
+                key={opt.code}
+                type="button"
+                role="menuitemradio"
+                aria-checked={active}
+                lang={opt.code}
+                dir={opt.dir}
+                onClick={() => {
+                  setLang(opt.code);
+                  setOpen(false);
+                }}
+                className={cn(
+                  "flex items-center justify-between gap-2 whitespace-nowrap px-1 py-1 text-start transition-opacity duration-200",
+                  opt.code === "en"
+                    ? "font-mono text-[10.5px] uppercase tracking-[0.06em]"
+                    : "font-arabic text-[12.5px]",
+                  active ? "font-medium text-ink opacity-100" : "text-ink/50 hover:text-ink hover:opacity-100",
+                )}
+              >
+                <span>{opt.label}</span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "h-[4px] w-[4px] rounded-full bg-ink transition-opacity",
+                    active ? "opacity-100" : "opacity-0",
+                  )}
+                />
+              </button>
+            );
+          })}
+        </div>
       )}
     </div>
   );
@@ -344,14 +350,18 @@ function ViewToggle() {
   const { view, setView } = useViewMode();
 
   return (
-    <div className="flex items-center gap-4" role="group" aria-label={t(ui.home.view)}>
+    <div
+      className="flex items-center gap-2 sm:gap-3.5"
+      role="group"
+      aria-label={t(ui.home.view)}
+    >
       <button
         type="button"
         onClick={() => setView("list")}
         aria-pressed={view === "list"}
         className={cn(
-          "nav-link text-ink transition-opacity duration-[250ms]",
-          view === "list" ? "opacity-100" : "opacity-30 hover:opacity-60",
+          "nav-link whitespace-nowrap text-ink transition-opacity duration-[250ms]",
+          view === "list" ? "opacity-100" : "opacity-35 hover:opacity-65",
         )}
       >
         {t(ui.home.list)}
@@ -361,8 +371,8 @@ function ViewToggle() {
         onClick={() => setView("slider")}
         aria-pressed={view === "slider"}
         className={cn(
-          "nav-link text-ink transition-opacity duration-[250ms]",
-          view === "slider" ? "opacity-100" : "opacity-30 hover:opacity-60",
+          "nav-link whitespace-nowrap text-ink transition-opacity duration-[250ms]",
+          view === "slider" ? "opacity-100" : "opacity-35 hover:opacity-65",
         )}
       >
         {t(ui.home.slider)}

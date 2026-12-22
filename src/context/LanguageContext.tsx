@@ -9,20 +9,21 @@ import {
   useState,
 } from "react";
 import type { Lang, Localized } from "@/data/types";
-import { ENABLE_PERSIAN_PREVIEW } from "@/data/site";
 import { faCopy } from "@/data/fa";
+import { useContent } from "@/context/ContentContext";
 import { useIsomorphicLayoutEffect } from "@/lib/useIsomorphicLayoutEffect";
 
 export const LANG_STORAGE_KEY = "as-lang";
 
 function translatePersian(value: Localized) {
-  return value.fa ?? faCopy[value.en] ?? value.en;
+  return value.fa || faCopy[value.en] || value.en;
 }
 
 type LanguageContextValue = {
   lang: Lang;
   dir: "ltr" | "rtl";
   isRtl: boolean;
+  persianEnabled: boolean;
   setLang: (lang: Lang) => void;
   toggleLang: () => void;
   t: (value: Localized) => string;
@@ -32,6 +33,8 @@ type LanguageContextValue = {
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  const { content } = useContent();
+  const persianEnabled = content.site.enablePersian;
   const [lang, setLangState] = useState<Lang>("en");
   const [hydrated, setHydrated] = useState(false);
 
@@ -40,7 +43,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       const stored = window.localStorage.getItem(LANG_STORAGE_KEY);
       if (stored === "ar" || stored === "en") {
         setLangState(stored);
-      } else if (stored === "fa" && ENABLE_PERSIAN_PREVIEW) {
+      } else if (stored === "fa" && persianEnabled) {
         setLangState("fa");
       }
     } catch {
@@ -48,6 +51,14 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
     setHydrated(true);
   }, []);
+
+  // If admin toggles Persian off live, gracefully fall back to English.
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!persianEnabled && lang === "fa") {
+      setLangState("en");
+    }
+  }, [persianEnabled, lang, hydrated]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -61,30 +72,39 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
   }, [lang, hydrated]);
 
-  const setLang = useCallback((next: Lang) => {
-    if (next === "fa" && !ENABLE_PERSIAN_PREVIEW) {
-      setLangState("en");
-      return;
-    }
-    setLangState(next);
-  }, []);
+  const setLang = useCallback(
+    (next: Lang) => {
+      if (next === "fa" && !persianEnabled) {
+        setLangState("en");
+        return;
+      }
+      setLangState(next);
+    },
+    [persianEnabled],
+  );
+
   const toggleLang = useCallback(
     () =>
       setLangState((current) => {
         if (current === "en") return "ar";
-        if (current === "ar" && ENABLE_PERSIAN_PREVIEW) return "fa";
+        if (current === "ar" && persianEnabled) return "fa";
         return "en";
       }),
-    [],
+    [persianEnabled],
   );
 
   const t = useCallback(
-    (value: Localized) => (lang === "fa" ? translatePersian(value) : value[lang]),
+    (value: Localized) => {
+      if (!value) return "";
+      if (lang === "fa") return translatePersian(value);
+      return value[lang] || value.en || "";
+    },
     [lang],
   );
+
   const tl = useCallback(
     (values: Localized[]) =>
-      values.map((value) => (lang === "fa" ? translatePersian(value) : value[lang])),
+      values.map((value) => (lang === "fa" ? translatePersian(value) : value[lang] || value.en || "")),
     [lang],
   );
 
@@ -94,12 +114,13 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       lang,
       dir: rtl ? "rtl" : "ltr",
       isRtl: rtl,
+      persianEnabled,
       setLang,
       toggleLang,
       t,
       tl,
     }),
-    [lang, rtl, setLang, toggleLang, t, tl],
+    [lang, rtl, persianEnabled, setLang, toggleLang, t, tl],
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;

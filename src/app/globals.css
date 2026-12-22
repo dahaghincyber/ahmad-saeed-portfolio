@@ -10,7 +10,9 @@
   --ink-secondary-rgb: 85 85 85;
   --ink-muted: #9e9e9e;
   --ink-muted-rgb: 158 158 158;
-  --overlay-bg: rgba(252, 252, 252, 0.9);
+  --overlay-bg: rgba(252, 252, 252, 0.84);
+  --frosted-bg: rgba(252, 252, 252, 0.82);
+  --popover-bg: rgba(252, 252, 252, 0.96);
   --hairline: rgba(17, 17, 17, 0.12);
   --surface: #f7f7f7;
   --surface-rgb: 247 247 247;
@@ -39,7 +41,9 @@ html[data-theme="dark"] {
   --ink-secondary-rgb: 163 163 163;
   --ink-muted: #6e6e6e;
   --ink-muted-rgb: 110 110 110;
-  --overlay-bg: rgba(10, 10, 10, 0.88);
+  --overlay-bg: rgba(10, 10, 10, 0.80);
+  --frosted-bg: rgba(10, 10, 10, 0.80);
+  --popover-bg: rgba(16, 16, 16, 0.96);
   --hairline: rgba(242, 242, 242, 0.14);
   --surface: #151515;
   --surface-rgb: 21 21 21;
@@ -311,6 +315,32 @@ html[data-theme="dark"] .theme-label-dark {
 
 .site-header-fixed {
   view-transition-name: site-header;
+}
+
+.site-header-frosted {
+  background-color: var(--frosted-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@media (max-width: 767px) {
+  .site-header-frosted-mobile {
+    background-color: var(--frosted-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+}
+
+.site-footer-frosted {
+  background-color: var(--frosted-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.site-popover-surface {
+  background-color: var(--popover-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .site-contact-fixed {

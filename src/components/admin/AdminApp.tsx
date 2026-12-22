@@ -4,7 +4,20 @@ import { useCallback, useEffect, useState } from "react";
 import { useTheme } from "@/context/ThemeContext";
 import { cn } from "@/lib/cn";
 import AdminAnalytics from "./AdminAnalytics";
+import AdminFilmographyCMS from "./AdminFilmographyCMS";
 import AdminGallery from "./AdminGallery";
+import AdminProjectsCMS from "./AdminProjectsCMS";
+import AdminSiteCMS from "./AdminSiteCMS";
+
+type AdminTab = "analytics" | "gallery" | "projects" | "filmography" | "site";
+
+const ADMIN_TABS: Array<{ id: AdminTab; label: string }> = [
+  { id: "analytics", label: "آمار و تحلیل" },
+  { id: "gallery", label: "گالری پروژه‌ها" },
+  { id: "projects", label: "متن و تریلر پروژه‌ها" },
+  { id: "filmography", label: "فیلموگرافی" },
+  { id: "site", label: "درباره، تماس و تنظیمات" },
+];
 
 type AuthStatus = {
   configured: boolean;
@@ -15,7 +28,7 @@ type AuthStatus = {
 export default function AdminApp() {
   const { theme, toggleTheme } = useTheme();
   const [auth, setAuth] = useState<AuthStatus | null>(null);
-  const [tab, setTab] = useState<"gallery" | "analytics">("analytics");
+  const [tab, setTab] = useState<AdminTab>("analytics");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [authError, setAuthError] = useState("");
@@ -237,35 +250,24 @@ export default function AdminApp() {
               <h1 className="text-[14px] font-medium text-[var(--ink)]">مدیریت پورتفولیو</h1>
               <p className="text-[10.5px] text-[var(--ink-muted)]">AhmadSaeid.ir</p>
             </div>
-            <nav className="flex items-center gap-1" role="tablist" aria-label="بخش‌های مدیریت">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "analytics"}
-                onClick={() => setTab("analytics")}
-                className={cn(
-                  "border px-3 py-1.5 text-[12px] transition-colors",
-                  tab === "analytics"
-                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                    : "border-transparent text-[var(--ink-secondary)] hover:border-[var(--hairline)] hover:text-[var(--ink)]",
-                )}
-              >
-                آمار و تحلیل
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "gallery"}
-                onClick={() => setTab("gallery")}
-                className={cn(
-                  "border px-3 py-1.5 text-[12px] transition-colors",
-                  tab === "gallery"
-                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                    : "border-transparent text-[var(--ink-secondary)] hover:border-[var(--hairline)] hover:text-[var(--ink)]",
-                )}
-              >
-                گالری پروژه‌ها
-              </button>
+            <nav className="flex flex-wrap items-center gap-1" role="tablist" aria-label="بخش‌های مدیریت">
+              {ADMIN_TABS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === item.id}
+                  onClick={() => setTab(item.id)}
+                  className={cn(
+                    "whitespace-nowrap border px-2.5 py-1.5 text-[11.5px] transition-colors",
+                    tab === item.id
+                      ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
+                      : "border-transparent text-[var(--ink-secondary)] hover:border-[var(--hairline)] hover:text-[var(--ink)]",
+                  )}
+                >
+                  {item.label}
+                </button>
+              ))}
             </nav>
           </div>
 
@@ -295,11 +297,11 @@ export default function AdminApp() {
       </header>
 
       <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6">
-        {tab === "analytics" ? (
-          <AdminAnalytics onUnauthorized={handleUnauthorized} />
-        ) : (
-          <AdminGallery onUnauthorized={handleUnauthorized} />
-        )}
+        {tab === "analytics" && <AdminAnalytics onUnauthorized={handleUnauthorized} />}
+        {tab === "gallery" && <AdminGallery onUnauthorized={handleUnauthorized} />}
+        {tab === "projects" && <AdminProjectsCMS onUnauthorized={handleUnauthorized} />}
+        {tab === "filmography" && <AdminFilmographyCMS onUnauthorized={handleUnauthorized} />}
+        {tab === "site" && <AdminSiteCMS onUnauthorized={handleUnauthorized} />}
       </div>
     </div>
   );

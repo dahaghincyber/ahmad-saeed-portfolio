@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useContent } from "@/context/ContentContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { filmography } from "@/data/filmography";
 import { ui } from "@/data/site";
 import type { Category } from "@/data/types";
 import { cn } from "@/lib/cn";
@@ -27,6 +27,8 @@ const projectSlugs: Record<string, string> = {
 };
 
 export default function FilmographyPage() {
+  const { content } = useContent();
+  const filmography = content.filmography;
   const { t, isRtl } = useLanguage();
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -35,7 +37,7 @@ export default function FilmographyPage() {
       filter === "all"
         ? filmography
         : filmography.filter((entry) => entry.category === filter),
-    [filter],
+    [filter, filmography],
   );
 
   const filterLabel = (value: Filter) =>
@@ -116,9 +118,11 @@ export default function FilmographyPage() {
               </tr>
             </thead>
             <tbody key={filter} className="animate-fade-up">
-              {rows.map((entry) => (
+              {rows.map((entry, idx) => {
+                const slug = entry.projectSlug || projectSlugs[entry.title.en];
+                return (
                 <tr
-                  key={`${entry.year}-${entry.title.en}`}
+                  key={entry.id || `${entry.year}-${entry.title.en}-${idx}`}
                   className="group border-b border-hairline transition-colors hover:bg-surface/70"
                 >
                   <td className="py-4 pe-4 align-baseline">
@@ -127,9 +131,9 @@ export default function FilmographyPage() {
                     </span>
                   </td>
                   <td className="py-4 pe-6 align-baseline">
-                    {projectSlugs[entry.title.en] ? (
+                    {slug ? (
                       <Link
-                        href={`/projects/${projectSlugs[entry.title.en]}/`}
+                        href={`/projects/${slug}/`}
                         className="group/title inline-flex items-baseline gap-1.5 text-[15px] font-medium leading-snug text-ink transition-opacity hover:opacity-60"
                       >
                         {t(entry.title)}
@@ -171,7 +175,8 @@ export default function FilmographyPage() {
                     {t(entry.notes)}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
               {!rows.length && (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-sm text-muted">
@@ -184,8 +189,10 @@ export default function FilmographyPage() {
         </div>
 
         <ul key={filter} className="mt-6 divide-y divide-hairline md:hidden">
-          {rows.map((entry) => (
-            <li key={`${entry.year}-${entry.title.en}`} className="py-5">
+          {rows.map((entry, idx) => {
+            const slug = entry.projectSlug || projectSlugs[entry.title.en];
+            return (
+            <li key={entry.id || `${entry.year}-${entry.title.en}-${idx}`} className="py-5">
               <div>
                 <p className="font-mono text-[10px] tracking-[0.12em] text-muted">
                   {entry.year}
@@ -193,9 +200,9 @@ export default function FilmographyPage() {
                   {t(entry.format)}
                 </p>
                 <h2 className="mt-2 text-[17px] font-medium leading-snug text-ink">
-                  {projectSlugs[entry.title.en] ? (
+                  {slug ? (
                     <Link
-                      href={`/projects/${projectSlugs[entry.title.en]}/`}
+                      href={`/projects/${slug}/`}
                       className="group/title inline-flex items-baseline gap-1.5 transition-opacity hover:opacity-60"
                     >
                       {t(entry.title)}
@@ -215,7 +222,8 @@ export default function FilmographyPage() {
                 {t(entry.notes)}
               </p>
             </li>
-          ))}
+            );
+          })}
           {!rows.length && (
             <li className="py-12 text-center text-sm text-muted">
               {t(ui.filmography.empty)}

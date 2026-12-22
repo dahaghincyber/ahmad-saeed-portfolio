@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { ContentProvider } from "@/context/ContentContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { ViewModeProvider } from "@/context/ViewModeContext";
@@ -122,12 +123,14 @@ export default function RootLayout({
         className={`${inter.variable} ${jetBrainsMono.variable} ${plexArabic.variable} ${vazirmatn.variable}`}
       >
         <ThemeProvider>
-          <LanguageProvider>
-            <ViewModeProvider>
-              <SmoothScroll />
-              <SiteShell covers={covers}>{children}</SiteShell>
-            </ViewModeProvider>
-          </LanguageProvider>
+          <ContentProvider>
+            <LanguageProvider>
+              <ViewModeProvider>
+                <SmoothScroll />
+                <SiteShell covers={covers}>{children}</SiteShell>
+              </ViewModeProvider>
+            </LanguageProvider>
+          </ContentProvider>
         </ThemeProvider>
       </body>
     </html>

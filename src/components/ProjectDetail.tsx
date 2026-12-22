@@ -3,9 +3,9 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useContent } from "@/context/ContentContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { getNextProject, getPreviousProject } from "@/data/projects";
-import { site, ui } from "@/data/site";
+import { ui } from "@/data/site";
 import type { Localized, MediaSet, Project } from "@/data/types";
 import { cn } from "@/lib/cn";
 import { useLiveProjectMedia } from "@/lib/galleryClient";
@@ -24,13 +24,53 @@ type LightboxItem = {
   caption: Localized;
 };
 
-export default function ProjectDetail({ project, media: fallbackMedia }: ProjectDetailProps) {
+type TrailerSource =
+  | { kind: "video"; src: string }
+  | { kind: "embed"; src: string }
+  | null;
+
+function parseTrailerSource(raw?: string): TrailerSource {
+  const url = String(raw || "").trim();
+  if (!url) return null;
+  if (/^https?:\/\//i.test(url) === false && !url.startsWith("/")) return null;
+  if (/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url)) {
+    return { kind: "video", src: url };
+  }
+  const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  if (ytMatch) {
+    return { kind: "embed", src: `https://www.youtube.com/embed/${ytMatch[1]}?rel=0` };
+  }
+  const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vimeoMatch) {
+    return { kind: "embed", src: `https://player.vimeo.com/video/${vimeoMatch[1]}` };
+  }
+  const aparatMatch = url.match(/aparat\.com\/v\/([A-Za-z0-9]+)/);
+  if (aparatMatch) {
+    return {
+      kind: "embed",
+      src: `https://www.aparat.com/video/video/embed/videohash/${aparatMatch[1]}/vt/frame`,
+    };
+  }
+  return null;
+}
+
+export default function ProjectDetail({
+  project: fallbackProject,
+  media: fallbackMedia,
+}: ProjectDetailProps) {
+  const { content, getProjectBySlug, getNextProject, getPreviousProject } = useContent();
+  const project = getProjectBySlug(fallbackProject.slug) ?? fallbackProject;
+  const site = content.site;
   const { t, isRtl } = useLanguage();
   const router = useRouter();
   const { media, captions: liveCaptions } = useLiveProjectMedia(
     project.slug,
     fallbackMedia,
     project.stills,
+  );
+  const trailerSource = useMemo(
+    () => parseTrailerSource(project.trailerUrl),
+    [project.trailerUrl],
   );
   const [trailerOpen, setTrailerOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -466,14 +506,18 @@ export default function ProjectDetail({ project, media: fallbackMedia }: Project
           )}
         </section>
 
-        {/* Bottom bar: Next Project CTA with hairline & hover fill */}
+        {/* Bottom bar: RTL-aware Next Project block at logical end (bottom-right LTR, bottom-left RTL) */}
         <section className="mt-20 pb-8 lg:mt-24">
-          <button
-            type="button"
-            onClick={() => goToProject(nextProject.slug)}
-            className="group flex w-full items-center gap-6 text-start"
-          >
-            <span className="shrink-0">
+          <div className="flex w-full items-center gap-6">
+            <span
+              aria-hidden="true"
+              className="relative hidden h-[1px] flex-1 overflow-hidden bg-ink/15 sm:block"
+            />
+            <button
+              type="button"
+              onClick={() => goToProject(nextProject.slug)}
+              className="group ms-auto flex shrink-0 flex-col items-end text-end"
+            >
               <span
                 className={cn(
                   "inline-flex items-center gap-2 text-ink transition-opacity duration-200 group-hover:opacity-65",
@@ -483,12 +527,11 @@ export default function ProjectDetail({ project, media: fallbackMedia }: Project
                 )}
               >
                 {t(ui.detail.scrollDownNext)}
-                <ArrowRight
-                  className={cn(
-                    "h-3.5 w-3.5 text-muted transition-transform duration-300 group-hover:translate-x-1 group-hover:text-ink",
-                    isRtl && "directional group-hover:-translate-x-1",
-                  )}
-                />
+                {isRtl ? (
+                  <ArrowLeft className="h-3.5 w-3.5 text-muted transition-transform duration-300 group-hover:-translate-x-1 group-hover:text-ink" />
+                ) : (
+                  <ArrowRight className="h-3.5 w-3.5 text-muted transition-transform duration-300 group-hover:translate-x-1 group-hover:text-ink" />
+                )}
               </span>
               <span
                 className={cn(
@@ -498,15 +541,8 @@ export default function ProjectDetail({ project, media: fallbackMedia }: Project
               >
                 {String(nextProject.order).padStart(2, "0")}/ {t(nextProject.title)}
               </span>
-            </span>
-
-            <span
-              aria-hidden="true"
-              className="relative block h-[1px] flex-1 overflow-hidden bg-ink/15"
-            >
-              <span className="absolute inset-y-0 start-0 w-full origin-left scale-x-0 bg-ink transition-transform duration-500 ease-editorial group-hover:scale-x-100" />
-            </span>
-          </button>
+            </button>
+          </div>
         </section>
       </div>
 
@@ -580,7 +616,15 @@ export default function ProjectDetail({ project, media: fallbackMedia }: Project
           aria-label={t(activeLightbox.caption)}
           onClick={(event) => {
             const target = event.target as HTMLElement | null;
-            if (target?.closest("[data-lightbox-keep]")) return;
+            if (
+              target?.closest(
+                "a, button, video, iframe, input, textarea, select, [data-overlay-interactive]",
+              )
+            ) {
+              return;
+            }
+            const selection = window.getSelection()?.toString().trim() ?? "";
+            if (selection.length > 0) return;
             closeLightbox();
           }}
           className={cn(
@@ -589,8 +633,8 @@ export default function ProjectDetail({ project, media: fallbackMedia }: Project
           )}
           style={{
             backgroundColor: lightboxVisible ? "var(--overlay-bg)" : "transparent",
-            backdropFilter: lightboxVisible ? "blur(18px)" : "blur(0px)",
-            WebkitBackdropFilter: lightboxVisible ? "blur(18px)" : "blur(0px)",
+            backdropFilter: lightboxVisible ? "blur(6px)" : "blur(0px)",
+            WebkitBackdropFilter: lightboxVisible ? "blur(6px)" : "blur(0px)",
             transition:
               "background-color 300ms cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 300ms cubic-bezier(0.22, 1, 0.36, 1), -webkit-backdrop-filter 300ms cubic-bezier(0.22, 1, 0.36, 1)",
           }}
@@ -662,26 +706,69 @@ export default function ProjectDetail({ project, media: fallbackMedia }: Project
         open={trailerOpen}
         onClose={closeTrailer}
         label={t(ui.detail.trailerTitle)}
+        tone={trailerSource ? "centered" : "default"}
       >
-        <div className="mx-auto flex min-h-[60vh] w-full max-w-2xl flex-col justify-center px-5 pb-24 sm:px-8">
-          <p className="eyebrow text-muted">{t(project.title)}</p>
-          <p className="mt-3 text-[clamp(22px,2.6vw,32px)] font-medium leading-tight tracking-[-0.02em] text-ink">
-            {t(ui.detail.trailerTitle)}
-          </p>
-          <p className="mt-5 max-w-md text-[13px] leading-[1.75] text-secondary">
-            {t(ui.detail.trailerNote)}
-          </p>
-          <a
-            href={`mailto:${site.email}`}
-            className={cn(
-              "mt-8 inline-flex w-fit items-center gap-2 border-b border-ink/30 pb-1 text-ink transition-colors hover:border-ink",
-              isRtl ? "text-[13px]" : "text-[11px] tracking-[0.04em]",
-            )}
-          >
-            {site.email}
-            <ArrowUpRight className="h-3 w-3" />
-          </a>
-        </div>
+        {trailerSource ? (
+          <div className="mx-auto w-[min(90vw,960px)] px-4 pb-16">
+            <div className="mb-4 flex items-baseline justify-between gap-4">
+              <div>
+                <p className="eyebrow text-muted">{t(project.title)}</p>
+                <p className="mt-1 text-[16px] font-medium text-ink">
+                  {t(ui.detail.trailerTitle)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeTrailer}
+                className="border-b border-ink/30 pb-0.5 text-[11px] text-ink transition-opacity hover:opacity-60"
+              >
+                {t(ui.detail.close)}
+              </button>
+            </div>
+            <div
+              data-overlay-interactive
+              className="relative aspect-video w-full overflow-hidden bg-black shadow-2xl"
+            >
+              {trailerSource.kind === "video" ? (
+                <video
+                  src={trailerSource.src}
+                  controls
+                  autoPlay
+                  playsInline
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <iframe
+                  src={trailerSource.src}
+                  title={t(project.title)}
+                  allow="autoplay; fullscreen; picture-in-picture"
+                  allowFullScreen
+                  className="h-full w-full border-0"
+                />
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="mx-auto flex min-h-[60vh] w-full max-w-2xl flex-col justify-center px-5 pb-24 sm:px-8">
+            <p className="eyebrow text-muted">{t(project.title)}</p>
+            <p className="mt-3 text-[clamp(22px,2.6vw,32px)] font-medium leading-tight tracking-[-0.02em] text-ink">
+              {t(ui.detail.trailerTitle)}
+            </p>
+            <p className="mt-5 max-w-md text-[13px] leading-[1.85] text-secondary">
+              {t(site.trailerNote)}
+            </p>
+            <a
+              href={`mailto:${site.email}`}
+              className={cn(
+                "mt-8 inline-flex w-fit items-center gap-2 border-b border-ink/30 pb-1 text-ink transition-colors hover:border-ink",
+                isRtl ? "text-[13px]" : "text-[11px] tracking-[0.04em]",
+              )}
+            >
+              {site.email}
+              <ArrowUpRight className="h-3 w-3" />
+            </a>
+          </div>
+        )}
       </Overlay>
     </article>
   );
