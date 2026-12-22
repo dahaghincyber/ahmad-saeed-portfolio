@@ -1,82 +1,81 @@
-# Ahmad Saeed — Bilingual Portfolio
+<div dir="rtl">
 
-A production-ready, statically exported portfolio for **Ahmad Saeed (أحمد سعيد)**, executive producer and format creator. Built with Next.js 15 (App Router), TypeScript, Tailwind CSS, GSAP and Lenis.
+# پورتفولیو دوزبانه — احمد سعید (Ahmad Saeed)
 
-- Instant **English / Arabic** switching with full `LTR ↔ RTL` layout and persisted preference.
-- Interactive 3-column filmstrip home, project case studies, minimap, scroll progress and trailer modal.
-- Frosted About overlay, filterable filmography, opening preloader.
-- Pure static export (`out/`) — deploys to PastaCloud, any static host, or runs fully offline on Windows.
+**فارسی (اصلی)** · [English](#english)
+
+یک وب‌سایت پورتفولیو مینیمال و آمادهٔ استقرار برای **Ahmad Saeed / أحمد سعيد** (تهیه‌کننده اجرایی و طراح فرمت‌های تلویزیونی)، ساخته‌شده با **Next.js 15 (App Router)**، **TypeScript**، **Tailwind CSS**، **GSAP**، **Lenis** و یک **سرور سبک و بدون وابستگی با Node.js** برای پنل مدیریت، گالری زنده و آمار بازدیدها.
+
+### ویژگی‌های اصلی
+- تغییر آنی زبان **انگلیسی / عربی** (به‌همراه پیش‌نمایش موقت **فارسی** با کنترل `ENABLE_PERSIAN_PREVIEW`) و چیدمان کامل `LTR ↔ RTL` + حالت **روشن / تیره**.
+- صفحهٔ اصلی تعاملی با چرخش عمودی و افقی (`Vertical / Horizontal`)، افکت پارالاکس، کراس‌هر مرکزی، پریلودر، صفحات جزئیات پروژه، مینی‌مپ شناور و لایت‌باکس.
+- صفحهٔ **فیلموگرافی** با فیلتر دسته‌بندی و اوورلی‌های **درباره** و **تماس**.
+- **پنل مدیریت اختصاصی (`/admin/`)** بدون نمایش هیچ لینکی در سایت عمومی و همراه با `noindex, nofollow`:
+  - **مدیریت گالری پروژه‌ها:** آپلود عکس‌های جدید، انتخاب تصویر کاور، فعال/غیرفعال‌کردن تصاویر، ویرایش کپشن، جابه‌جایی ترتیب با **Drag & Drop** یا دکمه‌های بالا/پایین/اول و **پیش‌نمایش زندهٔ صفحهٔ پروژه** پیش از ذخیره. تغییرات بلافاصله روی سایت زنده اعمال می‌شوند.
+  - **آمار و تحلیل بازدیدها:** انتخاب بازهٔ **۲۴ ساعت / ۷ روز / ۳۰ روز / ۹۰ روز اخیر**، **تفکیک ربات‌ها و ترافیک ادمین** (پیش‌فرض حذف‌شده؛ با چک‌باکس اختیاری برای مشاهدهٔ آمار خام)، تعداد بازدید، کاربران یکتا، میانگین ماندگاری در سایت، مرورگرها، نوع دستگاه، منابع ترافیک (موتورهای جستجو، هوش مصنوعی مانند ChatGPT / Perplexity / Claude / Gemini، پیام‌رسان‌ها و شبکه‌های اجتماعی، ورود مستقیم و ارجاع)، نمودار زمانی (ساعتی/روزانه) و **نقشهٔ جغرافیایی آفلاین** (کشورهای جهان + ۳۱ استان ایران).
+- **حریم خصوصی:** آی‌پی خام بازدیدکنندگان هرگز ذخیره نمی‌شود (فقط هش روزانه با HMAC) و تشخیص کشور/استان کاملاً آفلاین انجام می‌شود.
 
 ---
 
-## 1. Stack
+## ۱. پشتهٔ فنی (Stack)
 
-| Layer | Choice |
+| لایه | فناوری |
 | --- | --- |
-| Framework | Next.js 15 (App Router, `output: "export"`) |
-| Language | TypeScript (strict) |
-| Styling | Tailwind CSS 3.4 + logical properties (`ms-`, `me-`, `start-`, `end-`) |
-| Motion | GSAP + Lenis |
-| Fonts | Inter, JetBrains Mono, IBM Plex Sans Arabic (self-hosted via `next/font`) |
-| Images | Local files in `public/images/projects/` (`images.unoptimized`) |
+| فرانت‌اند | Next.js 15 (App Router, `output: "export"`) + React 19 |
+| زبان | TypeScript (strict) |
+| استایل | Tailwind CSS 3.4 + ویژگی‌های منطقی (`ms-`, `me-`, `start-`, `end-`) |
+| انیمیشن و اسکرول | GSAP + Lenis |
+| فونت‌ها | Inter، JetBrains Mono، IBM Plex Sans Arabic، Vazirmatn (`next/font`) |
+| سرور و API | Node.js بدون وابستگی خارجی (`server/index.mjs`) |
+| GeoIP و نقشه‌ها | آفلاین (`server/data/iran_ipv4_cidrs.json`، `world_ipv4_cidrs.json`، `src/data/geoMaps.json`) |
 
 ---
 
-## 2. Local development
+## ۲. توسعهٔ محلی و بیلد
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+سپس آدرس `http://localhost:3000` را باز کنید.
 
-### Production build
+### بیلد و اجرای نسخهٔ نهایی
 
 ```bash
 npm run build
+npm start
 ```
 
-The static bundle is written to `out/`. No server runtime is required.
+- سایت اصلی: `http://localhost:3456`
+- پنل مدیریت: `http://localhost:3456/admin/`
+
+### اجرای آفلاین تک‌کلیک (ویندوز)
+
+روی فایل **`start-offline.bat`** دابل‌کلیک کنید:
+- در صورت نبود `node_modules` وابستگی‌ها را نصب می‌کند.
+- در صورت نبود `out/index.html` سایت را بیلد می‌کند.
+- سرور Node (`server/index.mjs`) را روی `http://localhost:3456` بالا می‌آورد و مرورگر را باز می‌کند.
 
 ---
 
-## 3. Offline one-click preview (Windows)
+## ۳. دیپلوی روی پاستاکلود (Docker — پلن Basic 256 MiB)
 
-Double-click **`start-offline.bat`**.
+`Dockerfile` دومرحله‌ای پروژه ابتدا خروجی `out/` را با `node:20-alpine` می‌سازد و سپس با یک سرور سبک Node.js روی پورت **`80`** سرو می‌کند (مصرف حافظه بسیار پایین و سازگار با پلن 256 MiB).
 
-- Installs dependencies first if `node_modules` is missing (`npm install` needs internet once).
-- Builds the site if `out/index.html` is missing.
-- Starts a **zero-dependency** Node static server on `http://localhost:3456`.
-- Opens the default browser automatically.
+### تنظیمات پیشنهادی در PastaCloud
+| تنظیم | مقدار |
+| --- | --- |
+| نوع دیپلوی | **Dockerfile** |
+| پورت کانتینر | `80` |
+| مسیر Health Check | `/health` (پاسخ `200 OK`) |
+| Volume دائمی | `/data` (برای حفظ آمار، تنظیمات گالری و عکس‌های آپلودی بین دیپلوی‌ها) |
+| متغیر محیطی پیشنهادی | `ADMIN_PASSWORD` (رمز ورود به پنل `/admin/`) |
+| متغیر اختیاری | `SESSION_SECRET` (کلید امضای سشن؛ در صورت نبود، خودکار ساخته و در `/data/config.json` ذخیره می‌شود) |
 
-The server (`scripts/serve-offline.mjs`) uses only Node built-ins (`http`, `fs`, `path`), so the preview itself needs no internet. Press `Ctrl+C` in the window to stop it.
+> اگر متغیر `ADMIN_PASSWORD` تعریف نشود، در اولین ورود به `/admin/` صفحهٔ تنظیم رمز امن (با هش `scrypt`) نمایش داده می‌شود.
 
-You can also run `npm run preview` after a build.
-
----
-
-## 4. PastaCloud deployment
-
-1. Push this repository to GitHub (private is fine).
-2. In PastaCloud, create a new app and connect the repository.
-3. Use these settings:
-
-   | Setting | Value |
-   | --- | --- |
-   | Runtime / Type | **Static Site** (Node.js build step is enough) |
-   | Build command | `npm run build` |
-   | Output directory | `out` |
-   | Node version | 20 or newer |
-   | Environment variables | none |
-
-4. Deploy. PastaCloud serves the contents of `out/` as static files. Because the build uses `trailingSlash: true`, deep links such as `/projects/alderee/` resolve cleanly to `projects/alderee/index.html`.
-
-If PastaCloud asks for a start command, leave it empty or use `npx serve out`; the site is fully static.
-
-### Docker image (PastaCloud Basic 256 MiB)
-
-The repository includes a two-stage `Dockerfile`: `node:20-alpine` builds the static bundle (`out/`), then a lightweight zero-dependency Node server (`server/index.mjs`) serves `out/`, `/uploads/*`, `/api/gallery`, `/api/telemetry/*`, and `/admin/` on port 80.
+### تست محلی با Docker
 
 ```bash
 docker build -t ahmad-saeed-portfolio .
@@ -86,118 +85,168 @@ docker run --rm -p 8080:80 \
   ahmad-saeed-portfolio
 ```
 
-Open `http://localhost:8080` for the site and `http://localhost:8080/admin/` for the admin panel.
-
-- **Persistent volume**: mount a volume at **`/data`** in PastaCloud so analytics logs (`analytics.ndjson`), gallery ordering (`gallery.json`), and uploaded project photos (`uploads/`) persist across redeploys.
-- **Environment variables**:
-  - `ADMIN_PASSWORD` (recommended): admin login password. If omitted, `/admin/` prompts for a first-run password setup and stores an `scrypt` hash in `/data/config.json`.
-  - `SESSION_SECRET` (optional): secret used for HMAC session cookies and daily visitor hashing. Auto-generated and persisted in `/data/config.json` if omitted.
-  - `DATA_DIR` (optional): defaults to `/data` in Docker and `./data` locally.
-- **Health probe**: `GET /health` returns `200 OK`.
-- **Privacy**: `/admin/` is disallowed in `robots.txt` and tagged `X-Robots-Tag: noindex, nofollow`. Raw visitor IPs are never persisted.
+سپس `http://localhost:8080` و `http://localhost:8080/admin/` را باز کنید.
 
 ---
 
-## 5. Replacing the placeholder artwork
+## ۴. ویرایش محتوا و تصاویر
 
-Every project currently ships with generated, text-free editorial SVG stills:
+| محتوا | فایل |
+| --- | --- |
+| نام، نقش، متون رابط کاربری (EN/AR) | `src/data/site.ts` |
+| ترجمه‌های پیش‌نمایش فارسی | `src/data/fa.ts` |
+| ده پروژهٔ اصلی (EN/AR) | `src/data/projects.ts` |
+| جدول فیلموگرافی | `src/data/filmography.ts` |
+| تصاویر پیش‌فرض هر پروژه | `public/images/projects/<slug>/` |
+| کارت اشتراک شبکه‌های اجتماعی | `public/og.png` (`1200×630`) |
+| توکن‌ها و قواعد طراحی | `DESIGN_SYSTEM.md` و `src/app/globals.css` |
 
-```
-public/images/projects/<slug>/cover.svg
-public/images/projects/<slug>/still-01.svg … still-05.svg
-```
-
-To use real photography, drop files into the same folder using these names:
-
-- `cover.jpg` (preferred; also `.jpeg`, `.png`, `.webp`, `.avif`)
-- `still-01.jpg` … `still-05.jpg`
-
-Resolution is done at build time in `src/lib/media.ts`: a real JPG/PNG is used automatically when present, otherwise the SVG placeholder remains. Keep covers around **1600×1000** and stills around **1600×900**. The site is designed around text-free stills.
-
-The social share card is `public/og.png` (1200×630). Replace it if the branding or tagline changes.
+- عکس‌های واقعی را می‌توانید **مستقیماً از طریق پنل `/admin/`** آپلود و مرتب کنید، یا به‌صورت دستی با نام‌های `cover.jpg` و `still-01.jpg` … `still-05.jpg` (یا `.png` / `.webp` / `.avif`) در پوشهٔ `public/images/projects/<slug>/` قرار دهید.
+- ایمیل پیش‌فرض تماس (`inquiries@ahmadsaeed.tv`) را از `src/data/site.ts` تغییر دهید.
+- وضعیت نمایش زبان فارسی با پرچم `ENABLE_PERSIAN_PREVIEW` در `src/data/site.ts` کنترل می‌شود.
 
 ---
 
-## 6. Editing content
+## ۵. حریم خصوصی و بهداشت مخزن
+
+- فایل‌های خصوصی (`*.pptx`، `*.xlsx`، `*.xls`، `*.docx`، `*.doc`، `source-docs/`) و داده‌های اجرایی (`/data/`) در `.gitignore` و `.dockerignore` قرار دارند و **هرگز** وارد گیت یا ایمیج داکر نمی‌شوند.
+- متادیتای استاتیک، `sitemap.xml`، `robots.txt` و `og.png` فقط به انگلیسی/عربی نگه داشته شده‌اند.
+- مسیر `/admin/` در `robots.txt` مسدود است و با هدر `X-Robots-Tag: noindex, nofollow` سرو می‌شود.
+
+---
+
+## ۶. ساختار پروژه
+
+```text
+src/
+  app/                  # مسیرها: /، /filmography، /projects/[slug]، /admin
+  components/           # هدر، پریلودر، فیلم‌استریپ، جزئیات پروژه، اوورلی‌ها، تله‌متری
+  components/admin/     # پنل مدیریت (آمار و نقشه + مدیریت گالری و پیش‌نمایش زنده)
+  context/              # زبان (EN/AR/FA و جهت)، تم و حالت نمایش
+  data/                 # متون، پروژه‌ها، فیلموگرافی و geoMaps.json
+  lib/                  # ابزارها، مدیریت مدیا و همگام‌سازی گالری زنده
+server/
+  index.mjs             # سرور HTTP، احراز هویت، APIها، تله‌متری و سرو فایل‌های استاتیک
+  store.mjs             # ذخیره‌سازی NDJSON، سشن HMAC و تجمیع آمار
+  gallery.mjs           # مدیریت ترتیب تصاویر، کپشن‌ها و آپلود امن
+  geoip.mjs             # تشخیص آفلاین کشور و استان‌های ایران
+  ua-parser.mjs         # تشخیص مرورگر، سیستم‌عامل، دستگاه و ربات‌ها
+  attribution.mjs       # تشخیص منابع ترافیک (جستجو، هوش مصنوعی، اجتماعی، مستقیم)
+  data/                 # جداول IP ایران/جهان و متادیتای پروژه‌ها
+public/
+  og.png                # کارت اشتراک‌گذاری ۱۲۰۰×۶۳۰
+  images/projects/      # تصاویر پیش‌فرض هر پروژه
+scripts/
+  generate-artwork.mjs  # بازتولید SVGهای پیش‌فرض
+  serve-offline.mjs     # راه‌انداز سرور محلی (سازگار با start-offline.bat)
+Dockerfile              # بیلد دومرحله‌ای Node 20 برای پاستاکلود
+start-offline.bat       # اجرای تک‌کلیک روی ویندوز
+DESIGN_SYSTEM.md
+```
+
+</div>
+
+---
+
+<a id="english"></a>
+
+# Ahmad Saeed — Bilingual Portfolio
+
+[فارسی (اصلی)](#پورتفولیو-دوزبانه--احمد-سعید-ahmad-saeed) · **English**
+
+A production-ready portfolio for **Ahmad Saeed (أحمد سعيد)**, executive producer and format creator. Built with **Next.js 15 (App Router)**, **TypeScript**, **Tailwind CSS**, **GSAP**, **Lenis**, and a lightweight **zero-dependency Node.js server** for the admin panel, live project gallery, and privacy-first analytics.
+
+### Key Features
+- Instant **English / Arabic** switching (plus optional **Persian** preview via `ENABLE_PERSIAN_PREVIEW`) with full `LTR ↔ RTL` layout and **light / dark** theme support.
+- Interactive home filmstrip (`Vertical / Horizontal`), parallax motion, center pixel crosshair, preloader, case studies, floating minimap, and fullscreen lightbox.
+- Filterable **Filmography** table and frosted **About / Contact** overlays.
+- **Admin Panel (`/admin/`)** — unlinked from the public site and served with `X-Robots-Tag: noindex, nofollow`:
+  - **Project Gallery Manager:** upload photos, choose the cover image, toggle photos in/out, edit captions, reorder via **drag-and-drop** or arrow buttons, and inspect a **live project page preview** before saving. Changes apply instantly on the live site without rebuilding.
+  - **Privacy-First Analytics:** switch between **24h / 7d / 30d / 90d**, **exclude bots & admin traffic** by default (with optional checkboxes to include raw traffic), view total/unique visits, average dwell time, browsers, devices, traffic sources (search engines, AI assistants like ChatGPT / Perplexity / Claude / Gemini, messaging/social apps, direct, referral), time-series charts, and **offline geo maps** (world countries + all 31 Iran provinces).
+- **Privacy:** raw visitor IPs are never persisted (only daily HMAC hashes); GeoIP resolution is completely offline.
+
+---
+
+## 1. Stack
+
+| Layer | Choice |
+| --- | --- |
+| Frontend | Next.js 15 (App Router, `output: "export"`) + React 19 |
+| Language | TypeScript (strict) |
+| Styling | Tailwind CSS 3.4 + logical properties (`ms-`, `me-`, `start-`, `end-`) |
+| Motion | GSAP + Lenis |
+| Fonts | Inter, JetBrains Mono, IBM Plex Sans Arabic, Vazirmatn (`next/font`) |
+| Server & API | Zero-dependency Node.js (`server/index.mjs`) |
+| GeoIP & Maps | Offline (`server/data/iran_ipv4_cidrs.json`, `world_ipv4_cidrs.json`, `src/data/geoMaps.json`) |
+
+---
+
+## 2. Local Development & Preview
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000`.
+
+### Production Build & Local Server
+
+```bash
+npm run build
+npm start
+```
+
+- Site: `http://localhost:3456`
+- Admin panel: `http://localhost:3456/admin/`
+
+On Windows, you can also double-click **`start-offline.bat`** (auto-installs dependencies if missing, builds `out/` if missing, starts `server/index.mjs`, and opens the browser).
+
+---
+
+## 3. PastaCloud Deployment (Docker — Basic 256 MiB)
+
+The two-stage `Dockerfile` builds `out/` with `node:20-alpine` and serves everything (static bundle, `/uploads/*`, `/api/*`, and `/admin/`) on port **`80`** using only Node built-ins.
+
+| Setting | Value |
+| --- | --- |
+| Runtime | **Dockerfile** |
+| Container Port | `80` |
+| Health Probe | `GET /health` (`200 OK`) |
+| Persistent Volume | `/data` (persists analytics logs, gallery config, and uploaded images) |
+| Recommended Env | `ADMIN_PASSWORD` (admin panel password) |
+| Optional Env | `SESSION_SECRET` (auto-generated and stored in `/data/config.json` if omitted) |
+
+If `ADMIN_PASSWORD` is omitted, visiting `/admin/` displays a first-run password setup screen (hashed with `scrypt`).
+
+```bash
+docker build -t ahmad-saeed-portfolio .
+docker run --rm -p 8080:80 \
+  -e ADMIN_PASSWORD="change-me-strong-password" \
+  -v $(pwd)/data:/data \
+  ahmad-saeed-portfolio
+```
+
+---
+
+## 4. Content & Media
 
 | Content | File |
 | --- | --- |
-| Name, role, intro, all UI copy (EN/AR) | `src/data/site.ts` |
+| Name, role, UI copy (EN/AR) | `src/data/site.ts` |
 | Persian preview copy | `src/data/fa.ts` |
-| Ten flagship projects (EN/AR) | `src/data/projects.ts` |
+| Flagship projects (EN/AR) | `src/data/projects.ts` |
 | Filmography table | `src/data/filmography.ts` |
-| About bio, metrics, festivals | `src/data/site.ts` → `ui.about` |
-| Contact email | `src/data/site.ts` → `site.email` |
-| Colours, type scale, layout rules | `DESIGN_SYSTEM.md` |
-| Design tokens | `src/app/globals.css` / `tailwind.config.ts` |
+| Default project stills | `public/images/projects/<slug>/` |
+| Social share card | `public/og.png` (`1200×630`) |
+| Design system | `DESIGN_SYSTEM.md` & `src/app/globals.css` |
 
-The contact email is a clean placeholder: **inquiries@ahmadsaeed.tv**. Change it once in `src/data/site.ts`.
-
-Language preference is stored in `localStorage` under `as-lang`. The preloader replays on every full document load and browser refresh, and is suppressed during internal SPA navigation by an in-memory flag.
-
-The temporary Persian review language is controlled by `ENABLE_PERSIAN_PREVIEW` in `src/data/site.ts`. Set it to `false` to remove `فارسی` from the switcher and fall back to English/Arabic. Persian metadata is intentionally isolated from the static `<head>`, sitemap, robots and social card.
+You can upload and reorder project images directly in `/admin/`, or drop static files into `public/images/projects/<slug>/` as `cover.jpg` and `still-01.jpg` … `still-05.jpg`.
 
 ---
 
-## 7. Privacy / repository hygiene
+## 5. Privacy & Repository Hygiene
 
-The workspace contains private source presentations and spreadsheets. They are **never committed**:
-
-- `.gitignore` excludes `*.pptx`, `*.xlsx`, `*.xls`, `*.docx`, `*.doc` and `source-docs/`.
-- `.dockerignore` repeats those exclusions, so private files never enter the Docker build context.
-- The public English/Arabic site uses the identity **Ahmad Saeed / أحمد سعيد**.
-- The temporary Persian preview uses **احمد شفیعی / تهیه‌کننده و طراح فرمت** inside the FA UI only; static metadata, sitemap, robots and `og.png` stay in English/Arabic.
-- No private email addresses, employer names, studio names or addresses appear in the code or metadata.
-
-Do not remove those ignore rules. If you add other source material, place it in `source-docs/` (already ignored).
-
----
-
-## 8. GitHub backup
-
-If a future `git commit` reports an unknown author, set an identity for this repository once:
-
-```bash
-git config user.name "Your Name"
-git config user.email "you@example.com"
-```
-
-If the GitHub CLI (`gh`) is available and authenticated:
-
-```bash
-gh repo create ahmad-saeed-portfolio --private --source=. --remote=origin --push
-```
-
-If `gh` is not installed, install it, then run these three commands once:
-
-```bash
-gh auth login
-gh repo create ahmad-saeed-portfolio --private --source=. --remote=origin
-git push -u origin main
-```
-
-The repository already has an initial commit on the `main` branch.
-
----
-
-## 9. Project structure
-
-```
-src/
-  app/                  # routes: /, /filmography, /projects/[slug]
-  components/           # shell, preloader, filmstrip, overlays, detail
-  context/              # LanguageContext (EN/AR + dir)
-  data/                 # site copy, projects, filmography, labels
-  lib/                  # media resolution, lenis helpers, utils
-public/
-  og.png                # 1200×630 social share card
-  images/projects/      # covers and stills per slug
-scripts/
-  generate-artwork.mjs  # regenerates placeholder SVGs
-  serve-offline.mjs     # built-in-only static server
-start-offline.bat
-Dockerfile              # Node build stage + Nginx runtime
-.dockerignore           # private source and build-output exclusions
-nginx.conf              # static serving, /health, gzip, cache headers
-DESIGN_SYSTEM.md
-```
+- Private documents (`*.pptx`, `*.xlsx`, `*.xls`, `*.docx`, `*.doc`, `source-docs/`) and runtime data (`/data/`) are excluded in both `.gitignore` and `.dockerignore`.
+- Static metadata, `sitemap.xml`, `robots.txt`, and `og.png` remain English/Arabic only.
+- `/admin/` is disallowed in `robots.txt` and tagged `X-Robots-Tag: noindex, nofollow`.
