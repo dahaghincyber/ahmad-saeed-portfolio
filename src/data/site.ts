@@ -26,8 +26,8 @@ export const ui = {
   },
   home: {
     indexLabel: { en: "Selected Works", ar: "أعمال مختارة" } as Localized,
-    list: { en: "List", ar: "قائمة" } as Localized,
-    slider: { en: "Slider", ar: "عرض" } as Localized,
+    list: { en: "Vertical", ar: "عمودي" } as Localized,
+    slider: { en: "Horizontal", ar: "أفقي" } as Localized,
     openProject: { en: "Open Project", ar: "عرض المشروع" } as Localized,
     scroll: { en: "Scroll to explore", ar: "مرِّر للاستكشاف" } as Localized,
     formats: { en: "Reality Formats & Drama", ar: "فورمات الواقع والدراما" } as Localized,
@@ -55,6 +55,15 @@ export const ui = {
     gallery: { en: "Stills", ar: "لقطات" } as Localized,
     festivals: { en: "Festivals & Recognition", ar: "المهرجانات والتقدير" } as Localized,
     next: { en: "Next Project", ar: "المشروع التالي" } as Localized,
+    scrollDownNext: {
+      en: "Next Project",
+      ar: "المشروع التالي",
+    } as Localized,
+    scrollUpPrev: {
+      en: "Previous Project",
+      ar: "المشروع السابق",
+    } as Localized,
+    watch: { en: "Watch", ar: "مشاهدة" } as Localized,
     trailerTitle: { en: "Trailer", ar: "الإعلان" } as Localized,
     trailerNote: {
       en: "The full trailer and broadcast-quality screener are available on request. Screeners can be shared under NDA for commissioning and festival consideration.",

@@ -76,19 +76,25 @@ If PastaCloud asks for a start command, leave it empty or use `npx serve out`; t
 
 ### Docker image (PastaCloud Basic 256 MiB)
 
-The repository also includes a two-stage `Dockerfile`: `node:20-alpine` builds `out/`, then `nginx:alpine` serves it on port 80. The runtime image contains only Nginx and static files, so the 256 MiB plan is comfortable.
+The repository includes a two-stage `Dockerfile`: `node:20-alpine` builds the static bundle (`out/`), then a lightweight zero-dependency Node server (`server/index.mjs`) serves `out/`, `/uploads/*`, `/api/gallery`, `/api/telemetry/*`, and `/admin/` on port 80.
 
 ```bash
 docker build -t ahmad-saeed-portfolio .
-docker run --rm -p 8080:80 ahmad-saeed-portfolio
+docker run --rm -p 8080:80 \
+  -e ADMIN_PASSWORD="change-me-strong-password" \
+  -v $(pwd)/data:/data \
+  ahmad-saeed-portfolio
 ```
 
-Open `http://localhost:8080`. For PastaCloud, use the Dockerfile and set the container port to **80**.
+Open `http://localhost:8080` for the site and `http://localhost:8080/admin/` for the admin panel.
 
-- Health probe: `GET /health` returns `200 OK`.
-- Missing routes return `404.html`.
-- Gzip is enabled; `/_next/static/` is cached for one year, images for 30 days, and HTML is `no-cache`.
-- `.dockerignore` keeps private presentations, spreadsheets and local build output out of the build context.
+- **Persistent volume**: mount a volume at **`/data`** in PastaCloud so analytics logs (`analytics.ndjson`), gallery ordering (`gallery.json`), and uploaded project photos (`uploads/`) persist across redeploys.
+- **Environment variables**:
+  - `ADMIN_PASSWORD` (recommended): admin login password. If omitted, `/admin/` prompts for a first-run password setup and stores an `scrypt` hash in `/data/config.json`.
+  - `SESSION_SECRET` (optional): secret used for HMAC session cookies and daily visitor hashing. Auto-generated and persisted in `/data/config.json` if omitted.
+  - `DATA_DIR` (optional): defaults to `/data` in Docker and `./data` locally.
+- **Health probe**: `GET /health` returns `200 OK`.
+- **Privacy**: `/admin/` is disallowed in `robots.txt` and tagged `X-Robots-Tag: noindex, nofollow`. Raw visitor IPs are never persisted.
 
 ---
 

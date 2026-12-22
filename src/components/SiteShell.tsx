@@ -8,10 +8,12 @@ import { useTheme } from "@/context/ThemeContext";
 import { useViewMode } from "@/context/ViewModeContext";
 import { ENABLE_PERSIAN_PREVIEW, site, ui } from "@/data/site";
 import { cn } from "@/lib/cn";
-import { navigateWithTransition } from "@/lib/viewTransition";
+import { isPreloaderDone, onPreloaderDone } from "@/lib/preloaderState";
+import { navigateWithTransition, notifyRouteChanged } from "@/lib/viewTransition";
 import AboutOverlay from "./AboutOverlay";
 import ContactOverlay from "./ContactOverlay";
 import Preloader from "./Preloader";
+import TelemetryTracker from "./TelemetryTracker";
 
 type SiteShellProps = {
   covers: string[];
@@ -21,15 +23,29 @@ type SiteShellProps = {
 type OverlayName = "about" | "contact" | null;
 
 export default function SiteShell({ covers, children }: SiteShellProps) {
-  const { lang, isRtl, t, setLang } = useLanguage();
+  const { lang, isRtl, t } = useLanguage();
   const pathname = usePathname();
   const router = useRouter();
   const [overlay, setOverlay] = useState<OverlayName>(null);
   const [progress, setProgress] = useState(0);
+  const [preloaderReady, setPreloaderReady] = useState(() => isPreloaderDone());
 
+  const isAdmin = Boolean(pathname && pathname.startsWith("/admin"));
   const isHome = pathname === "/";
   const isFilmography = Boolean(pathname && pathname.startsWith("/filmography"));
   const closeOverlay = useCallback(() => setOverlay(null), []);
+
+  useEffect(() => {
+    notifyRouteChanged();
+  }, [pathname]);
+
+  useEffect(() => {
+    if (isPreloaderDone()) {
+      setPreloaderReady(true);
+      return;
+    }
+    return onPreloaderDone(() => setPreloaderReady(true));
+  }, []);
 
   useEffect(() => {
     let frame = 0;
@@ -95,8 +111,13 @@ export default function SiteShell({ covers, children }: SiteShellProps) {
     return () => document.removeEventListener("click", onClick, true);
   }, [router]);
 
+  if (isAdmin) {
+    return <main id="main">{children}</main>;
+  }
+
   return (
     <>
+      <TelemetryTracker />
       <Preloader covers={covers} />
 
       <a href="#main" className="skip-link">
@@ -107,52 +128,76 @@ export default function SiteShell({ covers, children }: SiteShellProps) {
             : "رفتن به محتوا"}
       </a>
 
-      <header className="fixed inset-x-0 top-0 z-50">
-        <div className="mx-auto flex max-w-[1800px] flex-col gap-2 px-3 pb-4 pt-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-3 lg:px-10">
+      <header
+        className={cn(
+          "site-header-fixed pointer-events-none fixed inset-x-0 top-0 z-[52]",
+          !isHome && "bg-[var(--bg)]/85 backdrop-blur-[6px]",
+        )}
+      >
+        <div className="relative flex w-full flex-col gap-2 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-[1.1vw] lg:py-[0.85vw]">
           <div className="flex items-center justify-between gap-3 lg:contents">
-            <div className="flex min-w-0 items-center gap-5 sm:gap-9">
-              <Link
-                href="/"
-                className="brand shrink-0 transition-opacity duration-[250ms] hover:opacity-50"
-                aria-label={t(site.name)}
+            <Link
+              href="/"
+              className="brand pointer-events-auto shrink-0 transition-opacity duration-[250ms] hover:opacity-50"
+              aria-label={t(site.name)}
+            >
+              {t(site.name)}
+            </Link>
+
+            {isHome && (
+              <div
+                className={cn(
+                  "pointer-events-auto hidden transition-all duration-700 ease-editorial lg:fixed lg:start-[16.5vw] lg:top-[0.85vw] lg:flex",
+                  preloaderReady
+                    ? "opacity-100 blur-0"
+                    : "pointer-events-none opacity-0 blur-[4px]",
+                )}
               >
-                {t(site.name)}
-              </Link>
+                <ViewToggle />
+              </div>
+            )}
 
-              {isHome && (
-                <div className="hidden lg:flex">
-                  <ViewToggle />
-                </div>
-              )}
-            </div>
-
-            <nav className="flex shrink-0 items-center gap-3 sm:gap-6">
+            <nav className="pointer-events-auto flex shrink-0 items-center gap-4 sm:gap-7 lg:gap-[2.4vw]">
+              <button
+                type="button"
+                onClick={() => setOverlay(overlay === "about" ? null : "about")}
+                className={cn(
+                  "nav-link group relative py-0.5 transition-opacity duration-[250ms]",
+                  overlay === "about" ? "text-ink opacity-100" : "text-ink opacity-85 hover:opacity-50",
+                )}
+              >
+                {t(ui.nav.about)}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute -bottom-1 start-1/2 h-[3px] w-[3px] -translate-x-1/2 rounded-full bg-ink transition-opacity duration-200",
+                    overlay === "about" ? "opacity-100" : "opacity-0 group-hover:opacity-60",
+                  )}
+                />
+              </button>
               <Link
                 href="/filmography/"
                 className={cn(
-                  "nav-link transition-colors duration-[250ms]",
-                  isFilmography ? "text-ink" : "text-muted hover:text-ink",
+                  "nav-link group relative py-0.5 transition-opacity duration-[250ms]",
+                  isFilmography ? "text-ink opacity-100" : "text-ink opacity-85 hover:opacity-50",
                 )}
                 aria-current={isFilmography ? "page" : undefined}
               >
                 {t(ui.nav.filmography)}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute -bottom-1 start-1/2 h-[3px] w-[3px] -translate-x-1/2 rounded-full bg-ink transition-opacity duration-200",
+                    isFilmography ? "opacity-100" : "opacity-0 group-hover:opacity-60",
+                  )}
+                />
               </Link>
-              <button
-                type="button"
-                onClick={() => setOverlay("about")}
-                className={cn(
-                  "nav-link transition-colors duration-[250ms]",
-                  overlay === "about" ? "text-ink" : "text-muted hover:text-ink",
-                )}
-              >
-                {t(ui.nav.about)}
-              </button>
               <LanguageSwitcher className="hidden lg:flex" />
               <ThemeToggle className="hidden lg:inline-flex" />
             </nav>
           </div>
 
-          <div className="flex items-center justify-between gap-2 lg:hidden">
+          <div className="pointer-events-auto flex items-center justify-between gap-2 lg:hidden">
             {isHome ? <ViewToggle /> : <span aria-hidden="true" />}
             <div className="ms-auto flex items-center gap-2">
               <LanguageSwitcher />
@@ -164,21 +209,23 @@ export default function SiteShell({ covers, children }: SiteShellProps) {
 
       <main id="main">{children}</main>
 
-      <span
-        aria-hidden="true"
-        className="pointer-events-none fixed bottom-5 start-5 z-40 font-mono text-[10px] tracking-[0.08em] text-white mix-blend-difference sm:bottom-6 sm:start-6"
-      >
-        {progress}%
-      </span>
+      {!isHome && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none fixed bottom-3 start-4 z-50 font-mono text-[10px] font-medium tracking-[0.06em] text-ink sm:bottom-4 sm:start-6 lg:bottom-[0.85vw] lg:start-[1.1vw]"
+        >
+          {progress}%
+        </span>
+      )}
 
       <button
         type="button"
-        onClick={() => setOverlay("contact")}
+        onClick={() => setOverlay(overlay === "contact" ? null : "contact")}
         className={cn(
-          "fixed bottom-5 end-5 z-40 text-white mix-blend-difference transition-opacity hover:opacity-60 sm:bottom-6 sm:end-6",
+          "site-contact-fixed fixed bottom-3 end-4 z-50 text-ink transition-opacity duration-[250ms] hover:underline hover:opacity-70 sm:bottom-4 sm:end-6 lg:bottom-[0.85vw] lg:end-[1.1vw]",
           isRtl
             ? "font-arabic text-[13px] font-medium"
-            : "text-[10px] uppercase tracking-[0.12em]",
+            : "nav-link",
         )}
       >
         {t(ui.nav.contact)}
@@ -205,7 +252,7 @@ function ThemeToggle({ className }: { className?: string }) {
       aria-pressed={isDark}
       title={ariaLabel}
       className={cn(
-        "inline-flex h-5 shrink-0 items-center gap-1.5 text-ink transition-opacity duration-[250ms] hover:opacity-60",
+        "inline-flex h-5 shrink-0 items-center gap-1.5 text-ink transition-opacity duration-[250ms] hover:opacity-55",
         className,
       )}
     >
@@ -217,7 +264,7 @@ function ThemeToggle({ className }: { className?: string }) {
         aria-hidden="true"
         className={cn(
           "theme-label nav-link inline-flex h-full items-center justify-start whitespace-nowrap leading-none",
-          lang === "en" ? "w-[38px]" : "w-[42px]",
+          lang === "en" ? "w-[36px]" : "w-[42px]",
         )}
       >
         <span className="theme-label-light">{t(ui.theme.light)}</span>
@@ -242,14 +289,14 @@ function LanguageSwitcher({ className }: { className?: string }) {
         onClick={() => setLang("en")}
         aria-pressed={lang === "en"}
         className={cn(
-          "inline-flex w-[22px] items-center justify-center font-mono text-[10px] leading-none tracking-[0.08em] transition-colors duration-[250ms]",
-          lang === "en" ? "text-ink" : "text-muted hover:text-secondary",
+          "inline-flex w-[22px] items-center justify-center font-mono text-[10px] leading-none tracking-[0.06em] transition-opacity duration-[250ms]",
+          lang === "en" ? "text-ink opacity-100" : "text-ink opacity-35 hover:opacity-70",
         )}
       >
         EN
       </button>
       <span
-        className="inline-flex w-[6px] justify-center font-mono text-[9px] text-muted"
+        className="inline-flex w-[6px] justify-center font-mono text-[9px] text-ink opacity-25"
         aria-hidden="true"
       >
         /
@@ -260,8 +307,8 @@ function LanguageSwitcher({ className }: { className?: string }) {
         onClick={() => setLang("ar")}
         aria-pressed={lang === "ar"}
         className={cn(
-          "inline-flex w-[34px] items-center justify-center font-arabic text-[13px] leading-none transition-colors duration-[250ms]",
-          lang === "ar" ? "text-ink" : "text-muted hover:text-secondary",
+          "inline-flex w-[34px] items-center justify-center font-arabic text-[13px] leading-none transition-opacity duration-[250ms]",
+          lang === "ar" ? "text-ink opacity-100" : "text-ink opacity-35 hover:opacity-70",
         )}
       >
         عربي
@@ -269,7 +316,7 @@ function LanguageSwitcher({ className }: { className?: string }) {
       {ENABLE_PERSIAN_PREVIEW && (
         <>
           <span
-            className="inline-flex w-[6px] justify-center font-mono text-[9px] text-muted"
+            className="inline-flex w-[6px] justify-center font-mono text-[9px] text-ink opacity-25"
             aria-hidden="true"
           >
             /
@@ -280,8 +327,8 @@ function LanguageSwitcher({ className }: { className?: string }) {
             onClick={() => setLang("fa")}
             aria-pressed={lang === "fa"}
             className={cn(
-              "inline-flex w-[44px] items-center justify-center font-arabic text-[13px] leading-none transition-colors duration-[250ms]",
-              lang === "fa" ? "text-ink" : "text-muted hover:text-secondary",
+              "inline-flex w-[44px] items-center justify-center font-arabic text-[13px] leading-none transition-opacity duration-[250ms]",
+              lang === "fa" ? "text-ink opacity-100" : "text-ink opacity-35 hover:opacity-70",
             )}
           >
             فارسی
@@ -297,7 +344,7 @@ function ViewToggle() {
   const { view, setView } = useViewMode();
 
   return (
-    <div className="flex items-center gap-2" role="group" aria-label={t(ui.home.view)}>
+    <div className="flex items-center gap-4" role="group" aria-label={t(ui.home.view)}>
       <button
         type="button"
         onClick={() => setView("list")}
@@ -309,9 +356,6 @@ function ViewToggle() {
       >
         {t(ui.home.list)}
       </button>
-      <span className="text-[9px] text-muted" aria-hidden="true">
-        /
-      </span>
       <button
         type="button"
         onClick={() => setView("slider")}

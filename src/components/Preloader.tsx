@@ -11,8 +11,25 @@ type PreloaderProps = {
   covers: string[];
 };
 
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function targetFrameDimensions(index: number, viewportWidth: number) {
+  const landscape = index % 2 === 0;
+  const width = landscape
+    ? clamp(viewportWidth * 0.245, 290, 430)
+    : clamp(viewportWidth * 0.185, 230, 330);
+  return {
+    width,
+    height: landscape ? width * 0.75 : width * 1.25,
+  };
+}
+
 export default function Preloader({ covers }: PreloaderProps) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const seedRef = useRef<HTMLDivElement>(null);
+  const seedFillRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const finishedRef = useRef(false);
@@ -37,8 +54,10 @@ export default function Preloader({ covers }: PreloaderProps) {
     }
 
     const root = rootRef.current;
+    const seed = seedRef.current;
+    const seedFill = seedFillRef.current;
     const strip = stripRef.current;
-    if (!root || !strip) return;
+    if (!root || !seed || !seedFill || !strip) return;
 
     const thumbs = Array.from(strip.querySelectorAll<HTMLElement>("[data-thumb]"));
     if (!thumbs.length) {
@@ -49,74 +68,204 @@ export default function Preloader({ covers }: PreloaderProps) {
     hasPlayedOnThisDocumentLoad = true;
     startPreloader();
 
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
-    const size = 14;
-    const gap = 8;
-    const totalHeight = thumbs.length * size + (thumbs.length - 1) * gap;
-    const startY = (viewportHeight - totalHeight) / 2;
-    const centerX = viewportWidth / 2;
-    const rects = thumbs.map((thumb) => thumb.getBoundingClientRect());
-    const middle = (thumbs.length - 1) / 2;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const centerX = vw / 2;
+    const centerY = vh / 2;
+    const count = thumbs.length;
+
+    const thumbSize = clamp(vw * 0.011, 12, 16);
+    const thumbGap = clamp(vw * 0.014, 14, 24);
+    const rowWidth = count * thumbSize + (count - 1) * thumbGap;
+    const rowStartX = centerX - rowWidth / 2;
+
+    // Precompute exact HomeFilmstrip vertical offsets centered on index 0
+    const dims = thumbs.map((_, index) => targetFrameDimensions(index, vw));
+    const centers: number[] = [];
+    let cursor = 0;
+    for (let i = 0; i < count; i += 1) {
+      centers.push(cursor + dims[i].height / 2);
+      cursor += dims[i].height;
+    }
+    const span = cursor || 1;
+    const focusPos = centers[0] ?? 0;
+
+    const wrapOffset = (value: number) =>
+      ((((value + span / 2) % span) + span) % span) - span / 2;
+
+    // Monotonic order (top -> center -> bottom) so cards never cross
+    const items = thumbs
+      .map((el, projectIndex) => {
+        const offsetY = wrapOffset(centers[projectIndex] - focusPos);
+        const normalized = clamp(offsetY / Math.max(1, vh * 0.55), -1.2, 1.2);
+        const parallaxYPercent = -normalized * 14;
+        return {
+          el,
+          inner: el.querySelector<HTMLElement>("[data-thumb-inner]"),
+          projectIndex,
+          dim: dims[projectIndex],
+          offsetY,
+          parallaxYPercent,
+        };
+      })
+      .sort((a, b) => a.offsetY - b.offsetY);
+
+    const centerSlot = items.findIndex((item) => item.projectIndex === 0);
+    const middleSlot = centerSlot >= 0 ? centerSlot : (count - 1) / 2;
+
+    gsap.set(seed, {
+      width: 10,
+      height: 10,
+      opacity: 1,
+      scaleX: 1,
+      scaleY: 1,
+    });
+    gsap.set(seedFill, {
+      scaleY: 0,
+      transformOrigin: "bottom center",
+    });
+
+    items.forEach(({ el, inner }) => {
+      gsap.set(el, {
+        position: "fixed",
+        top: 0,
+        left: 0,
+        width: thumbSize,
+        height: thumbSize,
+        x: centerX - thumbSize / 2,
+        y: centerY - thumbSize / 2,
+        opacity: 0,
+        rotate: 0,
+        scale: 0.6,
+        transformOrigin: "center center",
+        force3D: true,
+      });
+      if (inner) {
+        gsap.set(inner, {
+          scale: 1,
+          yPercent: 0,
+          force3D: true,
+        });
+      }
+    });
 
     const timeline = gsap.timeline({
-      defaults: { ease: "power3.inOut" },
       onComplete: close,
     });
     timelineRef.current = timeline;
 
-    thumbs.forEach((thumb, index) => {
-      const rect = rects[index];
-      gsap.set(thumb, {
-        position: "fixed",
-        top: 0,
-        left: 0,
-        width: rect.width || size,
-        height: rect.height || size,
-        x: rect.left,
-        y: rect.top,
+    // Stage 1: Centered 10x10 crosshair square fills dark
+    timeline.to(
+      seedFill,
+      {
+        scaleY: 1,
+        duration: 0.32,
+        ease: "power2.inOut",
+      },
+      0.06,
+    );
+
+    // Stage 2: Expands horizontally into a thin dark bar
+    timeline.to(
+      seed,
+      {
+        width: clamp(vw * 0.06, 64, 96),
+        height: 4,
+        duration: 0.24,
+        ease: "power3.inOut",
+      },
+      0.38,
+    );
+
+    // Stage 3: Bar fades as thumbnails fan out into horizontal row
+    timeline.to(
+      seed,
+      {
         opacity: 0,
-        rotate: 0,
-        transformOrigin: "center center",
-        force3D: true,
-      });
+        scaleX: 1.8,
+        duration: 0.18,
+        ease: "power2.out",
+      },
+      0.62,
+    );
 
+    items.forEach(({ el }, slot) => {
+      const targetRowX = rowStartX + slot * (thumbSize + thumbGap);
       timeline.to(
-        thumb,
-        { opacity: 1, duration: 0.14, ease: "power1.out" },
-        index * 0.012,
-      );
-
-      timeline.to(
-        thumb,
+        el,
         {
-          x: rect.left + index * 1.4,
-          y: rect.top + (index - middle) * 2.4,
-          rotate: -14,
-          scale: 1 - Math.abs(index - middle) * 0.012,
-          duration: 0.28,
-          ease: "power2.out",
-        },
-        0.18 + index * 0.006,
-      );
-
-      timeline.to(
-        thumb,
-        {
-          x: centerX - size / 2,
-          y: startY + index * (size + gap),
-          rotate: 0,
+          x: targetRowX,
+          y: centerY - thumbSize / 2,
+          opacity: 1,
           scale: 1,
-          width: size,
-          height: size,
-          duration: 0.55,
-          ease: "power3.inOut",
+          duration: 0.34,
+          ease: "power3.out",
         },
-        0.46 + index * 0.01,
+        0.6 + Math.abs(slot - middleSlot) * 0.014,
       );
     });
 
-    timeline.to(root, { opacity: 0, duration: 0.18, ease: "power1.out" }, 1.08);
+    // Stage 4: Rotate smoothly from horizontal row into tilted vertical stack
+    items.forEach(({ el, inner, dim, offsetY, parallaxYPercent }, slot) => {
+      const relativeSlot = slot - middleSlot;
+      const intermediateSize = clamp(vw * 0.068, 72, 108);
+      const tiltX = relativeSlot * 12;
+
+      timeline.to(
+        el,
+        {
+          x: centerX - intermediateSize / 2 + tiltX,
+          y: centerY + relativeSlot * (intermediateSize * 0.9) - intermediateSize / 2,
+          width: intermediateSize,
+          height: intermediateSize,
+          rotate: -5,
+          duration: 0.36,
+          ease: "power2.inOut",
+        },
+        1.0 + Math.abs(relativeSlot) * 0.008,
+      );
+
+      // Stage 5: Expand straight into exact HomeFilmstrip frame dimensions & positions
+      // AND smoothly interpolate inner image to the exact resting scale(1.24) + parallaxY!
+      timeline.to(
+        el,
+        {
+          x: centerX - dim.width / 2,
+          y: centerY + offsetY - dim.height / 2,
+          width: dim.width,
+          height: dim.height,
+          rotate: 0,
+          duration: 0.54,
+          ease: "power3.inOut",
+        },
+        1.34 + Math.abs(relativeSlot) * 0.006,
+      );
+
+      if (inner) {
+        timeline.to(
+          inner,
+          {
+            scale: 1.24,
+            yPercent: parallaxYPercent,
+            duration: 0.54,
+            ease: "power3.inOut",
+          },
+          1.34 + Math.abs(relativeSlot) * 0.006,
+        );
+      }
+    });
+
+    // Stage 6: Pixel-matched handoff to live HomeFilmstrip (zero zoom/parallax jump!)
+    timeline.call(() => finishPreloader(), undefined, 1.84);
+    timeline.to(
+      root,
+      {
+        opacity: 0,
+        duration: 0.22,
+        ease: "power1.out",
+      },
+      1.92,
+    );
 
     return () => {
       if (!finishedRef.current) {
@@ -145,19 +294,31 @@ export default function Preloader({ covers }: PreloaderProps) {
     <div
       ref={rootRef}
       data-preloader
-      className="fixed inset-0 z-[90] flex cursor-pointer items-center justify-center overflow-hidden bg-[var(--bg)]"
+      className="fixed inset-0 z-[45] flex cursor-pointer items-center justify-center overflow-hidden bg-[var(--bg)]"
       onClick={close}
       aria-hidden="true"
     >
-      <div ref={stripRef} className="flex items-center gap-2">
+      <div
+        ref={seedRef}
+        className="relative h-[10px] w-[10px] overflow-hidden border border-ink/35 bg-surface"
+      >
+        <div ref={seedFillRef} className="absolute inset-0 bg-ink" />
+      </div>
+
+      <div ref={stripRef} className="pointer-events-none fixed inset-0">
         {covers.slice(0, 10).map((cover, index) => (
           <span
             key={`${cover}-${index}`}
             data-thumb
             aria-hidden="true"
-            className="relative block h-[14px] w-[14px] overflow-hidden bg-surface bg-cover bg-center opacity-0"
-            style={{ backgroundImage: `url(${cover})` }}
-          />
+            className="block overflow-hidden bg-surface opacity-0"
+          >
+            <span
+              data-thumb-inner
+              className="absolute -inset-[4%] block bg-cover bg-center will-change-transform"
+              style={{ backgroundImage: `url(${cover})` }}
+            />
+          </span>
         ))}
       </div>
     </div>

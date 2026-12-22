@@ -16,6 +16,10 @@ type ViewTransitionDocument = Document & {
 
 let transitioning = false;
 
+export function notifyRouteChanged() {
+  // Kept for compatibility; synchronous startViewTransition handles route commit directly.
+}
+
 export function canUseViewTransition() {
   if (typeof document === "undefined" || typeof window === "undefined") return false;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
@@ -44,8 +48,10 @@ export function navigateWithTransition(router: RouterLike, href: string) {
     const release = () => {
       transitioning = false;
     };
+    transition.updateCallbackDone.catch(() => {});
+    transition.ready.catch(() => {});
     transition.finished.then(release, release);
-    window.setTimeout(release, 1600);
+    window.setTimeout(release, 1500);
   } catch {
     transitioning = false;
     router.push(href);

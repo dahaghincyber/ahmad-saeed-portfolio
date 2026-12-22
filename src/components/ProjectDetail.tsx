@@ -1,14 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
-import { getNextProject } from "@/data/projects";
+import { getNextProject, getPreviousProject } from "@/data/projects";
 import { site, ui } from "@/data/site";
 import type { Localized, MediaSet, Project } from "@/data/types";
 import { cn } from "@/lib/cn";
-import { scrollToElement } from "@/lib/lenis";
+import { useLiveProjectMedia } from "@/lib/galleryClient";
+import { getLenis, startScroll, stopScroll } from "@/lib/lenis";
+import { navigateWithTransition } from "@/lib/viewTransition";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "./icons";
 import Overlay from "./Overlay";
 
@@ -17,41 +19,229 @@ type ProjectDetailProps = {
   media: MediaSet;
 };
 
-export default function ProjectDetail({ project, media }: ProjectDetailProps) {
+type LightboxItem = {
+  src: string;
+  caption: Localized;
+};
+
+export default function ProjectDetail({ project, media: fallbackMedia }: ProjectDetailProps) {
   const { t, isRtl } = useLanguage();
+  const router = useRouter();
+  const { media, captions: liveCaptions } = useLiveProjectMedia(
+    project.slug,
+    fallbackMedia,
+    project.stills,
+  );
   const [trailerOpen, setTrailerOpen] = useState(false);
-  const [activeThumb, setActiveThumb] = useState(0);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [lightboxVisible, setLightboxVisible] = useState(false);
+  const [atTop, setAtTop] = useState(true);
+  const lightboxCloseTimerRef = useRef<number | null>(null);
+
+  const minimapTrackRef = useRef<HTMLDivElement>(null);
+  const minimapFrameRef = useRef<HTMLSpanElement>(null);
+  const draggingMinimapRef = useRef(false);
+  const navigatingRef = useRef(false);
+
   const nextProject = getNextProject(project.slug);
-  const thumbnails = [media.cover, ...media.stills];
+  const prevProject = getPreviousProject(project.slug);
   const isDocumentary = project.category === "documentary";
+
+  const lightboxItems: LightboxItem[] = useMemo(
+    () => [
+      { src: media.cover, caption: project.title },
+      ...media.stills.map((src, index) => ({
+        src,
+        caption: liveCaptions[index] || { en: "", ar: "" },
+      })),
+    ],
+    [media.cover, media.stills, liveCaptions, project.title],
+  );
+
+  // Build alternating editorial rows: 2-up pair, wide single, 2-up pair, wide single...
+  const galleryRows = useMemo(() => {
+    const rows: Array<
+      | { kind: "pair"; items: Array<{ src: string; caption: Localized; index: number }> }
+      | { kind: "wide"; item: { src: string; caption: Localized; index: number } }
+    > = [];
+    let cursor = 0;
+    let takePair = true;
+    while (cursor < media.stills.length) {
+      if (takePair && cursor + 1 < media.stills.length) {
+        rows.push({
+          kind: "pair",
+          items: [
+            { src: media.stills[cursor], caption: liveCaptions[cursor] || { en: "", ar: "" }, index: cursor + 1 },
+            { src: media.stills[cursor + 1], caption: liveCaptions[cursor + 1] || { en: "", ar: "" }, index: cursor + 2 },
+          ],
+        });
+        cursor += 2;
+      } else {
+        rows.push({
+          kind: "wide",
+          item: { src: media.stills[cursor], caption: liveCaptions[cursor] || { en: "", ar: "" }, index: cursor + 1 },
+        });
+        cursor += 1;
+      }
+      takePair = !takePair;
+    }
+    return rows;
+  }, [media.stills, liveCaptions]);
 
   const closeTrailer = useCallback(() => setTrailerOpen(false), []);
 
-  useEffect(() => {
-    const nodes = Array.from(
-      document.querySelectorAll<HTMLElement>("[data-gallery-item]"),
-    );
-    if (!nodes.length) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const index = Number((entry.target as HTMLElement).dataset.galleryIndex);
-          if (!Number.isNaN(index)) setActiveThumb(index);
-        });
-      },
-      { rootMargin: "-45% 0px -45% 0px", threshold: 0 },
-    );
-    nodes.forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
+  const openLightbox = useCallback((index: number) => {
+    if (lightboxCloseTimerRef.current !== null) {
+      window.clearTimeout(lightboxCloseTimerRef.current);
+      lightboxCloseTimerRef.current = null;
+    }
+    setLightboxIndex(index);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => setLightboxVisible(true));
+    });
   }, []);
 
-  const jumpToThumb = (index: number) => {
-    const node = document.querySelector<HTMLElement>(
-      `[data-gallery-index="${index}"]`,
+  const closeLightbox = useCallback(() => {
+    setLightboxVisible(false);
+    if (lightboxCloseTimerRef.current !== null) {
+      window.clearTimeout(lightboxCloseTimerRef.current);
+    }
+    lightboxCloseTimerRef.current = window.setTimeout(() => {
+      lightboxCloseTimerRef.current = null;
+      setLightboxIndex(null);
+    }, 300);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (lightboxCloseTimerRef.current !== null) {
+        window.clearTimeout(lightboxCloseTimerRef.current);
+      }
+    };
+  }, []);
+
+  const stepLightbox = useCallback(
+    (delta: number) => {
+      setLightboxIndex((current) => {
+        if (current === null) return null;
+        return (current + delta + lightboxItems.length) % lightboxItems.length;
+      });
+    },
+    [lightboxItems.length],
+  );
+
+  const goToProject = useCallback(
+    (slug: string) => {
+      if (navigatingRef.current) return;
+      navigatingRef.current = true;
+      navigateWithTransition(router, `/projects/${slug}/`);
+    },
+    [router],
+  );
+
+  // Reset scroll to top on project mount
+  useEffect(() => {
+    navigatingRef.current = false;
+    setLightboxIndex(null);
+    const lenis = getLenis();
+    if (lenis) {
+      lenis.scrollTo(0, { immediate: true });
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }, [project.slug]);
+
+  // Lightbox keyboard controls & scroll lock
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+    stopScroll();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeLightbox();
+      else if (event.key === "ArrowRight") stepLightbox(isRtl ? -1 : 1);
+      else if (event.key === "ArrowLeft") stepLightbox(isRtl ? 1 : -1);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      startScroll();
+    };
+  }, [lightboxIndex, closeLightbox, stepLightbox, isRtl]);
+
+  // Continuous minimap viewport frame + top indicator tracking
+  useEffect(() => {
+    let rafId = 0;
+    const sync = () => {
+      rafId = 0;
+      const docHeight = document.documentElement.scrollHeight;
+      const winHeight = window.innerHeight;
+      const scrollable = Math.max(1, docHeight - winHeight);
+      const ratio = Math.min(1, Math.max(0, window.scrollY / scrollable));
+
+      setAtTop(window.scrollY < 140);
+
+      const track = minimapTrackRef.current;
+      const frame = minimapFrameRef.current;
+      if (track && frame) {
+        const trackHeight = track.clientHeight;
+        const viewportRatio = Math.min(1, winHeight / Math.max(winHeight, docHeight));
+        const frameHeight = Math.max(26, Math.min(trackHeight * 0.45, trackHeight * viewportRatio));
+        const maxOffset = Math.max(0, trackHeight - frameHeight);
+        frame.style.height = `${frameHeight.toFixed(1)}px`;
+        frame.style.transform = `translate3d(0, ${(ratio * maxOffset).toFixed(2)}px, 0)`;
+      }
+    };
+
+    const schedule = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(sync);
+    };
+
+    sync();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [project.slug]);
+
+  // Minimap click & drag-to-scrub
+  const scrubToClientY = useCallback((clientY: number, immediate: boolean) => {
+    const track = minimapTrackRef.current;
+    if (!track) return;
+    const rect = track.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (clientY - rect.top) / Math.max(1, rect.height)));
+    const scrollable = Math.max(
+      0,
+      document.documentElement.scrollHeight - window.innerHeight,
     );
-    if (node) scrollToElement(node, { offset: -80 });
-  };
+    const targetTop = ratio * scrollable;
+    const lenis = getLenis();
+    if (lenis) {
+      lenis.resize();
+      lenis.scrollTo(targetTop, immediate ? { immediate: true } : { duration: 0.9 });
+    } else {
+      window.scrollTo({ top: targetTop, behavior: immediate ? "auto" : "smooth" });
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPointerMove = (event: PointerEvent) => {
+      if (!draggingMinimapRef.current) return;
+      scrubToClientY(event.clientY, true);
+    };
+    const onPointerUp = () => {
+      draggingMinimapRef.current = false;
+    };
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+    };
+  }, [scrubToClientY]);
 
   const metadata: Array<{ label: Localized; value: Localized }> = [
     { label: ui.detail.role, value: project.role },
@@ -60,256 +250,413 @@ export default function ProjectDetail({ project, media }: ProjectDetailProps) {
     { label: ui.detail.year, value: { en: project.year, ar: project.year } },
   ];
 
+  const activeLightbox = lightboxIndex !== null ? lightboxItems[lightboxIndex] : null;
+
   return (
-    <article className="bg-[var(--bg)] pb-24 text-[var(--ink)]">
-      <div className="mx-auto max-w-[1600px] px-4 pt-28 sm:px-6 lg:px-10 lg:pt-32">
-        <Link
-          href="/"
-          className={cn(
-            "inline-flex items-center gap-2 text-muted transition-colors hover:text-ink",
-            isRtl
-              ? "text-[13px]"
-              : "text-[10px] uppercase tracking-[0.12em]",
-          )}
+    <article className="min-h-screen bg-[var(--bg)] pb-24 text-[var(--ink)]">
+      {/* Top cue: Previous Project link aligned at 16.5vw */}
+      <div
+        className={cn(
+          "fixed start-[16.5vw] top-[0.85vw] z-[52] hidden items-center gap-2 transition-opacity duration-300 lg:flex",
+          atTop ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
+      >
+        <button
+          type="button"
+          onClick={() => goToProject(prevProject.slug)}
+          className="group inline-flex items-center gap-2 text-muted transition-colors duration-200 hover:text-ink"
         >
-          <ArrowLeft className={cn("h-3 w-3", isRtl && "directional")} />
-          {t(ui.detail.back)}
-        </Link>
-
-        <header className="mt-10 lg:mt-14">
-          <div className="grid gap-10 md:grid-cols-[minmax(0,1.35fr)_minmax(0,0.8fr)_auto] md:items-start md:gap-12">
-            <div>
-              <h1 className="text-[15px] font-medium leading-snug tracking-[-0.01em] text-ink sm:text-base">
-                {t(project.title)}
-              </h1>
-              <p
-                className={cn(
-                  "mt-3 max-w-lg text-secondary",
-                  isRtl
-                    ? "text-[14px] leading-[1.8]"
-                    : "text-[13px] leading-[1.7]",
-                )}
-              >
-                {t(project.logline)}
-              </p>
-            </div>
-
-            <dl className="grid grid-cols-2 gap-x-8 gap-y-4 md:grid-cols-1">
-              {metadata.map((item, index) => (
-                <div key={index}>
-                  <dt className="eyebrow text-muted">{t(item.label)}</dt>
-                  <dd
-                    className={cn(
-                      "mt-1 leading-snug text-ink",
-                      isRtl ? "text-[13px]" : "text-[12px]",
-                    )}
-                  >
-                    {t(item.value)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-
-            <button
-              type="button"
-              onClick={() => setTrailerOpen(true)}
-              className={cn(
-                "inline-flex w-fit items-center gap-2 border-b border-ink/30 pb-1 text-ink transition-colors hover:border-ink",
-                isRtl
-                  ? "text-[13px]"
-                  : "text-[10px] uppercase tracking-[0.12em]",
-              )}
-            >
-              {t(ui.detail.watchTrailer)}
-              <ArrowUpRight className="h-3 w-3" />
-            </button>
-          </div>
-        </header>
+          <ArrowLeft className={cn("h-3 w-3 transition-transform group-hover:-translate-x-0.5", isRtl && "directional")} />
+          <span
+            className={cn(
+              isRtl
+                ? "font-arabic text-[12px]"
+                : "text-[clamp(9px,0.68vw,11px)] font-medium uppercase tracking-[0.06em]",
+            )}
+          >
+            {t(ui.detail.scrollUpPrev)}
+          </span>
+        </button>
       </div>
 
-      <figure
-        data-gallery-item
-        data-gallery-index="0"
-        className="mx-auto mt-14 w-[78vw] max-w-[1500px] lg:mt-20"
-      >
-        <div className="relative aspect-[16/9] w-full overflow-hidden">
-          <Image
-            src={media.cover}
-            alt={t(project.title)}
-            fill
-            priority
-            sizes="78vw"
-            className="object-cover"
-          />
-        </div>
-      </figure>
+      {/* Main editorial column: offset 16.5vw, width 65.7vw */}
+      <div className="px-4 pt-24 sm:px-6 lg:ms-[16.5vw] lg:w-[65.7vw] lg:px-0 lg:pt-[11vh]">
+        {/* Project Info Header (3 columns) */}
+        <header className="grid gap-8 md:grid-cols-[minmax(0,1.4fr)_minmax(0,0.85fr)_auto] md:items-start md:gap-10">
+          <div>
+            <h1
+              className={cn(
+                "font-medium text-ink",
+                isRtl
+                  ? "text-[16px] leading-snug"
+                  : "text-[clamp(10px,0.78vw,12px)] uppercase tracking-[0.06em]",
+              )}
+            >
+              {t(project.title)}
+            </h1>
+            <p
+              className={cn(
+                "mt-3 max-w-[44ch] text-secondary",
+                isRtl
+                  ? "text-[13.5px] leading-[1.85]"
+                  : "text-[clamp(11px,0.82vw,13px)] leading-[1.65]",
+              )}
+            >
+              {t(project.logline)}
+            </p>
+          </div>
 
-      <section className="mx-auto mt-16 grid max-w-[1500px] gap-12 px-4 sm:px-6 md:grid-cols-[minmax(0,1.5fr)_minmax(0,0.8fr)] lg:px-10">
-        <div>
-          <p className="eyebrow text-muted">
-            {t(isDocumentary ? ui.detail.approach : ui.detail.mechanics)}
-          </p>
-          <div className="mt-5 space-y-5">
-            {project.mechanics.map((mechanic, index) => (
-              <div key={index} className="grid grid-cols-[2rem_1fr] gap-4">
-                <span className="font-mono text-[9px] tracking-[0.08em] text-muted">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <div>
-                  <h2 className="text-[12px] font-medium leading-snug text-ink">
-                    {t(mechanic.label)}
-                  </h2>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-1 md:gap-y-2.5">
+            {metadata.map((item, index) => (
+              <div key={index} className="flex flex-col">
+                <dt className="eyebrow text-muted">{t(item.label)}</dt>
+                <dd
+                  className={cn(
+                    "mt-0.5 leading-snug text-ink",
+                    isRtl
+                      ? "text-[12.5px]"
+                      : "text-[clamp(10px,0.72vw,11.5px)] uppercase tracking-[0.04em]",
+                  )}
+                >
+                  {t(item.value)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <button
+            type="button"
+            onClick={() => setTrailerOpen(true)}
+            className={cn(
+              "inline-flex w-fit items-center gap-1.5 border-b border-ink/25 pb-0.5 text-ink transition-colors hover:border-ink",
+              isRtl
+                ? "text-[12.5px]"
+                : "text-[clamp(9.5px,0.72vw,11px)] font-medium uppercase tracking-[0.06em]",
+            )}
+          >
+            {t(ui.detail.watchTrailer)}
+            <ArrowUpRight className="h-3 w-3" />
+          </button>
+        </header>
+
+        {/* Hero Media Block — clickable to open Lightbox */}
+        <figure
+          data-gallery-item
+          data-gallery-index="0"
+          className="mt-10 lg:mt-14"
+        >
+          <button
+            type="button"
+            onClick={() => openLightbox(0)}
+            aria-label={t(project.title)}
+            className="group relative block aspect-[16/9] w-full cursor-zoom-in overflow-hidden bg-surface"
+          >
+            <Image
+              src={media.cover}
+              alt={t(project.title)}
+              fill
+              priority
+              sizes="(min-width: 1024px) 66vw, 100vw"
+              className="object-cover transition-transform duration-700 ease-editorial group-hover:scale-[1.015]"
+            />
+          </button>
+        </figure>
+
+        {/* Editorial Mechanics + Impact */}
+        <section className="mt-14 grid gap-10 md:grid-cols-[minmax(0,1.45fr)_minmax(0,0.8fr)] lg:mt-16">
+          <div>
+            <p className="eyebrow text-muted">
+              {t(isDocumentary ? ui.detail.approach : ui.detail.mechanics)}
+            </p>
+            <div className="mt-5 space-y-5">
+              {project.mechanics.map((mechanic, index) => (
+                <div key={index} className="grid grid-cols-[1.8rem_1fr] gap-3">
+                  <span className="font-mono text-[9px] tracking-[0.08em] text-muted">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <div>
+                    <h2
+                      className={cn(
+                        "font-medium leading-snug text-ink",
+                        isRtl ? "text-[13px]" : "text-[11px] uppercase tracking-[0.04em]",
+                      )}
+                    >
+                      {t(mechanic.label)}
+                    </h2>
+                    <p
+                      className={cn(
+                        "mt-1 max-w-[52ch] text-secondary",
+                        isRtl
+                          ? "text-[13px] leading-[1.8]"
+                          : "text-[12px] leading-[1.65]",
+                      )}
+                    >
+                      {t(mechanic.text)}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <aside>
+            <p className="eyebrow text-muted">{t(ui.detail.impact)}</p>
+            <div className="mt-5 space-y-5">
+              {project.impact.map((item, index) => (
+                <div key={index}>
+                  <p className="text-[clamp(15px,1.35vw,18px)] font-medium leading-none text-ink">
+                    {t(item.value)}
+                  </p>
                   <p
-                    className={cn(
-                      "mt-1.5 max-w-[52ch] text-secondary",
+                    className={
                       isRtl
-                        ? "text-[13px] leading-[1.8]"
-                        : "text-[11px] leading-relaxed",
-                    )}
+                        ? "mt-1.5 text-[10.5px] leading-relaxed text-muted"
+                        : "mt-1.5 text-[9px] uppercase tracking-[0.08em] text-muted"
+                    }
                   >
-                    {t(mechanic.text)}
+                    {t(item.label)}
                   </p>
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <aside>
-          <p className="eyebrow text-muted">{t(ui.detail.impact)}</p>
-          <div className="mt-5 space-y-5">
-            {project.impact.map((item, index) => (
-              <div key={index}>
-                <p className="text-[clamp(15px,1.4vw,18px)] font-medium leading-none text-ink">
-                  {t(item.value)}
-                </p>
-                <p
-                  className={
-                    isRtl
-                      ? "mt-1.5 text-[10px] leading-relaxed text-muted"
-                      : "mt-1.5 text-[9px] uppercase tracking-[0.08em] text-muted"
-                  }
-                >
-                  {t(item.label)}
-                </p>
-              </div>
-            ))}
-          </div>
-        </aside>
-      </section>
-
-      {project.festivals.length > 0 && (
-        <section className="mx-auto mt-20 max-w-[1500px] px-4 sm:px-6 lg:px-10">
-          <p className="eyebrow text-muted">{t(ui.detail.festivals)}</p>
-          <ul className="mt-5 grid gap-2 sm:grid-cols-2">
-            {project.festivals.map((festival, index) => (
-              <li
-                key={index}
-                className="text-[10px] uppercase tracking-[0.08em] text-secondary"
-              >
-                {t(festival)}
-              </li>
-            ))}
-          </ul>
+              ))}
+            </div>
+          </aside>
         </section>
-      )}
 
-      <section className="mx-auto mt-20 max-w-[1500px] px-4 sm:px-6 lg:px-10">
-        <div className="flex items-baseline justify-between">
-          <p className="eyebrow text-muted">{t(ui.detail.gallery)}</p>
-          <p className="eyebrow text-muted">
-            {String(project.stills.length).padStart(2, "0")} / 05
-          </p>
-        </div>
+        {project.festivals.length > 0 && (
+          <section className="mt-14 lg:mt-16">
+            <p className="eyebrow text-muted">{t(ui.detail.festivals)}</p>
+            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+              {project.festivals.map((festival, index) => (
+                <li
+                  key={index}
+                  className="text-[10px] uppercase tracking-[0.08em] text-secondary"
+                >
+                  {t(festival)}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
-        <div className="mt-8 space-y-12">
-          <div className="grid gap-8 sm:grid-cols-2">
-            {project.stills.slice(0, 2).map((caption, index) => (
+        {/* Stills Gallery — every image clickable for Lightbox */}
+        <section className="mt-14 space-y-3 lg:mt-16 lg:space-y-[0.75vw]">
+          {galleryRows.map((row, rowIdx) =>
+            row.kind === "pair" ? (
+              <div key={`row-${rowIdx}`} className="grid gap-3 sm:grid-cols-2 lg:gap-[0.75vw]">
+                {row.items.map((item) => (
+                  <GalleryFigure
+                    key={`${item.src}-${item.index}`}
+                    src={item.src}
+                    caption={item.caption}
+                    index={item.index}
+                    onOpen={() => openLightbox(item.index)}
+                  />
+                ))}
+              </div>
+            ) : (
               <GalleryFigure
-                key={index}
-                src={media.stills[index]}
-                caption={caption}
-                index={index + 1}
+                key={`${row.item.src}-${row.item.index}`}
+                src={row.item.src}
+                caption={row.item.caption}
+                index={row.item.index}
+                wide
+                onOpen={() => openLightbox(row.item.index)}
               />
-            ))}
-          </div>
-          <GalleryFigure
-            src={media.stills[2]}
-            caption={project.stills[2]}
-            index={3}
-            wide
-          />
-          <div className="grid gap-8 sm:grid-cols-2">
-            {project.stills.slice(3, 5).map((caption, index) => (
-              <GalleryFigure
-                key={index + 3}
-                src={media.stills[index + 3]}
-                caption={caption}
-                index={index + 4}
-              />
-            ))}
-          </div>
-        </div>
-      </section>
+            ),
+          )}
+        </section>
 
-      <section className="mx-auto mt-28 max-w-[1500px] px-4 pb-20 sm:px-6 lg:px-10">
-        <Link
-          href={`/projects/${nextProject.slug}/`}
-          className="group inline-flex flex-col gap-3"
-        >
-          <span className="eyebrow text-muted">{t(ui.detail.next)}</span>
-          <span className="flex items-center gap-3">
-            <span
-              className={cn(
-                "font-medium leading-snug text-ink transition-opacity group-hover:opacity-50",
-                isRtl ? "text-[15px]" : "text-[13px] tracking-[0.02em]",
-              )}
-            >
-              {t(nextProject.title)}
-            </span>
-            <ArrowRight
-              className={cn(
-                "h-3.5 w-3.5 shrink-0 text-muted transition group-hover:translate-x-1 group-hover:text-ink",
-                isRtl && "directional",
-              )}
-            />
-          </span>
-        </Link>
-      </section>
-
-      <nav
-        aria-label={t(ui.detail.gallery)}
-        className="fixed end-5 top-1/2 z-40 hidden -translate-y-1/2 xl:block"
-      >
-        <div className="relative flex flex-col gap-1">
-          {thumbnails.map((src, index) => (
-            <button
-              key={`${src}-${index}`}
-              type="button"
-              onClick={() => jumpToThumb(index)}
-              aria-label={`${t(ui.a11y.jumpTo)} ${index + 1}`}
-              aria-current={activeThumb === index ? "true" : undefined}
-              className={cn(
-                "relative h-6 w-9 overflow-hidden transition-opacity duration-300",
-                activeThumb === index
-                  ? "opacity-100"
-                  : "opacity-40 hover:opacity-75",
-              )}
-            >
+        {/* Bottom bar: Next Project CTA with hairline & hover fill */}
+        <section className="mt-20 pb-8 lg:mt-24">
+          <button
+            type="button"
+            onClick={() => goToProject(nextProject.slug)}
+            className="group flex w-full items-center gap-6 text-start"
+          >
+            <span className="shrink-0">
               <span
-                aria-hidden="true"
-                className="block h-full w-full bg-cover bg-center"
-                style={{ backgroundImage: `url(${src})` }}
-              />
-            </button>
-          ))}
+                className={cn(
+                  "inline-flex items-center gap-2 text-ink transition-opacity duration-200 group-hover:opacity-65",
+                  isRtl
+                    ? "font-arabic text-[13px] font-medium"
+                    : "text-[clamp(9.5px,0.72vw,11px)] font-medium uppercase tracking-[0.06em]",
+                )}
+              >
+                {t(ui.detail.scrollDownNext)}
+                <ArrowRight
+                  className={cn(
+                    "h-3.5 w-3.5 text-muted transition-transform duration-300 group-hover:translate-x-1 group-hover:text-ink",
+                    isRtl && "directional group-hover:-translate-x-1",
+                  )}
+                />
+              </span>
+              <span
+                className={cn(
+                  "mt-1 block text-muted transition-colors group-hover:text-ink",
+                  isRtl ? "text-[12px]" : "text-[9.5px] uppercase tracking-[0.08em]",
+                )}
+              >
+                {String(nextProject.order).padStart(2, "0")}/ {t(nextProject.title)}
+              </span>
+            </span>
+
+            <span
+              aria-hidden="true"
+              className="relative block h-[1px] flex-1 overflow-hidden bg-ink/15"
+            >
+              <span className="absolute inset-y-0 start-0 w-full origin-left scale-x-0 bg-ink transition-transform duration-500 ease-editorial group-hover:scale-x-100" />
+            </span>
+          </button>
+        </section>
+      </div>
+
+      {/* Right-side Continuous Vertical Minimap */}
+      <aside
+        aria-label={t(ui.detail.gallery)}
+        className="fixed end-[4vw] top-1/2 z-40 hidden w-[74px] -translate-y-1/2 select-none lg:block"
+      >
+        <div
+          ref={minimapTrackRef}
+          role="slider"
+          aria-label={t(ui.detail.scrollProgress)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          tabIndex={0}
+          onPointerDown={(event) => {
+            draggingMinimapRef.current = true;
+            scrubToClientY(event.clientY, false);
+          }}
+          className="relative flex cursor-ns-resize flex-col gap-[3px]"
+        >
+          <div className="relative aspect-[16/9] w-full overflow-hidden bg-surface">
+            <span
+              aria-hidden="true"
+              className="block h-full w-full bg-cover bg-center"
+              style={{ backgroundImage: `url(${media.cover})` }}
+            />
+          </div>
+
+          {galleryRows.map((row, rowIdx) =>
+            row.kind === "pair" ? (
+              <div key={`mini-row-${rowIdx}`} className="grid grid-cols-2 gap-[2px]">
+                {row.items.map((item) => (
+                  <div
+                    key={`mini-${item.src}-${item.index}`}
+                    className="relative aspect-[4/3] w-full overflow-hidden bg-surface"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="block h-full w-full bg-cover bg-center"
+                      style={{ backgroundImage: `url(${item.src})` }}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div key={`mini-row-${rowIdx}`} className="relative aspect-[16/9] w-full overflow-hidden bg-surface">
+                <span
+                  aria-hidden="true"
+                  className="block h-full w-full bg-cover bg-center"
+                  style={{ backgroundImage: `url(${row.item.src})` }}
+                />
+              </div>
+            ),
+          )}
+
           <span
+            ref={minimapFrameRef}
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-px top-0 h-6 border border-[color:var(--ink)] transition-transform duration-300 ease-editorial"
-            style={{ transform: `translateY(${activeThumb * 28}px)` }}
+            className="pointer-events-none absolute -inset-x-[3px] top-0 border border-ink bg-transparent will-change-transform"
+            style={{ height: "36px" }}
           />
         </div>
-      </nav>
+      </aside>
+
+      {/* Fullscreen Editorial Lightbox */}
+      {activeLightbox && lightboxIndex !== null && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t(activeLightbox.caption)}
+          onClick={(event) => {
+            const target = event.target as HTMLElement | null;
+            if (target?.closest("[data-lightbox-keep]")) return;
+            closeLightbox();
+          }}
+          className={cn(
+            "fixed inset-0 z-[80] flex cursor-zoom-out items-center justify-center p-4 sm:p-10",
+            lightboxVisible ? "pointer-events-auto" : "pointer-events-none",
+          )}
+          style={{
+            backgroundColor: lightboxVisible ? "var(--overlay-bg)" : "transparent",
+            backdropFilter: lightboxVisible ? "blur(18px)" : "blur(0px)",
+            WebkitBackdropFilter: lightboxVisible ? "blur(18px)" : "blur(0px)",
+            transition:
+              "background-color 300ms cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 300ms cubic-bezier(0.22, 1, 0.36, 1), -webkit-backdrop-filter 300ms cubic-bezier(0.22, 1, 0.36, 1)",
+          }}
+        >
+          {/* Prev / Next arrows */}
+          <button
+            type="button"
+            data-lightbox-keep
+            onClick={() => stepLightbox(-1)}
+            aria-label={t(ui.a11y.prev)}
+            className={cn(
+              "fixed start-4 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center border border-ink/20 bg-[var(--bg)]/80 text-ink transition-all duration-300 hover:border-ink hover:bg-[var(--bg)] sm:start-8",
+              lightboxVisible ? "opacity-100" : "opacity-0",
+            )}
+          >
+            <ArrowLeft className={cn("h-4 w-4", isRtl && "directional")} />
+          </button>
+
+          <button
+            type="button"
+            data-lightbox-keep
+            onClick={() => stepLightbox(1)}
+            aria-label={t(ui.a11y.next)}
+            className={cn(
+              "fixed end-4 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center border border-ink/20 bg-[var(--bg)]/80 text-ink transition-all duration-300 hover:border-ink hover:bg-[var(--bg)] sm:end-8",
+              lightboxVisible ? "opacity-100" : "opacity-0",
+            )}
+          >
+            <ArrowRight className={cn("h-4 w-4", isRtl && "directional")} />
+          </button>
+
+          <figure
+            data-lightbox-keep
+            className={cn(
+              "relative flex max-h-[86vh] w-full max-w-[84vw] cursor-default flex-col items-center transition-[opacity,transform] duration-300 ease-editorial",
+              lightboxVisible ? "scale-100 opacity-100" : "scale-[0.97] opacity-0",
+            )}
+          >
+            <div className="relative aspect-[16/9] max-h-[76vh] w-full overflow-hidden bg-surface shadow-2xl">
+              <Image
+                key={activeLightbox.src}
+                src={activeLightbox.src}
+                alt={t(activeLightbox.caption)}
+                fill
+                sizes="84vw"
+                priority
+                className="object-contain"
+              />
+            </div>
+            <figcaption className="mt-4 flex w-full items-baseline justify-between gap-4">
+              <span
+                className={cn(
+                  "text-ink",
+                  isRtl ? "font-arabic text-[13px]" : "text-[11px] uppercase tracking-[0.06em]",
+                )}
+              >
+                {t(activeLightbox.caption)}
+              </span>
+              <span className="font-mono text-[10px] tracking-[0.1em] text-muted">
+                {String(lightboxIndex + 1).padStart(2, "0")} /{" "}
+                {String(lightboxItems.length).padStart(2, "0")}
+              </span>
+            </figcaption>
+          </figure>
+        </div>
+      )}
 
       <Overlay
         open={trailerOpen}
@@ -345,16 +692,20 @@ type GalleryFigureProps = {
   caption: Localized;
   index: number;
   wide?: boolean;
+  onOpen: () => void;
 };
 
-function GalleryFigure({ src, caption, index, wide = false }: GalleryFigureProps) {
+function GalleryFigure({ src, caption, index, wide = false, onOpen }: GalleryFigureProps) {
   const { t, isRtl } = useLanguage();
 
   return (
     <figure data-gallery-item data-gallery-index={index}>
-      <div
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={t(caption)}
         className={cn(
-          "relative overflow-hidden",
+          "group relative block w-full cursor-zoom-in overflow-hidden bg-surface",
           wide ? "aspect-[16/9]" : "aspect-[4/3]",
         )}
       >
@@ -362,15 +713,15 @@ function GalleryFigure({ src, caption, index, wide = false }: GalleryFigureProps
           src={src}
           alt={t(caption)}
           fill
-          sizes={wide ? "78vw" : "(min-width: 1024px) 50vw, 100vw"}
-          className="object-cover transition-transform duration-700 ease-editorial hover:scale-[1.01]"
+          sizes={wide ? "(min-width: 1024px) 66vw, 100vw" : "(min-width: 1024px) 33vw, 100vw"}
+          className="object-cover transition-transform duration-700 ease-editorial group-hover:scale-[1.02]"
         />
-      </div>
-      <figcaption className="mt-2.5 flex items-baseline justify-between gap-4">
+      </button>
+      <figcaption className="mt-1.5 flex items-baseline justify-between gap-4 opacity-70">
         <span
           className={cn(
             "leading-relaxed text-muted",
-            isRtl ? "text-[11px]" : "text-[10px]",
+            isRtl ? "text-[11px]" : "text-[9.5px] uppercase tracking-[0.05em]",
           )}
         >
           {t(caption)}

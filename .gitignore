@@ -21,6 +21,9 @@ yarn-error.log*
 !.env.example
 .vercel
 
+# runtime data (analytics & uploaded media)
+/data/
+
 # private source documents — never commit
 *.pptx
 *.xlsx

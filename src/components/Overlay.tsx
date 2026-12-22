@@ -1,11 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useLanguage } from "@/context/LanguageContext";
-import { ui } from "@/data/site";
+import { useEffect, useRef, useState } from "react";
 import { startScroll, stopScroll } from "@/lib/lenis";
 import { cn } from "@/lib/cn";
-import { CloseIcon } from "./icons";
 
 type OverlayProps = {
   open: boolean;
@@ -15,6 +12,8 @@ type OverlayProps = {
   tone?: "default" | "centered";
 };
 
+const EXIT_MS = 320;
+
 export default function Overlay({
   open,
   onClose,
@@ -23,14 +22,31 @@ export default function Overlay({
   tone = "default",
 }: OverlayProps) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const { t } = useLanguage();
+  const [rendered, setRendered] = useState(open);
+  const [visible, setVisible] = useState(false);
+
+  // Smooth mount + enter + exit lifecycle
+  useEffect(() => {
+    if (open) {
+      setRendered(true);
+      const raf = window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => setVisible(true));
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+
+    setVisible(false);
+    const timer = window.setTimeout(() => {
+      setRendered(false);
+    }, EXIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
     stopScroll();
-    const focusTimer = window.setTimeout(() => closeRef.current?.focus(), 40);
+    const focusTimer = window.setTimeout(() => panelRef.current?.focus(), 40);
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -45,7 +61,7 @@ export default function Overlay({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!rendered) return null;
 
   const trapFocus = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "Tab") return;
@@ -68,36 +84,53 @@ export default function Overlay({
     }
   };
 
+  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement | null;
+    if (!target) return;
+    if (target.closest("[data-overlay-body]")) return;
+    onClose();
+  };
+
   return (
     <div
-      className="fixed inset-0 z-[70] animate-overlay-in"
+      ref={panelRef}
+      tabIndex={-1}
+      className={cn(
+        "fixed inset-0 z-[70] outline-none",
+        visible ? "pointer-events-auto" : "pointer-events-none",
+      )}
       role="dialog"
       aria-modal="true"
       aria-label={label}
       onKeyDown={trapFocus}
+      onClick={handleBackdropClick}
     >
+      {/* Animate background-color and backdrop-filter in exact lockstep (no parent opacity delay!) */}
       <div
-        className="absolute inset-0 bg-[var(--overlay-bg)] backdrop-blur-md"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundColor: visible ? "var(--overlay-bg)" : "transparent",
+          backdropFilter: visible ? "blur(14px)" : "blur(0px)",
+          WebkitBackdropFilter: visible ? "blur(14px)" : "blur(0px)",
+          transition:
+            "background-color 320ms cubic-bezier(0.22, 1, 0.36, 1), backdrop-filter 320ms cubic-bezier(0.22, 1, 0.36, 1), -webkit-backdrop-filter 320ms cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
         aria-hidden="true"
-        onClick={onClose}
       />
-      <div className="relative z-10 flex h-full flex-col">
-        <div className="flex shrink-0 justify-end px-5 py-4 sm:px-8">
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            className="tag group inline-flex items-center gap-2 py-2 text-muted transition-colors hover:text-ink"
-          >
-            <CloseIcon className="h-3 w-3 transition group-hover:rotate-90" />
-            <span>{t(ui.detail.close)}</span>
-          </button>
-        </div>
+      <div
+        className={cn(
+          "relative z-10 h-full overflow-y-auto overscroll-contain pt-24 transition-[opacity,transform] duration-[320ms] ease-editorial sm:pt-28",
+          visible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
+        )}
+        data-lenis-prevent
+      >
         <div
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-          data-lenis-prevent
+          className={cn(
+            "min-h-full w-full",
+            tone === "centered" && "flex items-center justify-center",
+          )}
         >
-          <div className={cn("min-h-full", tone === "centered" && "flex items-center")}>
+          <div data-overlay-body className="mx-auto w-fit max-w-full">
             {children}
           </div>
         </div>
