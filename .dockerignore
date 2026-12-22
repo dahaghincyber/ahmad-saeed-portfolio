@@ -35,8 +35,10 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# documentation and local Windows launcher
+# documentation, archives, and local folders
 README.md
 DESIGN_SYSTEM.md
-ahmad_saeed_design_system.md
+CHANGELOG.md
+*.zip
+کتی دال/
 start-offline.bat

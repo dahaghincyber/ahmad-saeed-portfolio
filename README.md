@@ -25,7 +25,7 @@
 | زبان | TypeScript (strict) |
 | استایل | Tailwind CSS 3.4 + ویژگی‌های منطقی (`ms-`, `me-`, `start-`, `end-`) |
 | انیمیشن و اسکرول | GSAP + Lenis |
-| فونت‌ها | Inter، JetBrains Mono، IBM Plex Sans Arabic، Vazirmatn (`next/font`) |
+| فونت‌ها | Inter، JetBrains Mono، IBM Plex Sans Arabic، Vazirmatn (محلی / آفلاین با `next/font/local` در `src/app/fonts/`) |
 | سرور و API | Node.js بدون وابستگی خارجی (`server/index.mjs`) |
 | GeoIP و نقشه‌ها | آفلاین (`server/data/iran_ipv4_cidrs.json`، `world_ipv4_cidrs.json`، `src/data/geoMaps.json`) |
 
@@ -109,7 +109,7 @@ docker run --rm -p 8080:80 \
 
 ## ۵. حریم خصوصی و بهداشت مخزن
 
-- فایل‌های خصوصی (`*.pptx`، `*.xlsx`، `*.xls`، `*.docx`، `*.doc`، `source-docs/`) و داده‌های اجرایی (`/data/`) در `.gitignore` و `.dockerignore` قرار دارند و **هرگز** وارد گیت یا ایمیج داکر نمی‌شوند.
+- فایل‌های خصوصی (`*.pptx`، `*.xlsx`، `*.xls`، `*.docx`، `*.doc`، `source-docs/`، `کتی دال/`)، آرشیوهای دیپلوی (`*-deploy.zip` / `*.zip` در داکر) و داده‌های اجرایی (`/data/`) در `.gitignore` و `.dockerignore` قرار دارند و **هرگز** وارد گیت یا ایمیج داکر نمی‌شوند.
 - متادیتای استاتیک، `sitemap.xml`، `robots.txt` و `og.png` فقط به انگلیسی/عربی نگه داشته شده‌اند.
 - مسیر `/admin/` در `robots.txt` مسدود است و با هدر `X-Robots-Tag: noindex, nofollow` سرو می‌شود.
 
@@ -120,6 +120,7 @@ docker run --rm -p 8080:80 \
 ```text
 src/
   app/                  # مسیرها: /، /filmography، /projects/[slug]، /admin
+  app/fonts/            # فونت‌های محلی آفلاین (.woff2) برای بیلد بدون اینترنت
   components/           # هدر، پریلودر، فیلم‌استریپ، جزئیات پروژه، اوورلی‌ها، تله‌متری
   components/admin/     # پنل مدیریت (آمار و نقشه + مدیریت گالری و پیش‌نمایش زنده)
   context/              # زبان (EN/AR/FA و جهت)، تم و حالت نمایش
@@ -139,9 +140,10 @@ public/
 scripts/
   generate-artwork.mjs  # بازتولید SVGهای پیش‌فرض
   serve-offline.mjs     # راه‌انداز سرور محلی (سازگار با start-offline.bat)
-Dockerfile              # بیلد دومرحله‌ای Node 20 برای پاستاکلود
+Dockerfile              # بیلد دومرحله‌ای Node 20 برای پاستاکلود (پورت پویا + Volume /data)
 start-offline.bat       # اجرای تک‌کلیک روی ویندوز
 DESIGN_SYSTEM.md
+CHANGELOG.md
 ```
 
 </div>
@@ -175,7 +177,7 @@ A production-ready portfolio for **Ahmad Saeed (أحمد سعيد)**, executive 
 | Language | TypeScript (strict) |
 | Styling | Tailwind CSS 3.4 + logical properties (`ms-`, `me-`, `start-`, `end-`) |
 | Motion | GSAP + Lenis |
-| Fonts | Inter, JetBrains Mono, IBM Plex Sans Arabic, Vazirmatn (`next/font`) |
+| Fonts | Inter, JetBrains Mono, IBM Plex Sans Arabic, Vazirmatn (self-hosted offline `.woff2` via `next/font/local` in `src/app/fonts/`) |
 | Server & API | Zero-dependency Node.js (`server/index.mjs`) |
 | GeoIP & Maps | Offline (`server/data/iran_ipv4_cidrs.json`, `world_ipv4_cidrs.json`, `src/data/geoMaps.json`) |
 
@@ -247,6 +249,6 @@ You can upload and reorder project images directly in `/admin/`, or drop static 
 
 ## 5. Privacy & Repository Hygiene
 
-- Private documents (`*.pptx`, `*.xlsx`, `*.xls`, `*.docx`, `*.doc`, `source-docs/`) and runtime data (`/data/`) are excluded in both `.gitignore` and `.dockerignore`.
+- Private documents (`*.pptx`, `*.xlsx`, `*.xls`, `*.docx`, `*.doc`, `source-docs/`, `کتی دال/`), deploy archives (`*-deploy.zip` / `*.zip` in Docker), and runtime data (`/data/`) are excluded in `.gitignore` and `.dockerignore`.
 - Static metadata, `sitemap.xml`, `robots.txt`, and `og.png` remain English/Arabic only.
 - `/admin/` is disallowed in `robots.txt` and tagged `X-Robots-Tag: noindex, nofollow`.

@@ -22,19 +22,15 @@ ENV NODE_ENV=production \
     STATIC_DIR=/app/out \
     DATA_DIR=/data
 
-RUN addgroup -S app && adduser -S -G app app \
-    && mkdir -p /data/uploads \
-    && chown -R app:app /data
+RUN mkdir -p /data/uploads
 
 COPY --from=builder /app/out ./out
 COPY server ./server
 COPY package.json ./
 
-RUN chown -R app:app /app
-
 EXPOSE 80
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget -q -O /dev/null http://127.0.0.1/health || exit 1
+  CMD sh -c 'wget -q -O /dev/null "http://127.0.0.1:${PORT:-80}/health"' || exit 1
 
 CMD ["node", "server/index.mjs"]

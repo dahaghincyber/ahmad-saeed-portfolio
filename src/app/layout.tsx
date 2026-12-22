@@ -1,10 +1,5 @@
 import type { Metadata } from "next";
-import {
-  IBM_Plex_Sans_Arabic,
-  Inter,
-  JetBrains_Mono,
-  Vazirmatn,
-} from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { ThemeProvider } from "@/context/ThemeContext";
@@ -14,28 +9,43 @@ import SmoothScroll from "@/components/SmoothScroll";
 import { ENABLE_PERSIAN_PREVIEW, site } from "@/data/site";
 import { resolveAllCovers } from "@/lib/media";
 
-const inter = Inter({
-  subsets: ["latin"],
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "100 900",
+  style: "normal",
   variable: "--font-inter",
   display: "swap",
 });
 
-const jetBrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
+const jetBrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
+  weight: "100 800",
+  style: "normal",
   variable: "--font-mono",
   display: "swap",
 });
 
-const plexArabic = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic"],
-  weight: ["400", "500"],
+const plexArabic = localFont({
+  src: [
+    {
+      path: "./fonts/ibm-plex-sans-arabic-400.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "./fonts/ibm-plex-sans-arabic-500.woff2",
+      weight: "500",
+      style: "normal",
+    },
+  ],
   variable: "--font-arabic",
   display: "swap",
 });
 
-const vazirmatn = Vazirmatn({
-  subsets: ["arabic"],
-  weight: ["300", "400", "500"],
+const vazirmatn = localFont({
+  src: "./fonts/vazirmatn-arabic.woff2",
+  weight: "300 500",
+  style: "normal",
   variable: "--font-fa",
   display: "swap",
 });

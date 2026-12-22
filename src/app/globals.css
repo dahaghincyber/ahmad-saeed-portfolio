@@ -43,7 +43,6 @@ html[data-theme="dark"] {
   --hairline: rgba(242, 242, 242, 0.14);
   --surface: #151515;
   --surface-rgb: 21 21 21;
-  color-scheme: dark;
 }
 
 * {

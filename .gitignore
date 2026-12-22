@@ -31,3 +31,5 @@ yarn-error.log*
 *.docx
 *.doc
 source-docs/
+*-deploy.zip
+کتی دال/

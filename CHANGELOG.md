@@ -8,6 +8,17 @@
 
 ---
 
+## [v5.1.0] — ۲۰۲۶-۱۲-۲۲
+**پاک‌سازی پیش از دیپلوی، میزبانی محلی فونت‌ها و مقاوم‌سازی داکر پاستاکلود**
+
+### بهبودها و مقاوم‌سازی
+- **حذف فایل‌های قدیمی و اضافه:** حذف `nginx.conf` (بدون استفاده پس از انتقال به `server/index.mjs`)، حذف `ahmad_saeed_design_system.md` (نسخهٔ منسوخ V1) و پاک‌سازی خط تکراری `color-scheme: dark;` در `src/app/globals.css`.
+- **میزبانی محلی همهٔ فونت‌ها (۱۰۰٪ آفلاین):** جایگزینی `next/font/google` با `next/font/local` در `src/app/layout.tsx` و قرار دادن فایل‌های بهینهٔ `.woff2` (`Inter`، `JetBrains Mono`، `IBM Plex Sans Arabic` 400/500 و `Vazirmatn` 300/400/500) در `src/app/fonts/` با حفظ دقیق متغیرهای CSS و `display: "swap"` — بدون هیچ درخواست خارجی به Google Fonts هنگام بیلد داکر پاستاکلود.
+- **مقاوم‌سازی `Dockerfile` و فایل‌های نادیده‌گرفتن:** حذف دستورات اضافی `addgroup`/`adduser`/`chown` در مرحلهٔ `runner` (حفظ `mkdir -p /data/uploads` برای سازگاری با پورت `80` و Volume پاستاکلود)، به‌روزرسانی `HEALTHCHECK` برای پشتیبانی از `PORT` پویا (`${PORT:-80}`)، افزودن `CHANGELOG.md`، `*.zip` و `کتی دال/` به `.dockerignore` (و حذف `ahmad_saeed_design_system.md`) و افزودن `*-deploy.zip` و `کتی دال/` به `.gitignore`.
+- **همگام‌سازی نسخه و مستندات:** ارتقای `version` در `package.json` به `5.1.0`، به‌روزرسانی `DESIGN_SYSTEM.md` از V3 به معماری فعلی V5 و هم‌ترازکردن `README.md` با فونت‌های محلی و ساختار پاک‌سازی‌شده.
+
+---
+
 ## [v5.0.0] — ۲۰۲۶-۱۲-۲۲ (`933caab`)
 **پنل مدیریت، گالری زنده، آمار بازدید و سرور سبک پاستاکلود**
 
@@ -73,6 +84,13 @@
 [فارسی (اصلی)](#تاریخچهٔ-نسخه‌ها-changelog) · **English**
 
 All notable changes to the **Ahmad Saeed / أحمد سعيد** portfolio are documented below.
+
+## [v5.1.0] — 2026-12-22
+**Pre-Deployment Cleanup, Offline Self-Hosted Fonts & PastaCloud Docker Hardening**
+- Removed legacy `nginx.conf`, obsolete V1 `ahmad_saeed_design_system.md`, and the duplicate `color-scheme: dark;` declaration in `src/app/globals.css`.
+- Replaced `next/font/google` with `next/font/local` using bundled `.woff2` subsets in `src/app/fonts/` (`Inter`, `JetBrains Mono`, `IBM Plex Sans Arabic` 400/500, `Vazirmatn` 300/400/500), eliminating all outbound Google Fonts requests during offline PastaCloud Docker builds while preserving `--font-inter`, `--font-mono`, `--font-arabic`, `--font-fa`, and `display: "swap"`.
+- Hardened `Dockerfile` (removed unused `addgroup`/`adduser`/`chown` in `runner`, kept `mkdir -p /data/uploads`, updated `HEALTHCHECK` to respect `${PORT:-80}`), `.dockerignore` (removed `ahmad_saeed_design_system.md`, added `CHANGELOG.md`, `*.zip`, `کتی دال/`), and `.gitignore` (added `*-deploy.zip`, `کتی دال/`).
+- Bumped `package.json` version to `5.1.0`, updated `DESIGN_SYSTEM.md` from V3 to current V5 architecture, and synced `README.md`.
 
 ## [v5.0.0] — 2026-12-22 (`933caab`)
 **Admin Panel, Live Gallery Manager, Privacy-First Analytics & PastaCloud Node Server**
