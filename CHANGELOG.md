@@ -1,0 +1,103 @@
+<div dir="rtl">
+
+# تاریخچهٔ نسخه‌ها (Changelog)
+
+**فارسی (اصلی)** · [English](#english)
+
+تمامی تغییرات مهم پروژهٔ **Ahmad Saeed / أحمد سعيد** به ترتیب نسخه‌ها در این فایل ثبت شده است.
+
+---
+
+## [v5.0.0] — ۲۰۲۶-۱۲-۲۲ (`933caab`)
+**پنل مدیریت، گالری زنده، آمار بازدید و سرور سبک پاستاکلود**
+
+### ویژگی‌های جدید
+- افزودن **پنل مدیریت اختصاصی (`/admin/`)** هم‌راستا با زبان طراحی مینیمال سایت، بدون لینک در صفحهٔ عمومی و با محافظت `noindex, nofollow` و `robots.txt`.
+- **مدیریت گالری پروژه‌ها:** آپلود مستقیم تصاویر (JPG / PNG / WebP / AVIF / SVG امن)، انتخاب تصویر کاور، فعال/غیرفعال‌کردن تصاویر، ویرایش کپشن فارسی، جابه‌جایی ترتیب با **Drag & Drop** یا دکمه‌های `↑` / `↓` / `اول` و **پیش‌نمایش زندهٔ صفحهٔ پروژه** (کاور ۱۶:۹، ردیف‌های متناوب و مینی‌مپ کناری). اعمال فوری تغییرات روی سایت از طریق `/api/gallery`.
+- **آمار و تحلیل بازدیدها:** انتخاب بازهٔ **۲۴ ساعت (ساعتی)، ۷، ۳۰ و ۹۰ روز اخیر (روزانه شمسی)**، **تفکیک ربات‌ها و ترافیک ادمین** (پیش‌فرض حذف‌شده با چک‌باکس اختیاری نمایش آمار خام)، کل بازدیدها، کاربران یکتا، میانگین ماندگاری در سایت، صفحات در هر نشست، تفکیک مرورگرها (شامل WebViewهای تلگرام/اینستاگرام/بله/ایتا)، نوع دستگاه، منابع ترافیک (موتور جستجو، هوش مصنوعی مانند ChatGPT / Perplexity / Claude / Gemini، اجتماعی، مستقیم و ارجاع) و صفحات پربازدید.
+- **نقشهٔ جغرافیایی آفلاین:** افزودن نقشه‌های SVG کشورهای جهان (۱۷۸ کشور) و ۳۱ استان ایران با پایگاه دادهٔ آفلاین IP (`iran_ipv4_cidrs.json` و `world_ipv4_cidrs.json`) بدون ذخیرهٔ IP خام کاربران.
+- **سرور سبک بدون وابستگی (`server/index.mjs`):** جایگزینی Nginx در `Dockerfile` با سرور Node.js روی پورت `80` (مناسب پلن Basic 256 MiB پاستاکلود)، احراز هویت `scrypt` + سشن HMAC، Volume دائمی `/data` و پشتیبانی از `ADMIN_PASSWORD`.
+
+### بهبودها
+- ارتقای صفحهٔ جزئیات پروژه و مینی‌مپ برای پشتیبانی از تعداد پویای تصاویر گالری و ردیف‌های متناوب.
+- بازطراحی جزئی `HomeFilmstrip`، `Overlay`، `Preloader`، `ProjectDetail` و `SiteShell` برای هم‌راستایی با ناوبری `Vertical / Horizontal` و لینک پروژهٔ قبلی/بعدی.
+- اصلاح `.gitignore` و `.dockerignore` برای محدودکردن `/data/` به ریشه و حفظ فایل‌های دادهٔ پروژه (`src/data/geoMaps.json` و `server/data/*.json`).
+- به‌روزرسانی `README.md` به‌صورت دوزبانه (فارسی به‌عنوان زبان اصلی).
+
+---
+
+## [v4.0.0] — ۲۰۲۶-۱۲-۱۲ (`be9a628`)
+**پارالاکس بی‌نهایت، کراس‌هر پیکسلی، ترانزیشن پرده‌ای و تم روشن/تیره**
+
+- پیاده‌سازی چرخش حلقهٔ بی‌نهایت مجازی (`Virtual Infinite Loop`) با افکت پارالاکس و تغییر جهت `Vertical / Horizontal` در صفحهٔ اصلی (`HomeFilmstrip.tsx`).
+- افزودن نشانگر مرکزی (`Pixel Crosshair`) با کنتراست خودکار سیاه/سفید روی تصاویر.
+- افزودن ترانزیشن‌های پرده‌ای صفحه‌ها با View Transitions API (`src/lib/viewTransition.ts`).
+- افزودن حالت **روشن / تیره** (`ThemeContext.tsx`) با ذخیره در `localStorage` و اعمال فوری پیش از رندر.
+- کنترل هوشمند پخش پریلودر در بارگذاری اولیه و حذف در ناوبری داخلی (`preloaderState.ts`).
+
+---
+
+## [v3.0.0] — ۲۰۲۶-۱۲-۰۹ (`909edc0`)
+**صیقل ادیتوریال V3، رفع خطاهای UX و پیش‌نمایش فارسی**
+
+- افزودن پیش‌نمایش موقت زبان **فارسی** با فونت Vazirmatn و دیکشنری متمرکز (`src/data/fa.ts`) تحت کنترل پرچم `ENABLE_PERSIAN_PREVIEW`.
+- به‌روزرسانی `DESIGN_SYSTEM.md` و بازتولید ۵۰ تصویر SVG ادیتوریال برای گالری ۱۰ پروژه (`scripts/generate-artwork.mjs`).
+- بهبود چیدمان و تایپوگرافی RTL، جدول فیلموگرافی، پریلودر، هدر و اوورلی‌ها برای جلوگیری از لرزش یا اسکرول افقی.
+
+---
+
+## [v2.0.0] — ۲۰۲۶-۱۲-۰۹ (`177353f`)
+**بازطراحی کامل به مینیمالیسم ادیتوریال**
+
+- بازطراحی بنیادین رابط کاربری به سبک گالری/ادیتوریال مینیمال (حذف کارت‌های اضافی، پس‌زمینهٔ خالص، خطوط مویی و سلسله‌مراتب تایپوگرافی دقیق).
+- معرفی `ViewModeContext.tsx` و بازنویسی صفحهٔ اصلی (`HomeFilmstrip.tsx`)، صفحات پروژه (`ProjectDetail.tsx`)، اوورلی‌های About/Contact و `SiteShell.tsx`.
+- به‌روزرسانی کامل مستندات طراحی (`DESIGN_SYSTEM.md` و `tailwind.config.ts`).
+
+---
+
+## [v1.0.0] — ۲۰۲۶-۱۲-۰۹ (`89760b8` … `c2198f1`)
+**انتشار نخست پورتفولیو دوزبانه و آماده‌سازی دیپلوی پاستاکلود**
+
+- **`89760b8`:** راه‌اندازی اولیهٔ پورتفولیو دوزبانهٔ انگلیسی/عربی (`LTR ↔ RTL`) با Next.js 15، TypeScript، Tailwind CSS، GSAP، Lenis، ۱۰ پروژهٔ شاخص، فیلموگرافی و اجرای آفلاین ویندوز (`start-offline.bat`).
+- **`df91471`:** تکمیل صفحهٔ `404` دوزبانه، متادیتای SEO و لینک‌های فیلموگرافی.
+- **`c2198f1`:** افزودن ایمیج داکر و تنظیمات پاستاکلود و به‌روزرسانی دامنهٔ اصلی (`ahmadsaeid.ir`).
+
+</div>
+
+---
+
+<a id="english"></a>
+
+# Changelog
+
+[فارسی (اصلی)](#تاریخچهٔ-نسخه‌ها-changelog) · **English**
+
+All notable changes to the **Ahmad Saeed / أحمد سعيد** portfolio are documented below.
+
+## [v5.0.0] — 2026-12-22 (`933caab`)
+**Admin Panel, Live Gallery Manager, Privacy-First Analytics & PastaCloud Node Server**
+- Added unlinked `/admin/` panel (`noindex, nofollow`, disallowed in `robots.txt`) matching the editorial design system.
+- Added **Project Gallery Manager** with secure image upload, cover selection, drag-and-drop & arrow reordering, caption editing, and live project page preview synced via `/api/gallery`.
+- Added **Analytics Dashboard** with 24h / 7d / 30d / 90d ranges, default bot & admin exclusion (with opt-in raw view toggles), KPIs (views, unique visitors, avg dwell time), browser/device/source breakdowns (including AI referrers), time-series chart, and **offline World + 31 Iran province SVG maps**.
+- Replaced Nginx with a zero-dependency Node.js server (`server/index.mjs`) on port `80` with `scrypt`/HMAC auth and `/data` persistent volume support for PastaCloud Basic (256 MiB).
+
+## [v4.0.0] — 2026-12-12 (`be9a628`)
+**Infinite-Loop Parallax, Pixel Crosshair, Curtain Transitions & Dark/Light Theme**
+- Implemented virtual infinite-loop aperture parallax (`Vertical / Horizontal`) in `HomeFilmstrip.tsx`.
+- Added center pixel crosshair, View Transitions curtain animations (`viewTransition.ts`), light/dark theme toggle (`ThemeContext.tsx`), and SPA preloader state control (`preloaderState.ts`).
+
+## [v3.0.0] — 2026-12-09 (`909edc0`)
+**V3 Editorial Polish, UX Bugfixes & Temporary Persian Preview**
+- Added centralized Persian preview (`src/data/fa.ts`) gated by `ENABLE_PERSIAN_PREVIEW`.
+- Updated `DESIGN_SYSTEM.md`, regenerated 50 editorial SVG stills via `scripts/generate-artwork.mjs`, and polished RTL layout stability.
+
+## [v2.0.0] — 2026-12-09 (`177353f`)
+**Stark Editorial Minimalism Overhaul**
+- Rebuilt UI tokens and layouts around stark editorial minimalism across home, project detail, overlays, and `SiteShell`.
+- Added `ViewModeContext.tsx` and updated `DESIGN_SYSTEM.md`.
+
+## [v1.0.0] — 2026-12-09 (`89760b8` … `c2198f1`)
+**Initial Bilingual Portfolio & PastaCloud Docker Setup**
+- Initial EN/AR `LTR ↔ RTL` Next.js 15 static portfolio with 10 projects, filmography, and offline Windows preview (`89760b8`).
+- Completed bilingual 404, SEO metadata, and filmography links (`df91471`).
+- Added PastaCloud Dockerfile and canonical domain `ahmadsaeid.ir` (`c2198f1`).

@@ -2,7 +2,7 @@
 
 # پورتفولیو دوزبانه — احمد سعید (Ahmad Saeed)
 
-**فارسی (اصلی)** · [English](#english)
+**فارسی (اصلی)** · [English](#english) · [تاریخچهٔ نسخه‌ها](CHANGELOG.md)
 
 یک وب‌سایت پورتفولیو مینیمال و آمادهٔ استقرار برای **Ahmad Saeed / أحمد سعيد** (تهیه‌کننده اجرایی و طراح فرمت‌های تلویزیونی)، ساخته‌شده با **Next.js 15 (App Router)**، **TypeScript**، **Tailwind CSS**، **GSAP**، **Lenis** و یک **سرور سبک و بدون وابستگی با Node.js** برای پنل مدیریت، گالری زنده و آمار بازدیدها.
 
@@ -152,7 +152,7 @@ DESIGN_SYSTEM.md
 
 # Ahmad Saeed — Bilingual Portfolio
 
-[فارسی (اصلی)](#پورتفولیو-دوزبانه--احمد-سعید-ahmad-saeed) · **English**
+[فارسی (اصلی)](#پورتفولیو-دوزبانه--احمد-سعید-ahmad-saeed) · **English** · [Changelog](CHANGELOG.md#english)
 
 A production-ready portfolio for **Ahmad Saeed (أحمد سعيد)**, executive producer and format creator. Built with **Next.js 15 (App Router)**, **TypeScript**, **Tailwind CSS**, **GSAP**, **Lenis**, and a lightweight **zero-dependency Node.js server** for the admin panel, live project gallery, and privacy-first analytics.
 
