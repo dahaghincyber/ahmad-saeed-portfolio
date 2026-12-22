@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useContent } from "@/context/ContentContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -54,18 +54,39 @@ function parseTrailerSource(raw?: string): TrailerSource {
   return null;
 }
 
+const PLACEHOLDER_MEDIA: MediaSet = {
+  cover: "/images/placeholder-cover.svg",
+  stills: ["/images/placeholder-cover.svg"],
+};
+
 export default function ProjectDetail({
   project: fallbackProject,
   media: fallbackMedia,
 }: ProjectDetailProps) {
-  const { content, getProjectBySlug, getNextProject, getPreviousProject } = useContent();
-  const project = getProjectBySlug(fallbackProject.slug) ?? fallbackProject;
+  const {
+    content,
+    featuredProjects,
+    hydratedFromServer,
+    getProjectBySlug,
+    getNextProject,
+    getPreviousProject,
+  } = useContent();
+  const pathname = usePathname();
+  const activeSlug = useMemo(() => {
+    const m = String(pathname || "").match(/^\/projects\/([a-z0-9-]+)\/?$/);
+    return m ? m[1] : fallbackProject.slug;
+  }, [pathname, fallbackProject.slug]);
+
+  const matchedProject = getProjectBySlug(activeSlug);
+  const isDynamicSlug = activeSlug !== fallbackProject.slug;
+  const project = matchedProject ?? fallbackProject;
   const site = content.site;
   const { t, isRtl } = useLanguage();
   const router = useRouter();
+  const effectiveFallbackMedia = isDynamicSlug ? PLACEHOLDER_MEDIA : fallbackMedia;
   const { media, captions: liveCaptions } = useLiveProjectMedia(
     project.slug,
-    fallbackMedia,
+    effectiveFallbackMedia,
     project.stills,
   );
   const trailerSource = useMemo(
@@ -85,6 +106,12 @@ export default function ProjectDetail({
 
   const nextProject = getNextProject(project.slug);
   const prevProject = getPreviousProject(project.slug);
+  const nextDisplayIndex = useMemo(() => {
+    const featIdx = featuredProjects.findIndex((p) => p.slug === nextProject.slug);
+    if (featIdx !== -1) return featIdx + 1;
+    const allIdx = content.projects.findIndex((p) => p.slug === nextProject.slug);
+    return allIdx !== -1 ? allIdx + 1 : nextProject.order;
+  }, [featuredProjects, content.projects, nextProject]);
   const isDocumentary = project.category === "documentary";
 
   const lightboxItems: LightboxItem[] = useMemo(
@@ -291,6 +318,31 @@ export default function ProjectDetail({
   ];
 
   const activeLightbox = lightboxIndex !== null ? lightboxItems[lightboxIndex] : null;
+
+  // For dynamic admin-created slugs served via shell HTML, wait briefly for /api/content
+  if (isDynamicSlug && !matchedProject) {
+    if (!hydratedFromServer) {
+      return (
+        <article className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-6 text-[var(--ink-muted)]">
+          <span className="font-mono text-[11px] uppercase tracking-[0.12em]">Loading…</span>
+        </article>
+      );
+    }
+    return (
+      <article className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg)] px-6 text-center text-[var(--ink)]">
+        <p className="eyebrow text-muted">{t(ui.notFound.eyebrow)}</p>
+        <h1 className="mt-3 text-[24px] font-medium">{t(ui.notFound.title)}</h1>
+        <p className="mt-3 max-w-md text-[13px] text-secondary">{t(ui.notFound.body)}</p>
+        <button
+          type="button"
+          onClick={() => router.push("/")}
+          className="mt-6 border-b border-ink/40 pb-1 text-[12px] text-ink hover:border-ink"
+        >
+          {t(ui.notFound.cta)}
+        </button>
+      </article>
+    );
+  }
 
   return (
     <article className="min-h-screen bg-[var(--bg)] pb-24 text-[var(--ink)]">
@@ -539,7 +591,7 @@ export default function ProjectDetail({
                   isRtl ? "text-[12px]" : "text-[9.5px] uppercase tracking-[0.08em]",
                 )}
               >
-                {String(nextProject.order).padStart(2, "0")}/ {t(nextProject.title)}
+                {String(nextDisplayIndex).padStart(2, "0")}/ {t(nextProject.title)}
               </span>
             </button>
           </div>

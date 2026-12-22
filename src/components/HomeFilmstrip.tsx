@@ -4,8 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useContent } from "@/context/ContentContext";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DEFAULT_CONTENT, useContent } from "@/context/ContentContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useViewMode } from "@/context/ViewModeContext";
 import { ui } from "@/data/site";
@@ -40,6 +40,7 @@ const SLIDER_SCALE = 1.38;
 const SNAP_IDLE_MS = 220;
 const APERTURE_SCALE = 1.34;
 const APERTURE_PARALLAX = 24;
+const PLACEHOLDER_COVER = "/images/placeholder-cover.svg";
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -59,6 +60,21 @@ function frameDimensions(index: number, viewportWidth: number) {
     width,
     height: landscape ? width * 0.75 : width * 1.25,
   };
+}
+
+function computeRepeatFactor(uniqueCount: number, viewportWidth: number, viewportHeight: number) {
+  if (uniqueCount <= 0) return 1;
+  const singleList = buildMetrics("list", viewportWidth, viewportHeight, uniqueCount);
+  const singleSlider = buildMetrics("slider", viewportWidth, viewportHeight, uniqueCount);
+  const listRepeat =
+    singleList.span < viewportHeight * 2.2
+      ? Math.ceil((viewportHeight * 2.4) / Math.max(1, singleList.span))
+      : 1;
+  const sliderRepeat =
+    singleSlider.span < viewportWidth * 2.2
+      ? Math.ceil((viewportWidth * 2.4) / Math.max(1, singleSlider.span))
+      : 1;
+  return clamp(Math.max(listRepeat, sliderRepeat, 1), 1, 16);
 }
 
 function syncFrameSizes(
@@ -154,12 +170,14 @@ function activeFloatAt(position: number, metrics: Metrics) {
 }
 
 function circularIndexDistance(floatIndex: number, itemIndex: number, count: number) {
+  if (count <= 0) return 0;
   let difference = Math.abs(floatIndex - itemIndex) % count;
   if (difference > count / 2) difference = count - difference;
   return difference;
 }
 
 function circularOpacity(floatIndex: number, itemIndex: number, count: number) {
+  if (count <= 1) return 0.95;
   const distance = circularIndexDistance(floatIndex, itemIndex, count);
   return Math.max(0.15, 0.15 + 0.8 * Math.pow(0.42, distance));
 }
@@ -169,18 +187,45 @@ function dialogIsOpen() {
 }
 
 export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
-  const { content } = useContent();
-  const projects = content.projects;
+  const { content, featuredProjects } = useContent();
+  const projects = featuredProjects;
   const site = content.site;
-  const COUNT = projects.length;
+  const UNIQUE_COUNT = Math.max(1, projects.length);
   const { t, lang, isRtl } = useLanguage();
   const { view } = useViewMode();
   const router = useRouter();
   const liveGallery = useLiveGalleryMap();
+
+  const [repeatFactor, setRepeatFactor] = useState(1);
+  const SLOT_COUNT = UNIQUE_COUNT * repeatFactor;
+
   const [activeIndex, setActiveIndex] = useState(0);
   const [crosshairHover, setCrosshairHover] = useState(false);
   const [preloaderReady, setPreloaderReady] = useState(() => isPreloaderDone());
   const [isMobileOrTouch, setIsMobileOrTouch] = useState(false);
+
+  // Map bundled static cover paths by built-in project slug so custom ordering & subsetting stay accurate
+  const coversBySlug = useMemo(() => {
+    const map: Record<string, string> = {};
+    DEFAULT_CONTENT.projects.forEach((p, idx) => {
+      if (covers[idx]) map[p.slug] = covers[idx];
+    });
+    return map;
+  }, [covers]);
+
+  const visualSlots = useMemo(() => {
+    const slots: Array<{ project: Project; projectIndex: number; slotIndex: number }> = [];
+    for (let r = 0; r < repeatFactor; r += 1) {
+      for (let p = 0; p < projects.length; p += 1) {
+        slots.push({
+          project: projects[p],
+          projectIndex: p,
+          slotIndex: r * projects.length + p,
+        });
+      }
+    }
+    return slots;
+  }, [projects, repeatFactor]);
 
   useEffect(() => {
     const mqNarrow = window.matchMedia("(max-width: 767px)");
@@ -206,16 +251,18 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
 
   const viewRef = useRef<Mode>(view);
   const isRtlRef = useRef(isRtl);
-  const countRef = useRef(COUNT);
+  const uniqueCountRef = useRef(UNIQUE_COUNT);
+  const slotCountRef = useRef(SLOT_COUNT);
   const projectsRef = useRef(projects);
   const prefersReducedRef = useRef(false);
-  const listMetricsRef = useRef<Metrics>(buildMetrics("list", 1440, 900, COUNT));
-  const sliderMetricsRef = useRef<Metrics>(buildMetrics("slider", 1440, 900, COUNT));
+  const listMetricsRef = useRef<Metrics>(buildMetrics("list", 1440, 900, SLOT_COUNT));
+  const sliderMetricsRef = useRef<Metrics>(buildMetrics("slider", 1440, 900, SLOT_COUNT));
   const listPosRef = useRef<Position>({ current: 0, target: 0 });
   const sliderPosRef = useRef<Position>({ current: 0, target: 0 });
   const modeProgressRef = useRef({ value: 0 });
   const modeTweenRef = useRef<gsap.core.Tween | null>(null);
-  const activeRef = useRef(0);
+  const activeSlotRef = useRef(0);
+  const activeProjectRef = useRef(0);
   const hoverRef = useRef(false);
   const crosshairButtonHoverRef = useRef(false);
   const hoveredSideRef = useRef<number | null>(null);
@@ -235,9 +282,10 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
   }, [isRtl]);
 
   useEffect(() => {
-    countRef.current = COUNT;
+    uniqueCountRef.current = UNIQUE_COUNT;
+    slotCountRef.current = SLOT_COUNT;
     projectsRef.current = projects;
-  }, [COUNT, projects]);
+  }, [UNIQUE_COUNT, SLOT_COUNT, projects]);
 
   // Magnetic snap helper: smoothly pulls the nearest slide into exact center when scrolling stops
   const scheduleMagneticSnap = useCallback((delay = SNAP_IDLE_MS) => {
@@ -251,7 +299,11 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
       const metrics = mode === "list" ? listMetricsRef.current : sliderMetricsRef.current;
       const position = mode === "list" ? listPosRef.current : sliderPosRef.current;
       const nearest = nearestIndex(position.target, metrics);
-      position.target = shortestTarget(metrics.centers[nearest], position.current, metrics.span);
+      position.target = shortestTarget(
+        metrics.centers[nearest] ?? 0,
+        position.current,
+        metrics.span,
+      );
     }, delay);
   }, []);
 
@@ -275,13 +327,18 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
     const velocity =
       mode === "list" ? listPos.target - listPos.current : sliderPos.target - sliderPos.current;
     const skew = clamp(velocity * 0.011, -3.5, 3.5);
-    const total = countRef.current;
+    const totalSlots = slotCountRef.current;
+    const uniqueCount = uniqueCountRef.current;
 
-    const activeFloat = activeFloatAt(activePosition, activeMetrics);
-    const nearest = nearestIndex(activePosition, activeMetrics);
-    if (nearest !== activeRef.current) {
-      activeRef.current = nearest;
-      setActiveIndex(nearest);
+    const activeSlotFloat = activeFloatAt(activePosition, activeMetrics);
+    const activeUniqueFloat = ((activeSlotFloat % uniqueCount) + uniqueCount) % uniqueCount;
+    const nearestSlot = nearestIndex(activePosition, activeMetrics);
+    const nearestProject = nearestSlot % uniqueCount;
+
+    activeSlotRef.current = nearestSlot;
+    if (nearestProject !== activeProjectRef.current) {
+      activeProjectRef.current = nearestProject;
+      setActiveIndex(nearestProject);
     }
 
     if (revealRef.current < 1 && revealStartRef.current > 0) {
@@ -294,13 +351,14 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
     const reveal = revealRef.current;
     const cardScale = 1 + (SLIDER_SCALE - 1) * progress;
 
-    for (let index = 0; index < total; index += 1) {
-      const frame = frameRefs.current[index];
+    // Position all visual slots (may be > uniqueCount for small N gap-free looping)
+    for (let slot = 0; slot < totalSlots; slot += 1) {
+      const frame = frameRefs.current[slot];
       if (!frame) continue;
 
-      const listOffset = wrap(listMetrics.centers[index] - listPos.current, listMetrics.span);
+      const listOffset = wrap((listMetrics.centers[slot] ?? 0) - listPos.current, listMetrics.span);
       const sliderOffset = wrap(
-        sliderMetrics.centers[index] - sliderPos.current,
+        (sliderMetrics.centers[slot] ?? 0) - sliderPos.current,
         sliderMetrics.span,
       );
       const x = sliderOffset * progress;
@@ -310,7 +368,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
         2,
       )}px), 0) scale(${cardScale.toFixed(4)})`;
 
-      const inner = innerRefs.current[index];
+      const inner = innerRefs.current[slot];
       if (inner) {
         const modeOffset = mode === "list" ? listOffset : sliderOffset;
         const normalized = clamp(
@@ -329,23 +387,31 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
           2,
         )}deg, ${skewY.toFixed(2)}deg)`;
       }
+    }
 
+    // Update unique Side Index items & Horizontal Wheel-Picker items (each unique project once)
+    const sliderSlotFloat = activeFloatAt(sliderPos.current, sliderMetrics);
+    const sliderUniqueFloat = ((sliderSlotFloat % uniqueCount) + uniqueCount) % uniqueCount;
+
+    for (let index = 0; index < uniqueCount; index += 1) {
       const side = sideRefs.current[index];
       if (side) {
         const baseOpacity =
-          hoveredSideRef.current === index ? 1 : circularOpacity(activeFloat, index, total);
+          hoveredSideRef.current === index ? 1 : circularOpacity(activeUniqueFloat, index, uniqueCount);
         const listVisibility = 1 - progress;
         side.style.opacity = (baseOpacity * reveal * listVisibility).toFixed(3);
         side.style.filter =
           reveal < 0.999 ? `blur(${((1 - reveal) * 8).toFixed(2)}px)` : "none";
       }
 
-      // Smooth flat horizontal wheel-picker synced frame-by-frame with slider position
       const wheelEl = wheelRefs.current[index];
       if (wheelEl) {
-        const sliderFloat = activeFloatAt(sliderPos.current, sliderMetrics);
         const signedDelta =
-          ((((index - sliderFloat) % total) + total + total / 2) % total) - total / 2;
+          uniqueCount === 1
+            ? 0
+            : ((((index - sliderUniqueFloat) % uniqueCount) + uniqueCount + uniqueCount / 2) %
+                uniqueCount) -
+              uniqueCount / 2;
         const absDist = Math.abs(signedDelta);
         const wheelStep = clamp(sliderMetrics.viewport * 0.145, 145, 220);
         const wx = signedDelta * wheelStep;
@@ -363,7 +429,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
     }
 
     // Keep crosshair hover accurate only AFTER preloader finishes
-    const activeFrame = frameRefs.current[nearest];
+    const activeFrame = frameRefs.current[nearestSlot];
     const ptr = pointerPosRef.current;
     let overActive = false;
     if (isPreloaderDone() && !dialogIsOpen()) {
@@ -383,23 +449,49 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
     }
   }, []);
 
+  // Recompute repeat factor & metrics whenever featured project count changes
   useIsomorphicLayoutEffect(() => {
     prefersReducedRef.current = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    const listMetrics = buildMetrics("list", window.innerWidth, window.innerHeight, countRef.current);
-    const sliderMetrics = buildMetrics("slider", window.innerWidth, window.innerHeight, countRef.current);
-    syncFrameSizes(frameRefs, countRef.current, window.innerWidth);
+    const neededRepeat = computeRepeatFactor(
+      UNIQUE_COUNT,
+      window.innerWidth,
+      window.innerHeight,
+    );
+    if (neededRepeat !== repeatFactor) {
+      setRepeatFactor(neededRepeat);
+      return;
+    }
+
+    const totalSlots = UNIQUE_COUNT * neededRepeat;
+    slotCountRef.current = totalSlots;
+    uniqueCountRef.current = UNIQUE_COUNT;
+
+    // Trim stale refs if project count decreased
+    frameRefs.current.length = totalSlots;
+    innerRefs.current.length = totalSlots;
+    sideRefs.current.length = UNIQUE_COUNT;
+    wheelRefs.current.length = UNIQUE_COUNT;
+
+    const clampedActive = Math.min(activeProjectRef.current, UNIQUE_COUNT - 1);
+    activeProjectRef.current = clampedActive;
+    activeSlotRef.current = clampedActive;
+    setActiveIndex(clampedActive);
+
+    const listMetrics = buildMetrics("list", window.innerWidth, window.innerHeight, totalSlots);
+    const sliderMetrics = buildMetrics("slider", window.innerWidth, window.innerHeight, totalSlots);
+    syncFrameSizes(frameRefs, totalSlots, window.innerWidth);
     listMetricsRef.current = listMetrics;
     sliderMetricsRef.current = sliderMetrics;
     listPosRef.current = {
-      current: listMetrics.centers[0],
-      target: listMetrics.centers[0],
+      current: listMetrics.centers[clampedActive] ?? 0,
+      target: listMetrics.centers[clampedActive] ?? 0,
     };
     sliderPosRef.current = {
-      current: sliderMetrics.centers[0],
-      target: sliderMetrics.centers[0],
+      current: sliderMetrics.centers[clampedActive] ?? 0,
+      target: sliderMetrics.centers[clampedActive] ?? 0,
     };
     viewRef.current = view;
     modeProgressRef.current.value = view === "slider" ? 1 : 0;
@@ -411,9 +503,8 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
     }
 
     paint(performance.now());
-    // Mount-only setup; view changes are handled by the morph effect below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paint]);
+  }, [UNIQUE_COUNT, repeatFactor, paint]);
 
   useEffect(() => {
     if (isPreloaderDone()) {
@@ -432,10 +523,10 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
   useEffect(() => {
     viewRef.current = view;
 
-    const active = activeRef.current;
+    const activeSlot = Math.min(activeSlotRef.current, slotCountRef.current - 1);
     const targetMetrics = view === "list" ? listMetricsRef.current : sliderMetricsRef.current;
     const position = view === "list" ? listPosRef.current : sliderPosRef.current;
-    const center = targetMetrics.centers[active];
+    const center = targetMetrics.centers[activeSlot] ?? 0;
     position.current = center;
     position.target = center;
 
@@ -482,25 +573,35 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
 
   useEffect(() => {
     const onResize = () => {
-      const active = activeRef.current;
-      const listMetrics = buildMetrics("list", window.innerWidth, window.innerHeight, countRef.current);
-      const sliderMetrics = buildMetrics("slider", window.innerWidth, window.innerHeight, countRef.current);
-      syncFrameSizes(frameRefs, countRef.current, window.innerWidth);
+      const neededRepeat = computeRepeatFactor(
+        uniqueCountRef.current,
+        window.innerWidth,
+        window.innerHeight,
+      );
+      if (neededRepeat !== repeatFactor) {
+        setRepeatFactor(neededRepeat);
+        return;
+      }
+      const totalSlots = slotCountRef.current;
+      const activeSlot = Math.min(activeSlotRef.current, totalSlots - 1);
+      const listMetrics = buildMetrics("list", window.innerWidth, window.innerHeight, totalSlots);
+      const sliderMetrics = buildMetrics("slider", window.innerWidth, window.innerHeight, totalSlots);
+      syncFrameSizes(frameRefs, totalSlots, window.innerWidth);
       listMetricsRef.current = listMetrics;
       sliderMetricsRef.current = sliderMetrics;
       listPosRef.current = {
-        current: listMetrics.centers[active],
-        target: listMetrics.centers[active],
+        current: listMetrics.centers[activeSlot] ?? 0,
+        target: listMetrics.centers[activeSlot] ?? 0,
       };
       sliderPosRef.current = {
-        current: sliderMetrics.centers[active],
-        target: sliderMetrics.centers[active],
+        current: sliderMetrics.centers[activeSlot] ?? 0,
+        target: sliderMetrics.centers[activeSlot] ?? 0,
       };
       paint(performance.now());
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [paint]);
+  }, [paint, repeatFactor]);
 
   useEffect(() => {
     const onWheel = (event: WheelEvent) => {
@@ -568,9 +669,9 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
       const metrics = mode === "list" ? listMetricsRef.current : sliderMetricsRef.current;
       const position = mode === "list" ? listPosRef.current : sliderPosRef.current;
       const from = nearestIndex(position.target, metrics);
-      const total = countRef.current;
+      const total = slotCountRef.current;
       const next = (from + direction + total) % total;
-      position.target = shortestTarget(metrics.centers[next], position.current, metrics.span);
+      position.target = shortestTarget(metrics.centers[next] ?? 0, position.current, metrics.span);
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -650,16 +751,40 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
     };
   }, [scheduleMagneticSnap]);
 
-  const goToProject = useCallback((index: number) => {
+  // Jump smoothly to the nearest visual slot matching a unique project index (0..N-1)
+  const goToProject = useCallback((projectIndex: number) => {
     const mode = viewRef.current;
     const metrics = mode === "list" ? listMetricsRef.current : sliderMetricsRef.current;
     const position = mode === "list" ? listPosRef.current : sliderPosRef.current;
-    position.target = shortestTarget(metrics.centers[index], position.current, metrics.span);
+    const uniqueCount = uniqueCountRef.current;
+    const totalSlots = slotCountRef.current;
+    let bestTarget = position.current;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    for (let slot = projectIndex; slot < totalSlots; slot += uniqueCount) {
+      const candidate = shortestTarget(metrics.centers[slot] ?? 0, position.current, metrics.span);
+      const distance = Math.abs(candidate - position.current);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestTarget = candidate;
+      }
+    }
+    position.target = bestTarget;
+  }, []);
+
+  const goToSlot = useCallback((slotIndex: number) => {
+    const mode = viewRef.current;
+    const metrics = mode === "list" ? listMetricsRef.current : sliderMetricsRef.current;
+    const position = mode === "list" ? listPosRef.current : sliderPosRef.current;
+    position.target = shortestTarget(
+      metrics.centers[slotIndex] ?? 0,
+      position.current,
+      metrics.span,
+    );
   }, []);
 
   const openProject = useCallback(
-    (index: number) => {
-      const project = projectsRef.current[index];
+    (projectIndex: number) => {
+      const project = projectsRef.current[projectIndex];
       if (!project) return;
       navigateWithTransition(router, `/projects/${project.slug}/`);
     },
@@ -668,7 +793,8 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
 
   const handleFrameClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
-    index: number,
+    slotIndex: number,
+    projectIndex: number,
   ) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (event.button !== 0) return;
@@ -678,10 +804,10 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
     }
 
     event.preventDefault();
-    if (event.detail === 0 || activeRef.current === index) {
-      openProject(index);
+    if (event.detail === 0 || activeSlotRef.current === slotIndex) {
+      openProject(projectIndex);
     } else {
-      goToProject(index);
+      goToSlot(slotIndex);
     }
   };
 
@@ -716,11 +842,11 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
   const openProjectText = t(ui.home.openProject);
   const mobileProjectTitle = t(activeProject.title);
 
-  // Crosshair visibility rules:
-  // - Desktop (hover capable & >=768px): square + label completely hidden unless hovering center card.
-  // - Mobile / Touch:
-  //   - Vertical mode ("list"): permanently show square + active project title (after preloader).
-  //   - Horizontal mode ("slider"): completely hide square & crosshair overlay.
+  // Dynamic split across start/end index columns for ANY N
+  const splitAt = Math.ceil(projects.length / 2);
+  const startItems = projects.slice(0, splitAt);
+  const endItems = projects.slice(splitAt);
+
   const showCrosshair =
     preloaderReady &&
     (isMobileOrTouch ? view === "list" : crosshairHover);
@@ -730,54 +856,64 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
     <section
       className="relative h-[100svh] max-h-screen select-none overflow-hidden bg-[var(--bg)] text-[var(--ink)]"
       data-home-aperture
+      data-featured-count={projects.length}
+      data-slot-count={SLOT_COUNT}
     >
       <h1 className="sr-only">
         {t(site.name)} — {t(site.role)}
       </h1>
 
-      {/* Vertical Side Indices (hidden cleanly in Horizontal / slider mode) */}
+      {/* Dynamic Vertical Side Indices (01..ceil(N/2) on start, rest on end) */}
       <SideIndex
-        projects={projects.slice(0, 5)}
+        projects={startItems}
         side="start"
         active={activeIndex}
         hidden={view === "slider"}
         sideRefs={sideRefs}
         hoveredSideRef={hoveredSideRef}
+        offset={0}
         onJump={goToProject}
       />
-      <SideIndex
-        projects={projects.slice(5)}
-        side="end"
-        active={activeIndex}
-        hidden={view === "slider"}
-        sideRefs={sideRefs}
-        hoveredSideRef={hoveredSideRef}
-        offset={5}
-        onJump={goToProject}
-      />
+      {endItems.length > 0 && (
+        <SideIndex
+          projects={endItems}
+          side="end"
+          active={activeIndex}
+          hidden={view === "slider"}
+          sideRefs={sideRefs}
+          hoveredSideRef={hoveredSideRef}
+          offset={splitAt}
+          onJump={goToProject}
+        />
+      )}
 
       <div
         ref={stageRef}
         className="relative z-0 h-full w-full touch-none overflow-hidden"
         aria-label={t(ui.home.indexLabel)}
       >
-        {projects.map((project, index) => {
-          const landscape = index % 2 === 0;
+        {visualSlots.map(({ project, projectIndex, slotIndex }) => {
+          const landscape = slotIndex % 2 === 0;
+          const coverSrc =
+            liveGallery?.[project.slug]?.cover ||
+            coversBySlug[project.slug] ||
+            PLACEHOLDER_COVER;
           return (
             <Link
-              key={project.slug}
+              key={`${project.slug}-slot-${slotIndex}`}
               href={`/projects/${project.slug}/`}
               ref={(node) => {
-                frameRefs.current[index] = node;
+                frameRefs.current[slotIndex] = node;
               }}
               data-view-transition="manual"
-              data-aperture-index={index}
-              onClick={(event) => handleFrameClick(event, index)}
+              data-aperture-index={slotIndex}
+              data-project-slug={project.slug}
+              onClick={(event) => handleFrameClick(event, slotIndex, projectIndex)}
               onPointerEnter={() => {
-                hoveredWheelRef.current = index;
+                hoveredWheelRef.current = projectIndex;
               }}
               onPointerLeave={() => {
-                if (hoveredWheelRef.current === index) hoveredWheelRef.current = null;
+                if (hoveredWheelRef.current === projectIndex) hoveredWheelRef.current = null;
               }}
               aria-label={`${t(project.title)} — ${t(ui.home.openProject)}`}
               className="absolute left-1/2 top-1/2 block cursor-pointer overflow-hidden bg-surface will-change-transform"
@@ -791,13 +927,13 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
             >
               <div
                 ref={(node) => {
-                  innerRefs.current[index] = node;
+                  innerRefs.current[slotIndex] = node;
                 }}
                 className="absolute -inset-[4%] will-change-transform"
                 style={{ transform: `scale(${APERTURE_SCALE})` }}
               >
                 <Image
-                  src={liveGallery?.[project.slug]?.cover || covers[index]}
+                  src={coverSrc}
                   alt=""
                   fill
                   unoptimized
@@ -806,7 +942,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
                       ? "(min-width: 1800px) 600px, 34vw"
                       : "(min-width: 1800px) 460px, 26vw"
                   }
-                  priority={index < 2}
+                  priority={slotIndex < 2}
                   draggable={false}
                   className="object-cover"
                 />
@@ -824,7 +960,6 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
         )}
         aria-hidden={!showCrosshair}
       >
-        {/* Inline SVG mask so the backdrop-filter shapes are clipped strictly to the glyph outlines */}
         <svg
           aria-hidden="true"
           width="0"
@@ -858,11 +993,10 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
         </svg>
 
         <div id="pixelCrosshair" className="relative h-0 w-0">
-          {/* Interactive 10x10 center square with per-pixel pure B/W backdrop filter */}
           <button
             type="button"
             tabIndex={showCrosshair ? 0 : -1}
-            onClick={() => openProject(activeRef.current)}
+            onClick={() => openProject(activeProjectRef.current)}
             onPointerEnter={() => preloaderReady && !isMobileOrTouch && setHover(true)}
             onPointerLeave={() => !isMobileOrTouch && setHover(false)}
             aria-label={openLabel}
@@ -871,7 +1005,6 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
               showCrosshair ? "pointer-events-auto" : "pointer-events-none",
             )}
           >
-            {/* Hollow 1px border frame using per-pixel grayscale -> invert -> contrast(999) */}
             <span
               aria-hidden="true"
               className="absolute inset-0"
@@ -882,7 +1015,6 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
                   "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 1px, 1px 1px, 1px calc(100% - 1px), calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) 1px, 0% 1px)",
               }}
             />
-            {/* Hover solid fill using the exact same per-pixel pure B/W backdrop filter */}
             <span
               aria-hidden="true"
               className="absolute inset-0"
@@ -896,7 +1028,6 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
             />
           </button>
 
-          {/* Per-pixel pure B/W label (Desktop hover: "OPEN PROJECT" · Mobile vertical: active project title) */}
           <div className="pointer-events-none absolute start-full top-1/2 h-[32px] w-[260px] -translate-y-1/2 overflow-hidden ps-3">
             <div
               className="h-[32px] w-[260px] will-change-transform"
@@ -921,7 +1052,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
         </div>
       </div>
 
-      {/* Minimal Flat Horizontal Wheel-Picker (Horizontal / slider mode) */}
+      {/* Minimal Flat Horizontal Wheel-Picker (each unique featured project once) */}
       <div
         className={cn(
           "pointer-events-none fixed inset-x-0 bottom-14 z-30 flex justify-center transition-opacity duration-500 ease-editorial sm:bottom-10 lg:bottom-8",
@@ -959,7 +1090,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
               style={{ transform: "translate3d(-50%, -50%, 0)" }}
             >
               <span className="font-mono text-[9.5px] tracking-[0.06em] opacity-60">
-                {String(project.order).padStart(2, "0")}/
+                {String(index + 1).padStart(2, "0")}/
               </span>
               <span
                 className={cn(
@@ -1001,14 +1132,20 @@ function SideIndex({
   onJump,
 }: SideIndexProps) {
   const { t } = useLanguage();
+  const rangeStart = String(offset + 1).padStart(2, "0");
+  const rangeEnd = String(offset + items.length).padStart(2, "0");
+  const rowHeightClass =
+    items.length > 6 ? "h-auto py-1" : "h-[11vh]";
 
   return (
     <aside
+      data-side-index={side}
       className={cn(
-        "pointer-events-none fixed inset-y-0 z-20 hidden h-screen flex-col justify-between py-[12vh] lg:flex",
+        "pointer-events-none fixed inset-y-0 z-20 hidden h-screen flex-col py-[12vh] lg:flex",
+        items.length === 1 ? "justify-center" : "justify-between",
         side === "start" ? "start-[7.7vw]" : "end-[7.7vw]",
       )}
-      aria-label={side === "start" ? "01–05" : "06–10"}
+      aria-label={`${rangeStart}–${rangeEnd}`}
       aria-hidden={hidden}
     >
       {items.map((project, itemIndex) => {
@@ -1018,7 +1155,8 @@ function SideIndex({
           <div
             key={project.slug}
             className={cn(
-              "flex h-[11vh] items-center",
+              "flex items-center",
+              rowHeightClass,
               side === "start" ? "justify-start" : "justify-end",
             )}
           >
@@ -1045,7 +1183,7 @@ function SideIndex({
               )}
             >
               <span className="w-[8.2vw] shrink-0 text-start font-mono text-[clamp(9px,0.68vw,11px)] tracking-[0.06em]">
-                {String(project.order).padStart(2, "0")}/
+                {String(index + 1).padStart(2, "0")}/
               </span>
               <span
                 className={cn(

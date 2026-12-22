@@ -2,7 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useContent } from "@/context/ContentContext";
-import type { AboutContent, ContentOverrides, Localized, SiteSettingsContent } from "@/data/types";
+import type {
+  AboutContent,
+  ContentOverrides,
+  Localized,
+  PortraitPhoto,
+  SeoSettingsContent,
+  SiteSettingsContent,
+} from "@/data/types";
 import { cn } from "@/lib/cn";
 
 type EditLang = "fa" | "en" | "ar";
@@ -31,6 +38,37 @@ function setLoc(loc: Localized | undefined, lang: EditLang, value: string): Loca
   return next;
 }
 
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("خطا در خواندن فایل."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function readClientImageDims(dataUrl: string): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () =>
+      resolve(
+        img.naturalWidth > 0 && img.naturalHeight > 0
+          ? { width: img.naturalWidth, height: img.naturalHeight }
+          : null,
+      );
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
+
+function portraitModeLabel(portrait?: PortraitPhoto | null): string {
+  if (!portrait?.width || !portrait?.height) return "تشخیص خودکار هنگام بارگذاری";
+  const ratio = portrait.width / portrait.height;
+  if (ratio > 1.15) return `افقی (${portrait.width}×${portrait.height}) — کادر سینمایی بالای متن`;
+  if (ratio >= 0.88) return `مربعی (${portrait.width}×${portrait.height}) — کادر کنار متن`;
+  return `عمودی (${portrait.width}×${portrait.height}) — پرتره کنار متن`;
+}
+
 export default function AdminSiteCMS({
   onUnauthorized,
 }: {
@@ -40,16 +78,22 @@ export default function AdminSiteCMS({
   const [editLang, setEditLang] = useState<EditLang>("fa");
   const [siteDraft, setSiteDraft] = useState<SiteSettingsContent | null>(null);
   const [aboutDraft, setAboutDraft] = useState<AboutContent | null>(null);
+  const [seoDraft, setSeoDraft] = useState<SeoSettingsContent | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploadingOg, setUploadingOg] = useState(false);
+  const [uploadingPortrait, setUploadingPortrait] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const ogInputRef = useRef<HTMLInputElement>(null);
+  const portraitInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setSiteDraft(JSON.parse(JSON.stringify(content.site)) as SiteSettingsContent);
     setAboutDraft(JSON.parse(JSON.stringify(content.about)) as AboutContent);
+    setSeoDraft(JSON.parse(JSON.stringify(content.seo)) as SeoSettingsContent);
     setDirty(false);
-  }, [content.site, content.about]);
+  }, [content.site, content.about, content.seo]);
 
   const updateSite = <K extends keyof SiteSettingsContent>(
     key: K,
@@ -66,8 +110,17 @@ export default function AdminSiteCMS({
     setMessage(null);
   };
 
+  const updateSeo = <K extends keyof SeoSettingsContent>(
+    key: K,
+    value: SeoSettingsContent[K],
+  ) => {
+    setSeoDraft((prev) => (prev ? { ...prev, [key]: value } : prev));
+    setDirty(true);
+    setMessage(null);
+  };
+
   const handleSave = async () => {
-    if (!siteDraft || !aboutDraft) return;
+    if (!siteDraft || !aboutDraft || !seoDraft) return;
     setSaving(true);
     setMessage(null);
     try {
@@ -77,6 +130,7 @@ export default function AdminSiteCMS({
         body: JSON.stringify({
           site: siteDraft,
           about: aboutDraft,
+          seo: seoDraft,
         }),
       });
       if (res.status === 401) {
@@ -87,11 +141,157 @@ export default function AdminSiteCMS({
       if (!res.ok || !json.content) throw new Error(json.message || "خطا در ذخیره تنظیمات.");
       applyOverrides(json.content);
       setDirty(false);
-      setMessage({ kind: "ok", text: "تنظیمات سایت و متن درباره/تماس ذخیره و فعال شد." });
+      setMessage({
+        kind: "ok",
+        text: "تنظیمات سایت، سئو، بنر شبکه‌های اجتماعی و متن درباره/تماس ذخیره و فعال شد.",
+      });
     } catch (err) {
       setMessage({ kind: "err", text: err instanceof Error ? err.message : "خطا در ذخیره." });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleUploadOgBanner = async (file: File | null) => {
+    if (!file) return;
+    const ext = file.name.toLowerCase();
+    if (file.type === "image/svg+xml" || ext.endsWith(".svg")) {
+      setMessage({
+        kind: "err",
+        text: "فرمت SVG برای پیش‌نمایش تلگرام و واتساپ پشتیبانی نمی‌شود. لطفاً JPG یا PNG (۱۲۰۰×۶۳۰) آپلود کنید.",
+      });
+      if (ogInputRef.current) ogInputRef.current.value = "";
+      return;
+    }
+    if (!["image/jpeg", "image/jpg", "image/png"].includes(file.type) && !/\.(jpe?g|png)$/i.test(ext)) {
+      setMessage({
+        kind: "err",
+        text: "بنر اشتراک‌گذاری فقط باید با فرمت JPG یا PNG باشد.",
+      });
+      if (ogInputRef.current) ogInputRef.current.value = "";
+      return;
+    }
+    setUploadingOg(true);
+    setMessage(null);
+    try {
+      const dataUrl = await fileToDataUrl(file);
+      const res = await fetch("/api/admin/site/og-banner", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename: file.name, dataUrl }),
+      });
+      if (res.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      const json = (await res.json()) as {
+        content?: ContentOverrides;
+        asset?: { src: string; width: number; height: number; type: "image/jpeg" | "image/png"; updatedAt: string };
+        message?: string;
+      };
+      if (!res.ok || !json.content || !json.asset) {
+        throw new Error(json.message || "آپلود بنر ناموفق بود.");
+      }
+      applyOverrides(json.content);
+      setMessage({
+        kind: "ok",
+        text: `بنر اشتراک‌گذاری (${json.asset.width}×${json.asset.height}) آپلود و بلافاصله در متاتگ‌های سرور فعال شد.`,
+      });
+    } catch (err) {
+      setMessage({ kind: "err", text: err instanceof Error ? err.message : "خطا در آپلود بنر." });
+    } finally {
+      setUploadingOg(false);
+      if (ogInputRef.current) ogInputRef.current.value = "";
+    }
+  };
+
+  const handleDeleteOgBanner = async () => {
+    if (!window.confirm("بنر اختصاصی حذف و به تصویر پیش‌فرض سایت بازگردانده شود؟")) return;
+    setUploadingOg(true);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/admin/site/og-banner", { method: "DELETE" });
+      if (res.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      const json = (await res.json()) as { content?: ContentOverrides; message?: string };
+      if (!res.ok || !json.content) throw new Error(json.message || "خطا در حذف بنر.");
+      applyOverrides(json.content);
+      setMessage({ kind: "ok", text: "بنر اختصاصی حذف شد و تصویر پیش‌فرض (/og.png) فعال است." });
+    } catch (err) {
+      setMessage({ kind: "err", text: err instanceof Error ? err.message : "خطا." });
+    } finally {
+      setUploadingOg(false);
+    }
+  };
+
+  const handleUploadPortrait = async (file: File | null) => {
+    if (!file) return;
+    if (file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg")) {
+      setMessage({
+        kind: "err",
+        text: "برای تصویر پرتره، لطفاً فایل JPG، PNG، WebP یا AVIF آپلود کنید.",
+      });
+      if (portraitInputRef.current) portraitInputRef.current.value = "";
+      return;
+    }
+    setUploadingPortrait(true);
+    setMessage(null);
+    try {
+      const dataUrl = await fileToDataUrl(file);
+      const clientDims = await readClientImageDims(dataUrl);
+      const res = await fetch("/api/admin/site/portrait", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename: file.name,
+          dataUrl,
+          width: clientDims?.width,
+          height: clientDims?.height,
+        }),
+      });
+      if (res.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      const json = (await res.json()) as {
+        content?: ContentOverrides;
+        asset?: { src: string; width?: number; height?: number };
+        message?: string;
+      };
+      if (!res.ok || !json.content) throw new Error(json.message || "آپلود تصویر پرتره ناموفق بود.");
+      applyOverrides(json.content);
+      setMessage({
+        kind: "ok",
+        text: "تصویر صفحه درباره آپلود و بلافاصله فعال شد. چیدمان صفحه به صورت هوشمند با نسبت تصویر تطبیق می‌یابد.",
+      });
+    } catch (err) {
+      setMessage({ kind: "err", text: err instanceof Error ? err.message : "خطا در آپلود پرتره." });
+    } finally {
+      setUploadingPortrait(false);
+      if (portraitInputRef.current) portraitInputRef.current.value = "";
+    }
+  };
+
+  const handleDeletePortrait = async () => {
+    if (!window.confirm("تصویر پرتره از صفحه درباره حذف شود؟")) return;
+    setUploadingPortrait(true);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/admin/site/portrait", { method: "DELETE" });
+      if (res.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      const json = (await res.json()) as { content?: ContentOverrides; message?: string };
+      if (!res.ok || !json.content) throw new Error(json.message || "خطا در حذف تصویر.");
+      applyOverrides(json.content);
+      setMessage({ kind: "ok", text: "تصویر پرتره حذف شد و صفحه درباره با چیدمان متنی دو‌ستونه نمایش داده می‌شود." });
+    } catch (err) {
+      setMessage({ kind: "err", text: err instanceof Error ? err.message : "خطا." });
+    } finally {
+      setUploadingPortrait(false);
     }
   };
 
@@ -148,7 +348,7 @@ export default function AdminSiteCMS({
   const handleResetAll = async () => {
     if (
       !window.confirm(
-        "همه تغییرات متنی (سایت، درباره، پروژه‌ها و فیلموگرافی) به پیش‌فرض کد بازگردانده شود؟",
+        "همه تغییرات متنی (سایت، سئو، درباره، پروژه‌ها و فیلموگرافی) به پیش‌فرض کد بازگردانده شود؟",
       )
     ) {
       return;
@@ -175,14 +375,25 @@ export default function AdminSiteCMS({
 
   const dir = editLang === "en" ? "ltr" : "rtl";
 
-  if (!siteDraft || !aboutDraft) return null;
+  if (!siteDraft || !aboutDraft || !seoDraft) return null;
+
+  const activeOgSrc = seoDraft.ogImage
+    ? `${seoDraft.ogImage}${seoDraft.ogImageUpdatedAt ? `?v=${encodeURIComponent(seoDraft.ogImageUpdatedAt)}` : ""}`
+    : "/og.png";
+  const displayDomain = (() => {
+    try {
+      return new URL(siteDraft.url || "https://ahmadsaeid.ir").host;
+    } catch {
+      return "ahmadsaeid.ir";
+    }
+  })();
 
   return (
     <div className="space-y-5">
       {/* Header action bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] bg-[var(--surface)]/50 p-3.5">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-[14px] font-medium">درباره، تماس و تنظیمات سایت</h2>
+          <h2 className="text-[14px] font-medium">درباره، تماس و تنظیمات سایت و سئو</h2>
           <div className="flex items-center gap-1">
             {LANG_TABS.map((lt) => (
               <button
@@ -229,6 +440,172 @@ export default function AdminSiteCMS({
           {message.text}
         </div>
       )}
+
+      {/* SEO, Google/Bing Verification & Telegram Social Preview Banner */}
+      <section className="space-y-4 border border-[var(--hairline)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-[13px] font-medium">سئو، تأیید گوگل/بینگ و بنر اشتراک‌گذاری (تلگرام / واتساپ / لینکدین)</h3>
+            <p className="mt-0.5 text-[11.5px] text-[var(--ink-muted)]">
+              این متاتگ‌ها مستقیم توسط سرور داخل HTML خام تزریق می‌شوند؛ بنابراین ربات‌های تلگرام، واتساپ، گوگل و بینگ بدون اجرای جاوااسکریپت آن‌ها را می‌خوانند.
+            </p>
+          </div>
+          <a
+            href="/sitemap.xml"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="border border-[var(--hairline)] px-2.5 py-1 text-[11px] text-[var(--ink-secondary)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
+          >
+            مشاهده sitemap.xml ↗
+          </a>
+        </div>
+
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)]">
+          <div className="space-y-4">
+            {/* Search Console Verification */}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="block text-[11px] text-[var(--ink-secondary)]">
+                  توکن تأیید گوگل (<code className="font-mono text-[10px]">google-site-verification</code>)
+                </span>
+                <input
+                  dir="ltr"
+                  type="text"
+                  placeholder="مثلاً: aBcDeFg12345..."
+                  value={seoDraft.googleVerification}
+                  onChange={(e) => updateSeo("googleVerification", e.target.value)}
+                  className={cn(INPUT_CLS, "font-mono text-[11.5px]")}
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="block text-[11px] text-[var(--ink-secondary)]">
+                  توکن تأیید بینگ (<code className="font-mono text-[10px]">msvalidate.01</code>)
+                </span>
+                <input
+                  dir="ltr"
+                  type="text"
+                  placeholder="مثلاً: 1A2B3C4D5E6F..."
+                  value={seoDraft.bingVerification}
+                  onChange={(e) => updateSeo("bingVerification", e.target.value)}
+                  className={cn(INPUT_CLS, "font-mono text-[11.5px]")}
+                />
+              </label>
+            </div>
+            <p className="border-r-2 border-[var(--hairline)] pr-3 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+              راهنما: در Google Search Console یا Bing Webmaster Tools روش تأیید «HTML tag» را انتخاب کنید و فقط مقدار داخل{" "}
+              <code className="font-mono text-[10px]">content=&quot;...&quot;</code> (یا کل تگ متا) را اینجا قرار دهید و ذخیره کنید. نیازی به بیلد مجدد نیست.
+            </p>
+
+            {/* Default OG Title & Description */}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="block text-[11px] text-[var(--ink-secondary)]">
+                  عنوان پیش‌نمایش لینک (<code className="font-mono text-[10px]">og:title</code>)
+                </span>
+                <input
+                  dir="ltr"
+                  type="text"
+                  value={seoDraft.ogTitle}
+                  onChange={(e) => updateSeo("ogTitle", e.target.value)}
+                  className={INPUT_CLS}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="block text-[11px] text-[var(--ink-secondary)]">
+                  متن جایگزین بنر (<code className="font-mono text-[10px]">og:image:alt</code>)
+                </span>
+                <input
+                  dir="ltr"
+                  type="text"
+                  value={seoDraft.ogImageAlt}
+                  onChange={(e) => updateSeo("ogImageAlt", e.target.value)}
+                  className={INPUT_CLS}
+                />
+              </label>
+            </div>
+
+            <label className="block space-y-1">
+              <span className="block text-[11px] text-[var(--ink-secondary)]">
+                توضیحات پیش‌نمایش لینک (<code className="font-mono text-[10px]">og:description</code>)
+              </span>
+              <textarea
+                dir="ltr"
+                rows={2}
+                value={seoDraft.ogDescription}
+                onChange={(e) => updateSeo("ogDescription", e.target.value)}
+                className={INPUT_CLS}
+              />
+            </label>
+
+            {/* OG Banner Upload Controls */}
+            <div className="flex flex-wrap items-center gap-2 border border-[var(--hairline)] p-3">
+              <input
+                ref={ogInputRef}
+                type="file"
+                accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                className="hidden"
+                onChange={(e) => void handleUploadOgBanner(e.target.files?.[0] ?? null)}
+              />
+              <button
+                type="button"
+                disabled={uploadingOg}
+                onClick={() => ogInputRef.current?.click()}
+                className="border border-[var(--ink)] px-3 py-1.5 text-[12px] hover:bg-[var(--ink)] hover:text-[var(--bg)] disabled:opacity-50"
+              >
+                {uploadingOg ? "در حال آپلود…" : seoDraft.ogImage ? "تغییر بنر اشتراک‌گذاری" : "آپلود بنر اشتراک‌گذاری (JPG/PNG)"}
+              </button>
+              {seoDraft.ogImage && (
+                <button
+                  type="button"
+                  disabled={uploadingOg}
+                  onClick={() => void handleDeleteOgBanner()}
+                  className="border border-[var(--hairline)] px-3 py-1.5 text-[12px] text-red-500 hover:border-red-500"
+                >
+                  بازگشت به پیش‌فرض
+                </button>
+              )}
+              <span className="text-[11px] text-[var(--ink-muted)]">
+                ابعاد پیشنهادی: <span dir="ltr" className="font-mono">1200×630</span> · فقط JPG یا PNG (SVG برای تلگرام پذیرفته نمی‌شود)
+              </span>
+            </div>
+          </div>
+
+          {/* Live Telegram-Style Link Preview Mockup */}
+          <div className="flex flex-col justify-between border border-[var(--hairline)] bg-[var(--surface)]/40 p-4">
+            <div>
+              <div className="mb-2.5 flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
+                <span>پیش‌نمایش زنده در تلگرام و واتساپ</span>
+                <span dir="ltr" className="font-mono text-[10px]">
+                  {seoDraft.ogImageWidth || 1200}×{seoDraft.ogImageHeight || 630}
+                </span>
+              </div>
+              <div dir="ltr" className="border-l-2 border-[var(--ink)] bg-[var(--bg)] p-3">
+                <p className="font-mono text-[10.5px] uppercase tracking-[0.04em] text-[var(--ink-muted)]">
+                  {displayDomain}
+                </p>
+                <p className="mt-1 line-clamp-1 text-[13px] font-medium text-[var(--ink)]">
+                  {seoDraft.ogTitle || "Ahmad Saeed — Executive Producer & Format Creator"}
+                </p>
+                <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-relaxed text-[var(--ink-secondary)]">
+                  {seoDraft.ogDescription}
+                </p>
+                <div className="mt-2.5 aspect-[1200/630] w-full overflow-hidden border border-[var(--hairline)] bg-[var(--surface)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={activeOgSrc}
+                    alt={seoDraft.ogImageAlt || "Social share preview"}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              </div>
+            </div>
+            <p className="mt-2.5 text-[10.5px] text-[var(--ink-muted)]">
+              برای صفحات پروژه‌ها، در صورت داشتن کاور JPG/PNG اختصاصی، همان کاور به صورت خودکار نمایش داده می‌شود و در غیر این صورت این بنر استفاده خواهد شد.
+            </p>
+          </div>
+        </div>
+      </section>
 
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Site Settings */}
@@ -320,8 +697,97 @@ export default function AdminSiteCMS({
           </label>
         </section>
 
-        {/* Contact & Backup */}
+        {/* Portrait Photo + Contact & Backup */}
         <div className="space-y-5">
+          <section className="space-y-3 border border-[var(--hairline)] p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[13px] font-medium">تصویر صفحه درباره (Portrait Photo)</h3>
+              <span className="text-[10.5px] text-[var(--ink-muted)]">JPG / PNG / WebP / AVIF</span>
+            </div>
+
+            {aboutDraft.portrait?.src ? (
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                <div className="w-28 shrink-0 overflow-hidden border border-[var(--hairline)] bg-[var(--surface)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={aboutDraft.portrait.src}
+                    alt={getLoc(aboutDraft.portrait.alt, "fa") || "تصویر صفحه درباره"}
+                    className="block max-h-36 w-full object-cover object-top"
+                  />
+                </div>
+                <div className="min-w-0 flex-1 space-y-2">
+                  <p className="text-[11px] text-[var(--ink-secondary)]">
+                    {portraitModeLabel(aboutDraft.portrait)}
+                  </p>
+                  <label className="block space-y-1">
+                    <span className="block text-[10.5px] text-[var(--ink-muted)]">
+                      متن جایگزین (Alt — {LANG_TABS.find((x) => x.id === editLang)?.label})
+                    </span>
+                    <input
+                      dir={dir}
+                      type="text"
+                      placeholder="توضیح کوتاه تصویر"
+                      value={getLoc(aboutDraft.portrait.alt, editLang)}
+                      onChange={(e) =>
+                        updateAbout("portrait", {
+                          ...aboutDraft.portrait!,
+                          alt: setLoc(aboutDraft.portrait?.alt, editLang, e.target.value),
+                        })
+                      }
+                      className={INPUT_CLS}
+                    />
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      ref={portraitInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif"
+                      className="hidden"
+                      onChange={(e) => void handleUploadPortrait(e.target.files?.[0] ?? null)}
+                    />
+                    <button
+                      type="button"
+                      disabled={uploadingPortrait}
+                      onClick={() => portraitInputRef.current?.click()}
+                      className="border border-[var(--ink)] px-2.5 py-1 text-[11.5px] hover:bg-[var(--ink)] hover:text-[var(--bg)]"
+                    >
+                      {uploadingPortrait ? "در حال آپلود…" : "جایگزینی تصویر"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={uploadingPortrait}
+                      onClick={() => void handleDeletePortrait()}
+                      className="border border-[var(--hairline)] px-2.5 py-1 text-[11.5px] text-red-500 hover:border-red-500"
+                    >
+                      حذف تصویر
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2.5 border border-dashed border-[var(--hairline)] p-4 text-center">
+                <p className="text-[11.5px] text-[var(--ink-muted)]">
+                  هنوز تصویری آپلود نشده است. در این حالت صفحه درباره با چیدمان دو‌ستونه متنی نمایش داده می‌شود.
+                </p>
+                <input
+                  ref={portraitInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif"
+                  className="hidden"
+                  onChange={(e) => void handleUploadPortrait(e.target.files?.[0] ?? null)}
+                />
+                <button
+                  type="button"
+                  disabled={uploadingPortrait}
+                  onClick={() => portraitInputRef.current?.click()}
+                  className="border border-[var(--ink)] px-3 py-1.5 text-[12px] hover:bg-[var(--ink)] hover:text-[var(--bg)]"
+                >
+                  {uploadingPortrait ? "در حال آپلود…" : "+ آپلود تصویر پرتره (حداکثر ۱۲ مگابایت)"}
+                </button>
+              </div>
+            )}
+          </section>
+
           <section className="space-y-4 border border-[var(--hairline)] p-4">
             <h3 className="text-[13px] font-medium">بخش تماس (ادغام‌شده در پنجره درباره)</h3>
 
@@ -411,7 +877,7 @@ export default function AdminSiteCMS({
           <section className="space-y-3 border border-[var(--hairline)] p-4">
             <h3 className="text-[13px] font-medium">پشتیبان‌گیری و بازنشانی</h3>
             <p className="text-[11.5px] leading-relaxed text-[var(--ink-muted)]">
-              تمامی تنظیمات متنی (<code className="font-mono text-[10.5px]">content.json</code>) و چیدمان گالری (<code className="font-mono text-[10.5px]">gallery.json</code>) را به صورت یک فایل JSON خروجی بگیرید یا بازیابی کنید.
+              تمامی تنظیمات متنی و سئو (<code className="font-mono text-[10.5px]">content.json</code>) و چیدمان گالری (<code className="font-mono text-[10.5px]">gallery.json</code>) را به صورت یک فایل JSON خروجی بگیرید یا بازیابی کنید.
             </p>
             <div className="flex flex-wrap gap-2">
               <button

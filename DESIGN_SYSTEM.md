@@ -1,4 +1,4 @@
-# DESIGN SYSTEM — AHMAD SAEED (V6)
+# DESIGN SYSTEM — AHMAD SAEED (V6.1)
 
 Stark editorial minimalism for a bilingual EN / AR executive producer and format creator, with a gated Persian producer preview and a matching unlinked `/admin/` studio panel. The site behaves like a printed portfolio and darkroom aperture: neutral surfaces, restrained typography, hairline rules, and imagery treated as exhibits.
 
@@ -47,8 +47,9 @@ All webfonts are bundled locally under `src/app/fonts/` and loaded via `next/fon
 - Languages: `EN / عربي / فارسی`, controlled by `ENABLE_PERSIAN_PREVIEW` in `src/data/site.ts`.
 - English and Arabic strictly preserve the public identity **Ahmad Saeed / أحمد سعيد**.
 - Persian preview copy lives exclusively in `src/data/fa.ts` and client UI.
-- Static HTML metadata, `sitemap.xml`, `robots.txt`, and `og.png` remain English / Arabic only.
-- `/admin/` is unlinked from public navigation, disallowed in `robots.txt`, and served with `X-Robots-Tag: noindex, nofollow`.
+- Static HTML metadata, server-injected Open Graph / Twitter Cards, JSON-LD (`WebSite` + `Person`), dynamic `sitemap.xml`, `robots.txt`, and `og.png` remain strictly English / Arabic only (zero Persian name or private orgs).
+- Google (`google-site-verification`) and Bing (`msvalidate.01`) tokens are injected server-side into raw HTML `<head>` for zero-redeploy verification.
+- `/admin/` is unlinked from public navigation, disallowed in `robots.txt`, excluded from `/sitemap.xml`, and served with `X-Robots-Tag: noindex, nofollow`.
 
 ---
 

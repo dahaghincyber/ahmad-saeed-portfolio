@@ -4,6 +4,8 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { resolveAttribution, SOURCE_COOKIE } from "./attribution.mjs";
 import {
+  createCustomProject,
+  deleteCustomProject,
   exportFullBackup,
   readContentOverrides,
   resetContentSection,
@@ -20,6 +22,13 @@ import {
   saveUploadedImage,
 } from "./gallery.mjs";
 import { extractClientIp, resolveRequestGeo } from "./geoip.mjs";
+import {
+  deleteOgBannerFiles,
+  deletePortraitFiles,
+  saveOgBannerUpload,
+  savePortraitUpload,
+} from "./media-utils.mjs";
+import { generateSitemapXml, injectSeoHead } from "./seo.mjs";
 import {
   ALLOWED_DAYS,
   buildAdminCookieHeader,
@@ -236,6 +245,41 @@ function findStaticFile(candidate) {
     }
   }
   return null;
+}
+
+function serveHtmlWithSeo(req, res, filePath, { urlPath, status = 200, cacheControl = "no-cache", extraHeaders = {} }) {
+  let html;
+  try {
+    html = fs.readFileSync(filePath, "utf8");
+  } catch {
+    sendText(res, 500, "Unable to read file");
+    return;
+  }
+  const injected = injectSeoHead(html, { urlPath });
+  const rawBuffer = Buffer.from(injected, "utf8");
+  const acceptEncoding = String(req.headers["accept-encoding"] || "");
+  const shouldGzip = acceptEncoding.includes("gzip");
+  const headers = {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": cacheControl,
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "SAMEORIGIN",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    ...extraHeaders,
+  };
+  if (shouldGzip) {
+    const gz = zlib.gzipSync(rawBuffer, { level: 6 });
+    headers["Content-Encoding"] = "gzip";
+    headers["Vary"] = "Accept-Encoding";
+    headers["Content-Length"] = String(gz.length);
+    res.writeHead(status, headers);
+    res.end(req.method === "HEAD" ? undefined : gz);
+    return;
+  }
+  headers["Content-Length"] = String(rawBuffer.length);
+  res.writeHead(status, headers);
+  res.end(req.method === "HEAD" ? undefined : rawBuffer);
 }
 
 function serveFile(req, res, filePath, { cacheControl, status = 200, extraHeaders = {} }) {
@@ -478,6 +522,114 @@ async function handleApi(req, res, reqUrl) {
     return;
   }
 
+  // Admin custom project create / delete
+  if (method === "POST" && pathname === "/api/admin/projects") {
+    if (!requireAdmin(req, res)) return;
+    const body = await readJsonBody(req, 256 * 1024);
+    try {
+      const created = createCustomProject(body);
+      sendJson(res, 201, { ok: true, ...created });
+    } catch (err) {
+      sendJson(res, 400, { error: "create_failed", message: err.message });
+    }
+    return;
+  }
+
+  const deleteProjectMatch = pathname.match(/^\/api\/admin\/projects\/([a-z0-9-]+)$/);
+  if (method === "DELETE" && deleteProjectMatch) {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const content = deleteCustomProject(deleteProjectMatch[1]);
+      sendJson(res, 200, { ok: true, content });
+    } catch (err) {
+      sendJson(res, 400, { error: "delete_failed", message: err.message });
+    }
+    return;
+  }
+
+  // Admin Site Assets: OG Social Share Banner (JPG/PNG only)
+  if (method === "POST" && pathname === "/api/admin/site/og-banner") {
+    if (!requireAdmin(req, res)) return;
+    const body = await readJsonBody(req, 18 * 1024 * 1024);
+    try {
+      const asset = saveOgBannerUpload({
+        filename: body?.filename,
+        dataUrl: body?.dataUrl,
+      });
+      const content = saveContentOverrides({
+        seo: {
+          ogImage: asset.src,
+          ogImageWidth: asset.width,
+          ogImageHeight: asset.height,
+          ogImageType: asset.type,
+          ogImageUpdatedAt: asset.updatedAt,
+        },
+      });
+      sendJson(res, 201, { ok: true, asset, content });
+    } catch (err) {
+      sendJson(res, 400, { error: "upload_failed", message: err.message });
+    }
+    return;
+  }
+
+  if (method === "DELETE" && pathname === "/api/admin/site/og-banner") {
+    if (!requireAdmin(req, res)) return;
+    try {
+      deleteOgBannerFiles();
+      const content = saveContentOverrides({
+        seo: { ogImage: null },
+      });
+      sendJson(res, 200, { ok: true, content });
+    } catch (err) {
+      sendJson(res, 400, { error: "delete_failed", message: err.message });
+    }
+    return;
+  }
+
+  // Admin Site Assets: Producer Portrait Photo (JPG/PNG/WebP/AVIF)
+  if (method === "POST" && pathname === "/api/admin/site/portrait") {
+    if (!requireAdmin(req, res)) return;
+    const body = await readJsonBody(req, 18 * 1024 * 1024);
+    try {
+      const asset = savePortraitUpload({
+        filename: body?.filename,
+        dataUrl: body?.dataUrl,
+        widthHint: body?.width,
+        heightHint: body?.height,
+      });
+      const current = readContentOverrides();
+      const prevAlt = current.about?.portrait?.alt;
+      const portrait = {
+        src: asset.src,
+        ...(asset.width ? { width: asset.width } : {}),
+        ...(asset.height ? { height: asset.height } : {}),
+        ...(prevAlt ? { alt: prevAlt } : {}),
+      };
+      const content = saveContentOverrides({
+        about: { portrait },
+      });
+      sendJson(res, 201, { ok: true, asset, content });
+    } catch (err) {
+      sendJson(res, 400, { error: "upload_failed", message: err.message });
+    }
+    return;
+  }
+
+  if (method === "DELETE" && pathname === "/api/admin/site/portrait") {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const current = readContentOverrides();
+      deletePortraitFiles(current.about?.portrait?.src);
+      const content = saveContentOverrides({
+        about: { portrait: null },
+      });
+      sendJson(res, 200, { ok: true, content });
+    } catch (err) {
+      sendJson(res, 400, { error: "delete_failed", message: err.message });
+    }
+    return;
+  }
+
   if (method === "GET" && pathname === "/api/admin/backup") {
     if (!requireAdmin(req, res)) return;
     const snapshot = exportFullBackup();
@@ -572,6 +724,18 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    // Dynamic sitemap.xml (includes custom admin-created projects, excludes /admin/)
+    if (pathname === "/sitemap.xml") {
+      const xml = generateSitemapXml();
+      res.writeHead(200, {
+        "Content-Type": "application/xml; charset=utf-8",
+        "Cache-Control": "no-cache",
+        "X-Content-Type-Options": "nosniff",
+      });
+      res.end(req.method === "HEAD" ? undefined : xml);
+      return;
+    }
+
     // Uploaded media files
     if (pathname.startsWith("/uploads/")) {
       const rel = pathname.slice("/uploads".length);
@@ -591,7 +755,26 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const filePath = findStaticFile(candidate);
+    let filePath = findStaticFile(candidate);
+    let isDynamicProjectShell = false;
+    const normPathname = normalizePath(pathname);
+
+    // Dynamic-slug fallback for admin-created projects (not pre-built in out/)
+    if (!filePath) {
+      const dynMatch = normPathname.match(/^\/projects\/([a-z0-9-]+)\/$/);
+      if (dynMatch && isValidSlug(dynMatch[1])) {
+        const templateCandidate = path.join(STATIC_ROOT, "projects", "_template", "index.html");
+        const fallbackCandidate = path.join(STATIC_ROOT, "projects", "alderee", "index.html");
+        if (fs.existsSync(templateCandidate)) {
+          filePath = templateCandidate;
+          isDynamicProjectShell = true;
+        } else if (fs.existsSync(fallbackCandidate)) {
+          filePath = fallbackCandidate;
+          isDynamicProjectShell = true;
+        }
+      }
+    }
+
     if (!filePath) {
       const notFound = path.join(STATIC_ROOT, "404.html");
       if (fs.existsSync(notFound)) {
@@ -617,15 +800,25 @@ const server = http.createServer(async (req, res) => {
       !isPrefetchRequest(req) &&
       !pathname.startsWith("/admin")
     ) {
-      const normPath = normalizePath(pathname);
-      if (isTrackedPublicPath(normPath)) {
-        logVisit(req, res, { urlPath: normPath, eventKind: "visit" });
+      if (isTrackedPublicPath(normPathname)) {
+        logVisit(req, res, { urlPath: normPathname, eventKind: "visit" });
       }
     }
 
     const extraHeaders = pathname.startsWith("/admin")
       ? { "X-Robots-Tag": "noindex, nofollow" }
       : {};
+
+    // Inject live server-side SEO, OG/Twitter tags, Search Console verification & JSON-LD for public HTML pages
+    if (ext === ".html" && !pathname.startsWith("/admin") && path.basename(filePath) !== "404.html") {
+      serveHtmlWithSeo(req, res, filePath, {
+        urlPath: isDynamicProjectShell ? normPathname : normPathname,
+        status: 200,
+        cacheControl: "no-cache",
+        extraHeaders,
+      });
+      return;
+    }
 
     serveFile(req, res, filePath, { cacheControl, extraHeaders });
   } catch (err) {

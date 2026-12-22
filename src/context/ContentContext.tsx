@@ -10,21 +10,86 @@ import {
 } from "react";
 import { filmography as defaultFilmography } from "@/data/filmography";
 import { projects as defaultProjects } from "@/data/projects";
-import { defaultAboutContent, defaultSiteSettings } from "@/data/site";
+import { defaultAboutContent, defaultSeoSettings, defaultSiteSettings } from "@/data/site";
 import type {
   AboutContent,
   ContentBundle,
   ContentOverrides,
   Project,
+  SeoSettingsContent,
   SiteSettingsContent,
 } from "@/data/types";
 
 export const DEFAULT_CONTENT: ContentBundle = {
   site: defaultSiteSettings,
   about: defaultAboutContent,
-  projects: defaultProjects,
+  seo: defaultSeoSettings,
+  projects: defaultProjects.map((p) => ({ ...p, featuredOnHome: true, custom: false })),
   filmography: defaultFilmography,
 };
+
+function normalizeCustomProject(slug: string, raw: Partial<Project>, fallbackOrder: number): Project {
+  const titleEn = raw.title?.en || slug;
+  const titleAr = raw.title?.ar || titleEn;
+  const titleFa = raw.title?.fa || titleEn;
+  return {
+    slug,
+    order: typeof raw.order === "number" && Number.isFinite(raw.order) ? raw.order : fallbackOrder,
+    featuredOnHome: typeof raw.featuredOnHome === "boolean" ? raw.featuredOnHome : true,
+    custom: true,
+    updatedAt: raw.updatedAt ?? null,
+    category: raw.category === "drama" || raw.category === "documentary" ? raw.category : "reality",
+    collection: raw.collection === "international" ? "international" : "formats",
+    title: { en: titleEn, ar: titleAr, fa: titleFa },
+    subtitle: {
+      en: raw.subtitle?.en || titleEn,
+      ar: raw.subtitle?.ar || titleAr,
+      fa: raw.subtitle?.fa || titleFa,
+    },
+    tagline: {
+      en: raw.tagline?.en || "",
+      ar: raw.tagline?.ar || "",
+      fa: raw.tagline?.fa || "",
+    },
+    logline: {
+      en: raw.logline?.en || "",
+      ar: raw.logline?.ar || "",
+      fa: raw.logline?.fa || "",
+    },
+    description: Array.isArray(raw.description) ? raw.description : [],
+    year: raw.year || String(new Date().getFullYear()),
+    role: {
+      en: raw.role?.en || "Executive Producer",
+      ar: raw.role?.ar || "منتج تنفيذي",
+      fa: raw.role?.fa || "تهیه‌کننده",
+    },
+    episodes: {
+      en: raw.episodes?.en || "TBD",
+      ar: raw.episodes?.ar || "قريباً",
+      fa: raw.episodes?.fa || "در حال تولید",
+    },
+    duration: {
+      en: raw.duration?.en || "50 min",
+      ar: raw.duration?.ar || "50 دقيقة",
+      fa: raw.duration?.fa || "۵۰ دقیقه",
+    },
+    format: {
+      en: raw.format?.en || "Format",
+      ar: raw.format?.ar || "فورمات",
+      fa: raw.format?.fa || "فرمت",
+    },
+    broadcast: {
+      en: raw.broadcast?.en || "In development",
+      ar: raw.broadcast?.ar || "قيد التطوير",
+      fa: raw.broadcast?.fa || "در مرحله توسعه",
+    },
+    trailerUrl: typeof raw.trailerUrl === "string" ? raw.trailerUrl : undefined,
+    mechanics: Array.isArray(raw.mechanics) ? raw.mechanics : [],
+    impact: Array.isArray(raw.impact) ? raw.impact : [],
+    festivals: Array.isArray(raw.festivals) ? raw.festivals : [],
+    stills: Array.isArray(raw.stills) ? raw.stills : [],
+  };
+}
 
 export function mergeContentOverrides(
   base: ContentBundle,
@@ -56,6 +121,12 @@ export function mergeContentOverrides(
   const mergedAbout: AboutContent = {
     ...base.about,
     ...(overrides.about || {}),
+    portrait:
+      overrides.about?.portrait === null
+        ? null
+        : overrides.about?.portrait?.src
+          ? overrides.about.portrait
+          : base.about.portrait ?? null,
     eyebrow: { ...base.about.eyebrow, ...(overrides.about?.eyebrow || {}) },
     title: { ...base.about.title, ...(overrides.about?.title || {}) },
     philosophy: { ...base.about.philosophy, ...(overrides.about?.philosophy || {}) },
@@ -95,15 +166,37 @@ export function mergeContentOverrides(
         : base.about.inquiryTypes,
   };
 
+  const mergedSeo: SeoSettingsContent = {
+    ...base.seo,
+    ...(overrides.seo || {}),
+    ogImage:
+      overrides.seo?.ogImage === null
+        ? null
+        : typeof overrides.seo?.ogImage === "string" && overrides.seo.ogImage
+          ? overrides.seo.ogImage
+          : base.seo.ogImage,
+  };
+
   const projectOverrides = overrides.projects || {};
-  const mergedProjects: Project[] = base.projects.map((proj) => {
+  const baseSlugs = new Set(base.projects.map((p) => p.slug));
+  const mergedBuiltins: Project[] = base.projects.map((proj) => {
     const patch = projectOverrides[proj.slug];
-    if (!patch || typeof patch !== "object") return proj;
+    if (!patch || typeof patch !== "object") {
+      return { ...proj, featuredOnHome: proj.featuredOnHome !== false, custom: false };
+    }
     return {
       ...proj,
       ...patch,
       slug: proj.slug,
-      order: proj.order,
+      custom: false,
+      order:
+        typeof patch.order === "number" && Number.isFinite(patch.order)
+          ? patch.order
+          : proj.order,
+      featuredOnHome:
+        typeof patch.featuredOnHome === "boolean"
+          ? patch.featuredOnHome
+          : proj.featuredOnHome !== false,
       title: { ...proj.title, ...(patch.title || {}) },
       subtitle: { ...proj.subtitle, ...(patch.subtitle || {}) },
       tagline: { ...proj.tagline, ...(patch.tagline || {}) },
@@ -135,6 +228,18 @@ export function mergeContentOverrides(
     };
   });
 
+  let nextOrder = mergedBuiltins.reduce((max, p) => Math.max(max, p.order), 0) + 1;
+  const customProjects: Project[] = [];
+  for (const [slug, patch] of Object.entries(projectOverrides)) {
+    if (baseSlugs.has(slug) || !patch || typeof patch !== "object") continue;
+    if (!/^[a-z0-9-]+$/.test(slug) || slug === "_template" || slug === "site") continue;
+    customProjects.push(normalizeCustomProject(slug, patch, nextOrder++));
+  }
+
+  const mergedProjects: Project[] = [...mergedBuiltins, ...customProjects].sort(
+    (a, b) => a.order - b.order,
+  );
+
   const mergedFilmography =
     Array.isArray(overrides.filmography) && overrides.filmography.length > 0
       ? overrides.filmography
@@ -143,6 +248,7 @@ export function mergeContentOverrides(
   return {
     site: mergedSite,
     about: mergedAbout,
+    seo: mergedSeo,
     projects: mergedProjects,
     filmography: mergedFilmography,
   };
@@ -150,6 +256,7 @@ export function mergeContentOverrides(
 
 type ContentContextValue = {
   content: ContentBundle;
+  featuredProjects: Project[];
   hydratedFromServer: boolean;
   refreshContent: () => Promise<void>;
   applyOverrides: (overrides: ContentOverrides | null) => void;
@@ -186,6 +293,11 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     void refreshContent();
   }, [refreshContent]);
 
+  const featuredProjects = useMemo(() => {
+    const filtered = content.projects.filter((p) => p.featuredOnHome !== false);
+    return filtered.length > 0 ? filtered : content.projects.slice(0, 1);
+  }, [content.projects]);
+
   const getProjectBySlug = useCallback(
     (slug: string) => content.projects.find((p) => p.slug === slug),
     [content.projects],
@@ -193,25 +305,34 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
 
   const getNextProject = useCallback(
     (slug: string) => {
+      const featIdx = featuredProjects.findIndex((p) => p.slug === slug);
+      if (featIdx !== -1) {
+        return featuredProjects[(featIdx + 1) % featuredProjects.length];
+      }
       const index = content.projects.findIndex((p) => p.slug === slug);
-      if (index === -1) return content.projects[0];
+      if (index === -1) return featuredProjects[0] ?? content.projects[0];
       return content.projects[(index + 1) % content.projects.length];
     },
-    [content.projects],
+    [content.projects, featuredProjects],
   );
 
   const getPreviousProject = useCallback(
     (slug: string) => {
+      const featIdx = featuredProjects.findIndex((p) => p.slug === slug);
+      if (featIdx !== -1) {
+        return featuredProjects[(featIdx - 1 + featuredProjects.length) % featuredProjects.length];
+      }
       const index = content.projects.findIndex((p) => p.slug === slug);
-      if (index === -1) return content.projects[0];
+      if (index === -1) return featuredProjects[0] ?? content.projects[0];
       return content.projects[(index - 1 + content.projects.length) % content.projects.length];
     },
-    [content.projects],
+    [content.projects, featuredProjects],
   );
 
   const value = useMemo<ContentContextValue>(
     () => ({
       content,
+      featuredProjects,
       hydratedFromServer,
       refreshContent,
       applyOverrides,
@@ -221,6 +342,7 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       content,
+      featuredProjects,
       hydratedFromServer,
       refreshContent,
       applyOverrides,

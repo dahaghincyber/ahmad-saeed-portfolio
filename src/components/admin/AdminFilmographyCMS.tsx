@@ -91,6 +91,75 @@ export default function AdminFilmographyCMS({
     setDirty(true);
   };
 
+  const handleConvertToProject = async (idx: number) => {
+    const entry = entries[idx];
+    if (!entry || entry.projectSlug) return;
+    const baseSlug = String(entry.title.en || entry.id || "project")
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || `work-${Date.now()}`;
+    if (!window.confirm(`برای «${getLoc(entry.title, "fa") || entry.title.en}» یک صفحه پروژه اختصاصی (/projects/${baseSlug}/) ایجاد شود؟`)) {
+      return;
+    }
+    setSaving(true);
+    setMessage(null);
+    try {
+      const createRes = await fetch("/api/admin/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          slug: baseSlug,
+          year: entry.year || String(new Date().getFullYear()),
+          category: entry.category,
+          featuredOnHome: true,
+          title: entry.title,
+          role: entry.role,
+          format: entry.format,
+          episodes: entry.episodes,
+          logline: entry.notes,
+        }),
+      });
+      if (createRes.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      const createJson = (await createRes.json()) as {
+        slug?: string;
+        content?: ContentOverrides;
+        message?: string;
+      };
+      if (!createRes.ok || !createJson.slug) {
+        throw new Error(createJson.message || "خطا در تبدیل اثر به پروژه.");
+      }
+      const updatedEntries = entries.map((item, i) =>
+        i === idx ? { ...item, projectSlug: createJson.slug } : item,
+      );
+      const saveRes = await fetch("/api/admin/content", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filmography: updatedEntries }),
+      });
+      if (saveRes.ok) {
+        const saveJson = (await saveRes.json()) as { content?: ContentOverrides };
+        if (saveJson.content) applyOverrides(saveJson.content);
+      } else if (createJson.content) {
+        applyOverrides(createJson.content);
+      }
+      setEntries(updatedEntries);
+      setDirty(false);
+      setMessage({
+        kind: "ok",
+        text: `صفحه پروژه /projects/${createJson.slug}/ ساخته شد و به این ردیف لینک گردید.`,
+      });
+    } catch (err) {
+      setMessage({ kind: "err", text: err instanceof Error ? err.message : "خطا." });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSave = async () => {
     setSaving(true);
     setMessage(null);
@@ -311,6 +380,16 @@ export default function AdminFilmographyCMS({
                   </option>
                 ))}
               </select>
+              {!entry.projectSlug && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void handleConvertToProject(idx)}
+                  className="border border-[var(--ink)]/50 px-2 py-1 text-[10.5px] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--bg)] disabled:opacity-40"
+                >
+                  تبدیل به صفحه پروژه
+                </button>
+              )}
               <button
                 type="button"
                 disabled={idx === 0}

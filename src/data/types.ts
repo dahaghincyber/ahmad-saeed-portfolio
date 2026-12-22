@@ -11,6 +11,9 @@ export type Category = "reality" | "drama" | "documentary";
 export type Project = {
   slug: string;
   order: number;
+  featuredOnHome?: boolean;
+  custom?: boolean;
+  updatedAt?: string | null;
   category: Category;
   collection: "formats" | "international";
   title: Localized;
@@ -75,9 +78,30 @@ export type SiteSettingsContent = {
   trailerNote: Localized;
 };
 
+export type PortraitPhoto = {
+  src: string;
+  width?: number;
+  height?: number;
+  alt?: Localized;
+};
+
+export type SeoSettingsContent = {
+  googleVerification: string;
+  bingVerification: string;
+  ogTitle: string;
+  ogDescription: string;
+  ogImage: string | null;
+  ogImageAlt: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
+  ogImageType?: "image/jpeg" | "image/png";
+  ogImageUpdatedAt?: string | null;
+};
+
 export type AboutContent = {
   eyebrow: Localized;
   title: Localized;
+  portrait?: PortraitPhoto | null;
   bio: Localized[];
   philosophy: Localized;
   metrics: MetricItem[];
@@ -94,6 +118,7 @@ export type AboutContent = {
 export type ContentBundle = {
   site: SiteSettingsContent;
   about: AboutContent;
+  seo: SeoSettingsContent;
   projects: Project[];
   filmography: FilmographyEntry[];
 };
@@ -101,6 +126,7 @@ export type ContentBundle = {
 export type ContentOverrides = {
   site?: Partial<SiteSettingsContent>;
   about?: Partial<AboutContent>;
+  seo?: Partial<SeoSettingsContent>;
   projects?: Record<string, Partial<Project>>;
   filmography?: FilmographyEntry[];
   updatedAt?: string | null;

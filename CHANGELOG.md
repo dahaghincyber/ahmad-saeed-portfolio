@@ -8,6 +8,24 @@
 
 ---
 
+## [v6.1.0] — ۲۰۲۶-۱۲-۲۲
+**آمادگی ایندکس گوگل/بینگ، بنر پیش‌نمایش شبکه‌های اجتماعی، پرترهٔ تطبیقی درباره و انتخاب انعطاف‌پذیر پروژه‌های صفحهٔ اصلی**
+
+### ویژگی‌ها و بهبودها
+- **تزریق سمت سرور متاتگ‌های سئو و پیش‌نمایش پیام‌رسان‌ها (`server/seo.mjs`, `server/media-utils.mjs`):**
+  - تزریق پویای `google-site-verification`، `msvalidate.01`، تگ‌های کامل Open Graph / Twitter Card با آدرس مطلق HTTPS و `?v=<updatedAt>`، و داده‌های ساختاریافتهٔ Schema.org JSON-LD (`WebSite` + `Person` صرفاً با هویت بین‌المللی) در HTML خام پیش از ارسال به ربات‌ها (`TelegramBot`, `WhatsApp`, `Twitterbot`, `LinkedInBot`, `Bale`, `Eitaa`, `Googlebot`).
+  - آپلود بنر اختصاصی اشتراک‌گذاری (`JPG/PNG` فقط — رد `SVG` برای سازگاری ۱۰۰٪ پیام‌رسان‌ها) در `/data/uploads/site/og-banner.<ext>` همراه با پیش‌نمایش زندهٔ کارت تلگرام و راهنمای فارسی تأیید گوگل و بینگ در `/admin/`.
+  - تولید پویای `/sitemap.xml` توسط سرور شامل `/`، `/filmography/` و همهٔ پروژه‌های فعال (از جمله پروژه‌های ساخته‌شده از پنل ادمین) با `<lastmod>` و حذف کامل `/admin/`.
+- **تصویر پرترهٔ تطبیقی در صفحهٔ درباره (`AboutOverlay.tsx`):**
+  - آپلود/جایگزینی/حذف تصویر پرتره در `/admin/` (JPG/PNG/WebP/AVIF تا ۱۲ مگابایت) همراه با متن جایگزین سه‌زبانه.
+  - چیدمان هوشمند ۴ حالته بدون برش سر یا اعوجاج نسبت تصویر: بدون عکس (۲ ستونه متنی)، عمودی (`ratio < 0.88` کنار متن)، مربعی (`0.88–1.15` کنار متن) و افقی (`ratio > 1.15` بالای متن).
+- **انتخاب و ترتیب انعطاف‌پذیر پروژه‌های صفحهٔ اصلی (`N` پروژه — کمتر یا بیشتر از ۱۰):**
+  - افزودن چک‌باکس `نمایش در صفحه اصلی` و دکمه‌های تغییر ترتیب (`↑` / `↓`) در تب‌های پروژه‌ها و گالری `/admin/` با محافظ حداقل ۱ پروژهٔ فعال.
+  - امکان **«+ افزودن پروژه جدید»** و تبدیل تک‌کلیکی ردیف‌های فیلموگرافی به صفحهٔ پروژهٔ مستقل (`/projects/<new-slug>/`) همراه با Fallback پویای سرور و خواندن زندهٔ `usePathname()` در `ProjectDetail.tsx`.
+  - بازنویسی `HomeFilmstrip.tsx` و `Preloader.tsx` بدون هیچ فرض ثابت ۱۰تایی: تقسیم پویای ستون‌های ایندکس (`ceil(N/2)` و باقی‌مانده)، شماره‌گذاری `01/` تا `NN/`، و تکرار مجازی اسلات‌های بصری برای حلقهٔ بی‌نهایت بدون فضای خالی در `N`های کوچک (۱ تا ۵ پروژه).
+
+---
+
 ## [v6.0.0] — ۲۰۲۶-۱۲-۲۲
 **بازطراحی ناوبری چهارگوشه، اصلاح حرکت و پارالاکس، بازنویسی فارسی، اصلاح فیلموگرافی و CMS سه‌زبانهٔ بدون نیاز به دیپلوی مجدد**
 
@@ -113,6 +131,14 @@
 [فارسی (اصلی)](#تاریخچهٔ-نسخه‌ها-changelog) · **English**
 
 All notable changes to the **Ahmad Saeed / أحمد سعيد** portfolio are documented below.
+
+## [v6.1.0] — 2026-12-22
+**Google/Bing Indexing Readiness, Configurable Social Preview Banner, Adaptive About Portrait & Flexible Home Featured Projects**
+- Added server-side dynamic `<head>` injection (`server/seo.mjs`, `server/media-utils.mjs`) for all public HTML pages: `google-site-verification`, `msvalidate.01`, full Open Graph & Twitter Card tags (absolute HTTPS URLs with cache-busting `?v=<updatedAt>`), and strict international Schema.org JSON-LD (`WebSite` + `Person`).
+- Added Admin **OG Social Share Banner** uploader (strictly JPG/PNG, SVG rejected, saved to `/data/uploads/site/og-banner.<ext>` with real pixel dimension detection), editable default `og:title`/`og:description`, Google/Bing verification inputs with Persian guide, and a **live Telegram-style link preview card**.
+- Switched `/sitemap.xml` to dynamic server generation including `/`, `/filmography/`, and all active/custom projects with valid `<lastmod>` timestamps while strictly excluding `/admin/`.
+- Added Admin **Producer Portrait Photo** uploader (`JPG/PNG/WebP/AVIF`, up to 12 MB, trilingual alt text) persisted as `about.portrait` and an intelligent **4-state orientation-adaptive layout** in `AboutOverlay.tsx` (no photo, portrait `< 0.88`, square `0.88–1.15`, landscape `> 1.15`) with sharp editorial edges and natural aspect ratios preserved.
+- Added flexible Home featured-project controls (`featuredOnHome` checkbox, `↑`/`↓` reorder, `>= 1` safe guard) across Projects and Gallery admin tabs, **`+ افزودن پروژه جدید`** dynamic project creator, one-click Filmography-to-Project conversion, dynamic-slug HTTP 200 shell fallback in `server/index.mjs` + `usePathname()` live lookup in `ProjectDetail.tsx`, and fully dynamic `N`-item `HomeFilmstrip.tsx` & `Preloader.tsx` (dynamic split side indices and seamless virtual repetition for small `N`).
 
 ## [v6.0.0] — 2026-12-22
 **4-Corner Navigation, Motion/Parallax Refinement, Natural Persian Copy, Verified Filmography & Zero-Redeploy Multilingual CMS**

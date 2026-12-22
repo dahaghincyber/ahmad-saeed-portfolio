@@ -14,9 +14,9 @@ type AdminTab = "analytics" | "gallery" | "projects" | "filmography" | "site";
 const ADMIN_TABS: Array<{ id: AdminTab; label: string }> = [
   { id: "analytics", label: "آمار و تحلیل" },
   { id: "gallery", label: "گالری پروژه‌ها" },
-  { id: "projects", label: "متن و تریلر پروژه‌ها" },
+  { id: "projects", label: "مدیریت پروژه‌ها" },
   { id: "filmography", label: "فیلموگرافی" },
-  { id: "site", label: "درباره، تماس و تنظیمات" },
+  { id: "site", label: "درباره، تماس و تنظیمات سئو" },
 ];
 
 type AuthStatus = {

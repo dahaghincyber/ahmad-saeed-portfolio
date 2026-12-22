@@ -27,7 +27,10 @@
         "en": "The debrief room",
         "ar": "غرفة الاستخلاص"
       }
-    ]
+    ],
+    "logline": {
+      "en": "A tactical competition format in which civilians enter a simulated command environment and find out whether they can lead, follow and hold the line under pressure."
+    }
   },
   {
     "slug": "ziyafet",
@@ -57,7 +60,10 @@
         "en": "The last cup of tea",
         "ar": "آخر كأس شاي"
       }
-    ]
+    ],
+    "logline": {
+      "en": "Two households, two borders, one shared table. A cultural travel format where hospitality itself becomes the field of play."
+    }
   },
   {
     "slug": "mr-judge",
@@ -87,7 +93,10 @@
         "en": "After the verdict",
         "ar": "بعد الحكم"
       }
-    ]
+    ],
+    "logline": {
+      "en": "A prime-time courtroom drama that follows a principled judge through cases drawn from everyday life, where the law and the family story pull in different directions."
+    }
   },
   {
     "slug": "our-home",
@@ -117,7 +126,10 @@
         "en": "Sunday, without the bills",
         "ar": "الأحد، بلا فواتير"
       }
-    ]
+    ],
+    "logline": {
+      "en": "A long-running lifestyle format that enters real homes to untangle the economics of family life — bills, habits, dreams and the small decisions that add up."
+    }
   },
   {
     "slug": "lets-build",
@@ -147,7 +159,10 @@
         "en": "The finished courtyard",
         "ar": "الفناء بعد الإنجاز"
       }
-    ]
+    ],
+    "logline": {
+      "en": "Communities nominate a neglected space; a team of builders, designers and neighbours rebuild it in ten days."
+    }
   },
   {
     "slug": "bad-safar",
@@ -177,7 +192,10 @@
         "en": "Arrival, barely",
         "ar": "الوصول، بالكاد"
       }
-    ]
+    ],
+    "logline": {
+      "en": "Pairs are dropped into unfamiliar cities with no plan and a single instruction: get there before the others, and bring back a story worth telling."
+    }
   },
   {
     "slug": "karsaz",
@@ -207,7 +225,10 @@
         "en": "The term sheet",
         "ar": "ورقة الشروط"
       }
-    ]
+    ],
+    "logline": {
+      "en": "Two connected formats that take founders from first pitch to first customer, with mentors, market tests and a live investor room."
+    }
   },
   {
     "slug": "bride-of-the-flood",
@@ -237,7 +258,10 @@
         "en": "The wedding, anyway",
         "ar": "العرس، رغم كل شيء"
       }
-    ]
+    ],
+    "logline": {
+      "en": "In a riverine village, a young bride prepares for a wedding as the water climbs — a portrait of ceremony, memory and the cost of staying."
+    }
   },
   {
     "slug": "maher",
@@ -267,7 +291,10 @@
         "en": "The last apprentice",
         "ar": "آخر تلميذ"
       }
-    ]
+    ],
+    "logline": {
+      "en": "An intimate portrait of a craftsman whose workshop sits between a motorway and a vanishing neighbourhood — and who refuses to move."
+    }
   },
   {
     "slug": "no-return-flight",
@@ -297,6 +324,9 @@
         "en": "Where the map ends",
         "ar": "حيث تنتهي الخريطة"
       }
-    ]
+    ],
+    "logline": {
+      "en": "A field diary from Miankaleh, where migrating birds, shrinking water and a community's future meet at the edge of the Caspian."
+    }
   }
 ]

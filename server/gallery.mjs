@@ -10,6 +10,9 @@ const META_FILE = path.join(__dirname, "data", "projects-meta.json");
 const ALLOWED_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".avif", ".svg"]);
 const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
 const SLUG_RE = /^[a-z0-9-]+$/;
+const RESERVED_SLUGS = new Set(["_template", "site", "admin", "api", "new"]);
+const PLACEHOLDER_COVER = "/images/placeholder-cover.svg";
+const CONTENT_FILE = path.join(DATA_DIR, "content.json");
 
 const MIME_TO_EXT = {
   "image/jpeg": ".jpg",
@@ -31,8 +34,82 @@ try {
 
 const projectsMetaMap = new Map(projectsMeta.map((p) => [p.slug, p]));
 
+function readContentProjectsRaw() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(CONTENT_FILE, "utf8"));
+    return parsed?.projects && typeof parsed.projects === "object" && !Array.isArray(parsed.projects)
+      ? parsed.projects
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+export function isValidSlugSyntax(slug) {
+  const s = String(slug || "");
+  return s.length >= 2 && s.length <= 64 && SLUG_RE.test(s) && !s.startsWith("-") && !s.endsWith("-") && !RESERVED_SLUGS.has(s);
+}
+
+export function isBuiltinSlug(slug) {
+  return projectsMetaMap.has(String(slug || ""));
+}
+
 export function isValidSlug(slug) {
-  return SLUG_RE.test(String(slug || "")) && projectsMetaMap.has(String(slug));
+  const s = String(slug || "");
+  if (!isValidSlugSyntax(s)) return false;
+  if (projectsMetaMap.has(s)) return true;
+  const overrides = readContentProjectsRaw();
+  return Boolean(overrides[s] && typeof overrides[s] === "object");
+}
+
+export function getAllProjectsMeta() {
+  const overrides = readContentProjectsRaw();
+  const list = projectsMeta.map((meta) => {
+    const patch = overrides[meta.slug];
+    return {
+      ...meta,
+      order: typeof patch?.order === "number" && Number.isFinite(patch.order) ? patch.order : meta.order,
+      featuredOnHome: typeof patch?.featuredOnHome === "boolean" ? patch.featuredOnHome : true,
+      title: {
+        en: patch?.title?.en || meta.title.en,
+        ar: patch?.title?.ar || meta.title.ar,
+        ...(patch?.title?.fa ? { fa: patch.title.fa } : {}),
+      },
+      logline: {
+        en: patch?.logline?.en || meta.logline?.en || "",
+        ar: patch?.logline?.ar || "",
+        ...(patch?.logline?.fa ? { fa: patch.logline.fa } : {}),
+      },
+      updatedAt: patch?.updatedAt || null,
+      custom: false,
+    };
+  });
+
+  let nextOrder = list.reduce((max, item) => Math.max(max, item.order || 0), 0) + 1;
+  for (const [slug, patch] of Object.entries(overrides)) {
+    if (!isValidSlugSyntax(slug) || projectsMetaMap.has(slug)) continue;
+    if (!patch || typeof patch !== "object") continue;
+    list.push({
+      slug,
+      order: typeof patch.order === "number" && Number.isFinite(patch.order) ? patch.order : nextOrder++,
+      featuredOnHome: typeof patch.featuredOnHome === "boolean" ? patch.featuredOnHome : true,
+      title: {
+        en: patch.title?.en || slug,
+        ar: patch.title?.ar || patch.title?.en || slug,
+        ...(patch.title?.fa ? { fa: patch.title.fa } : {}),
+      },
+      logline: {
+        en: patch.logline?.en || "",
+        ar: patch.logline?.ar || "",
+        ...(patch.logline?.fa ? { fa: patch.logline.fa } : {}),
+      },
+      stills: Array.isArray(patch.stills) ? patch.stills : [],
+      updatedAt: patch.updatedAt || null,
+      custom: true,
+    });
+  }
+
+  return list.sort((a, b) => a.order - b.order);
 }
 
 function getStaticRoot() {
@@ -106,7 +183,18 @@ function listUploadedAssets(slug) {
 export function getAllAvailableAssets(slug) {
   const builtins = listBuiltinAssets(slug);
   const uploads = listUploadedAssets(slug);
-  return [...builtins, ...uploads];
+  const combined = [...builtins, ...uploads];
+  if (combined.length === 0) {
+    return [
+      {
+        src: PLACEHOLDER_COVER,
+        filename: "placeholder-cover.svg",
+        origin: "builtin",
+        isCoverDefault: true,
+      },
+    ];
+  }
+  return combined;
 }
 
 function defaultCaptionsFor(slug) {
@@ -114,8 +202,8 @@ function defaultCaptionsFor(slug) {
   return Array.isArray(meta?.stills) ? meta.stills : [];
 }
 
-function resolveSlugGallery(slug, configMap) {
-  const meta = projectsMetaMap.get(slug) || { slug, order: 0, title: { en: slug, ar: slug }, stills: [] };
+function resolveSlugGallery(slug, configMap, metaOverride = null) {
+  const meta = metaOverride || projectsMetaMap.get(slug) || { slug, order: 99, title: { en: slug, ar: slug }, stills: [], featuredOnHome: true, custom: true };
   const assets = getAllAvailableAssets(slug);
   const validSrcs = new Set(assets.map((a) => a.src));
   const saved = configMap[slug] && typeof configMap[slug] === "object" ? configMap[slug] : null;
@@ -124,7 +212,7 @@ function resolveSlugGallery(slug, configMap) {
   const defaultCover =
     assets.find((a) => a.isCoverDefault)?.src ||
     assets[0]?.src ||
-    `/images/projects/${slug}/cover.svg`;
+    PLACEHOLDER_COVER;
 
   const defaultStills = assets
     .filter((a) => !a.isCoverDefault && a.origin === "builtin")
@@ -133,13 +221,28 @@ function resolveSlugGallery(slug, configMap) {
       caption: defaultCaptions[idx] || { en: "", ar: "" },
     }));
 
+  const fallbackStills =
+    defaultStills.length > 0
+      ? defaultStills
+      : assets
+          .filter((a) => a.src !== defaultCover)
+          .slice(0, 6)
+          .map((a) => ({ src: a.src, caption: { en: "", ar: "" } }));
+
+  const effectiveDefaults =
+    fallbackStills.length > 0
+      ? fallbackStills
+      : [{ src: defaultCover, caption: { en: "", ar: "" } }];
+
   if (!saved) {
     return {
       slug,
       order: meta.order,
+      featuredOnHome: meta.featuredOnHome !== false,
+      custom: Boolean(meta.custom),
       title: meta.title,
       cover: defaultCover,
-      stills: defaultStills,
+      stills: effectiveDefaults,
       assets,
       updatedAt: null,
     };
@@ -170,14 +273,16 @@ function resolveSlugGallery(slug, configMap) {
             },
           };
         })
-    : defaultStills;
+    : effectiveDefaults;
 
   return {
     slug,
     order: meta.order,
+    featuredOnHome: meta.featuredOnHome !== false,
+    custom: Boolean(meta.custom),
     title: meta.title,
     cover,
-    stills: stills.length ? stills : defaultStills,
+    stills: stills.length ? stills : effectiveDefaults,
     assets,
     updatedAt: saved.updatedAt || null,
   };
@@ -186,8 +291,8 @@ function resolveSlugGallery(slug, configMap) {
 export function getPublicGalleryMap() {
   const configMap = readGalleryConfig();
   const result = {};
-  for (const meta of projectsMeta) {
-    const resolved = resolveSlugGallery(meta.slug, configMap);
+  for (const meta of getAllProjectsMeta()) {
+    const resolved = resolveSlugGallery(meta.slug, configMap, meta);
     result[meta.slug] = {
       cover: resolved.cover,
       stills: resolved.stills.map((s) => s.src),
@@ -201,7 +306,8 @@ export function getPublicGalleryMap() {
 export function getPublicGalleryForSlug(slug) {
   if (!isValidSlug(slug)) return null;
   const configMap = readGalleryConfig();
-  const resolved = resolveSlugGallery(slug, configMap);
+  const meta = getAllProjectsMeta().find((m) => m.slug === slug) || null;
+  const resolved = resolveSlugGallery(slug, configMap, meta);
   return {
     cover: resolved.cover,
     stills: resolved.stills.map((s) => s.src),
@@ -212,10 +318,7 @@ export function getPublicGalleryForSlug(slug) {
 
 export function getAdminGalleryList() {
   const configMap = readGalleryConfig();
-  return projectsMeta
-    .slice()
-    .sort((a, b) => a.order - b.order)
-    .map((meta) => resolveSlugGallery(meta.slug, configMap));
+  return getAllProjectsMeta().map((meta) => resolveSlugGallery(meta.slug, configMap, meta));
 }
 
 export function saveProjectGallery(slug, payload) {

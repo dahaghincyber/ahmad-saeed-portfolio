@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { isValidSlug } from "./gallery.mjs";
+import { getAllProjectsMeta, isBuiltinSlug, isValidSlug, isValidSlugSyntax } from "./gallery.mjs";
 import { DATA_DIR, writeJsonAtomic } from "./store.mjs";
 
 export const CONTENT_FILE = path.join(DATA_DIR, "content.json");
@@ -8,7 +8,7 @@ const GALLERY_FILE = path.join(DATA_DIR, "gallery.json");
 
 const ALLOWED_CATEGORIES = new Set(["reality", "drama", "documentary"]);
 const ALLOWED_COLLECTIONS = new Set(["formats", "international"]);
-const ALLOWED_SECTIONS = new Set(["site", "about", "projects", "filmography", "all"]);
+const ALLOWED_SECTIONS = new Set(["site", "about", "seo", "projects", "filmography", "all"]);
 
 function cleanStr(value, maxLen = 4000) {
   return String(value ?? "").trim().slice(0, maxLen);
@@ -64,9 +64,80 @@ function sanitizeSitePatch(raw) {
   return out;
 }
 
+function extractVerificationToken(raw) {
+  const s = cleanStr(raw, 400);
+  if (!s) return "";
+  const contentMatch = s.match(/content\s*=\s*["']([^"']+)["']/i);
+  const token = contentMatch ? contentMatch[1] : s;
+  return token.replace(/[^A-Za-z0-9._\-+=]/g, "").slice(0, 160);
+}
+
+function sanitizeSeoPatch(raw) {
+  if (!raw || typeof raw !== "object") return undefined;
+  const out = {};
+  if (typeof raw.googleVerification === "string") {
+    out.googleVerification = extractVerificationToken(raw.googleVerification);
+  }
+  if (typeof raw.bingVerification === "string") {
+    out.bingVerification = extractVerificationToken(raw.bingVerification);
+  }
+  if (typeof raw.ogTitle === "string") out.ogTitle = cleanStr(raw.ogTitle, 180);
+  if (typeof raw.ogDescription === "string") out.ogDescription = cleanStr(raw.ogDescription, 320);
+  if (typeof raw.ogImageAlt === "string") out.ogImageAlt = cleanStr(raw.ogImageAlt, 200);
+  if (raw.ogImage === null) {
+    out.ogImage = null;
+    out.ogImageWidth = undefined;
+    out.ogImageHeight = undefined;
+    out.ogImageType = undefined;
+    out.ogImageUpdatedAt = null;
+  } else if (typeof raw.ogImage === "string") {
+    const clean = cleanUrl(raw.ogImage, 400);
+    if (clean && !/\.svg(\?|$)/i.test(clean)) {
+      out.ogImage = clean;
+    } else if (!clean) {
+      out.ogImage = null;
+    }
+  }
+  if (typeof raw.ogImageWidth === "number" && Number.isFinite(raw.ogImageWidth) && raw.ogImageWidth > 0) {
+    out.ogImageWidth = Math.round(raw.ogImageWidth);
+  }
+  if (typeof raw.ogImageHeight === "number" && Number.isFinite(raw.ogImageHeight) && raw.ogImageHeight > 0) {
+    out.ogImageHeight = Math.round(raw.ogImageHeight);
+  }
+  if (raw.ogImageType === "image/jpeg" || raw.ogImageType === "image/png") {
+    out.ogImageType = raw.ogImageType;
+  }
+  if (typeof raw.ogImageUpdatedAt === "string") {
+    out.ogImageUpdatedAt = cleanStr(raw.ogImageUpdatedAt, 64);
+  }
+  return out;
+}
+
+function sanitizePortrait(raw) {
+  if (raw === null) return null;
+  if (!raw || typeof raw !== "object") return undefined;
+  const src = cleanUrl(raw.src, 400);
+  if (!src) return null;
+  if (/\.svg(\?|$)/i.test(src)) return undefined;
+  const out = { src };
+  if (typeof raw.width === "number" && Number.isFinite(raw.width) && raw.width > 0) {
+    out.width = Math.round(raw.width);
+  }
+  if (typeof raw.height === "number" && Number.isFinite(raw.height) && raw.height > 0) {
+    out.height = Math.round(raw.height);
+  }
+  const alt = cleanLocalized(raw.alt, 200);
+  if (alt) out.alt = alt;
+  return out;
+}
+
 function sanitizeAboutPatch(raw) {
   if (!raw || typeof raw !== "object") return undefined;
   const out = {};
+  if (raw.portrait !== undefined) {
+    const cleanP = sanitizePortrait(raw.portrait);
+    if (cleanP !== undefined) out.portrait = cleanP;
+  }
   for (const key of [
     "eyebrow",
     "title",
@@ -118,6 +189,15 @@ function sanitizeProjectPatch(raw) {
   }
   if (typeof raw.collection === "string" && ALLOWED_COLLECTIONS.has(raw.collection)) {
     out.collection = raw.collection;
+  }
+  if (typeof raw.featuredOnHome === "boolean") {
+    out.featuredOnHome = raw.featuredOnHome;
+  }
+  if (typeof raw.order === "number" && Number.isFinite(raw.order)) {
+    out.order = Math.max(1, Math.min(999, Math.round(raw.order)));
+  }
+  if (typeof raw.custom === "boolean") {
+    out.custom = raw.custom;
   }
   if (typeof raw.trailerUrl === "string") {
     out.trailerUrl = cleanUrl(raw.trailerUrl, 600);
@@ -217,17 +297,44 @@ export function saveContentOverrides(payload) {
     }
   }
 
+  if (payload.seo !== undefined) {
+    const cleanSeo = sanitizeSeoPatch(payload.seo);
+    if (cleanSeo) {
+      next.seo = {
+        ...(current.seo || {}),
+        ...cleanSeo,
+      };
+    }
+  }
+
   if (payload.projects !== undefined && typeof payload.projects === "object") {
     const mergedProjects = { ...(current.projects || {}) };
+    const nowIso = new Date().toISOString();
     for (const [slug, patch] of Object.entries(payload.projects)) {
-      if (!isValidSlug(slug)) continue;
+      if (!isValidSlugSyntax(slug)) continue;
+      if (!isBuiltinSlug(slug) && !mergedProjects[slug] && !patch?.custom) continue;
       const cleanPatch = sanitizeProjectPatch(patch);
       if (cleanPatch) {
         mergedProjects[slug] = {
           ...(mergedProjects[slug] || {}),
           ...cleanPatch,
+          ...(isBuiltinSlug(slug) ? {} : { custom: true }),
+          updatedAt: nowIso,
         };
       }
+    }
+    // Enforce safe guard: at least 1 featured project on Home
+    const allMeta = getAllProjectsMeta();
+    const effectiveSlugs = new Set(allMeta.map((m) => m.slug));
+    for (const slug of Object.keys(mergedProjects)) effectiveSlugs.add(slug);
+    let featuredCount = 0;
+    for (const slug of effectiveSlugs) {
+      const patch = mergedProjects[slug];
+      const featured = typeof patch?.featuredOnHome === "boolean" ? patch.featuredOnHome : true;
+      if (featured) featuredCount += 1;
+    }
+    if (featuredCount < 1) {
+      throw new Error("حداقل یک پروژه باید در صفحه اصلی نمایش داده شود.");
     }
     next.projects = mergedProjects;
   }
@@ -240,6 +347,105 @@ export function saveContentOverrides(payload) {
   }
 
   next.updatedAt = new Date().toISOString();
+  writeJsonAtomic(CONTENT_FILE, next);
+  return next;
+}
+
+export function slugifyProjectSlug(input) {
+  return String(input || "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+}
+
+export function createCustomProject(payload) {
+  if (!payload || typeof payload !== "object") {
+    throw new Error("اطلاعات پروژه معتبر نیست.");
+  }
+  const rawSlug = payload.slug || payload.title?.en || "";
+  const slug = slugifyProjectSlug(rawSlug);
+  if (!isValidSlugSyntax(slug)) {
+    throw new Error("نامک (Slug) پروژه باید فقط شامل حروف کوچک انگلیسی، عدد و خط تیره باشد.");
+  }
+  const current = readContentOverrides();
+  if (isBuiltinSlug(slug) || current.projects?.[slug]) {
+    throw new Error("پروجه‌ای با این شناسه (Slug) از قبل وجود دارد.");
+  }
+  const allMeta = getAllProjectsMeta();
+  const maxOrder = allMeta.reduce((max, m) => Math.max(max, m.order || 0), 0);
+  const titleEn = cleanStr(payload.title?.en, 160) || slug;
+  const titleAr = cleanStr(payload.title?.ar, 160) || titleEn;
+  const titleFa = cleanStr(payload.title?.fa, 160) || titleEn;
+  const clean = sanitizeProjectPatch({
+    ...payload,
+    title: { en: titleEn, ar: titleAr, fa: titleFa },
+    subtitle: payload.subtitle || { en: titleEn, ar: titleAr, fa: titleFa },
+    tagline: payload.tagline || { en: "", ar: "", fa: "" },
+    logline: payload.logline || { en: "", ar: "", fa: "" },
+    role: payload.role || { en: "Executive Producer", ar: "منتج تنفيذي", fa: "تهیه‌کننده" },
+    episodes: payload.episodes || { en: "TBD", ar: "قريباً", fa: "در حال تولید" },
+    duration: payload.duration || { en: "50 min", ar: "50 دقيقة", fa: "۵۰ دقیقه" },
+    format: payload.format || { en: "Format", ar: "فورمات", fa: "فرمت" },
+    broadcast: payload.broadcast || { en: "In development", ar: "قيد التطوير", fa: "در مرحله توسعه" },
+    category: ALLOWED_CATEGORIES.has(payload.category) ? payload.category : "reality",
+    collection: ALLOWED_COLLECTIONS.has(payload.collection) ? payload.collection : "formats",
+    year: cleanStr(payload.year, 30) || String(new Date().getFullYear()),
+    featuredOnHome: typeof payload.featuredOnHome === "boolean" ? payload.featuredOnHome : true,
+    order: maxOrder + 1,
+    custom: true,
+    mechanics: Array.isArray(payload.mechanics) ? payload.mechanics : [],
+    impact: Array.isArray(payload.impact) ? payload.impact : [],
+    festivals: Array.isArray(payload.festivals) ? payload.festivals : [],
+    stills: Array.isArray(payload.stills) ? payload.stills : [],
+    description: Array.isArray(payload.description) ? payload.description : [],
+  });
+
+  const nowIso = new Date().toISOString();
+  const next = {
+    ...current,
+    projects: {
+      ...(current.projects || {}),
+      [slug]: {
+        ...clean,
+        custom: true,
+        updatedAt: nowIso,
+      },
+    },
+    updatedAt: nowIso,
+  };
+  writeJsonAtomic(CONTENT_FILE, next);
+  return { slug, project: next.projects[slug], content: next };
+}
+
+export function deleteCustomProject(slug) {
+  const s = String(slug || "").trim();
+  if (!isValidSlugSyntax(s) || isBuiltinSlug(s)) {
+    throw new Error("فقط پروژه‌های اضافه‌شده توسط مدیر قابل حذف هستند.");
+  }
+  const current = readContentOverrides();
+  if (!current.projects?.[s]) {
+    throw new Error("پروژه یافت نشد.");
+  }
+  const nextProjects = { ...current.projects };
+  delete nextProjects[s];
+
+  // Enforce safe guard: at least 1 featured project must remain
+  const allMeta = getAllProjectsMeta().filter((m) => m.slug !== s);
+  const featuredCount = allMeta.filter((m) => {
+    const patch = nextProjects[m.slug];
+    return typeof patch?.featuredOnHome === "boolean" ? patch.featuredOnHome : true;
+  }).length;
+  if (featuredCount < 1) {
+    throw new Error("حداقل یک پروژه باید در صفحه اصلی باقی بماند.");
+  }
+
+  const next = {
+    ...current,
+    projects: nextProjects,
+    updatedAt: new Date().toISOString(),
+  };
   writeJsonAtomic(CONTENT_FILE, next);
   return next;
 }
@@ -283,7 +489,7 @@ function readGalleryRaw() {
 
 export function exportFullBackup() {
   return {
-    version: "6.0.0",
+    version: "6.1.0",
     exportedAt: new Date().toISOString(),
     content: readContentOverrides(),
     gallery: readGalleryRaw(),
@@ -299,10 +505,11 @@ export function restoreFullBackup(snapshot) {
     const clean = {};
     if (snapshot.content.site) clean.site = sanitizeSitePatch(snapshot.content.site);
     if (snapshot.content.about) clean.about = sanitizeAboutPatch(snapshot.content.about);
+    if (snapshot.content.seo) clean.seo = sanitizeSeoPatch(snapshot.content.seo);
     if (snapshot.content.projects && typeof snapshot.content.projects === "object") {
       clean.projects = {};
       for (const [slug, patch] of Object.entries(snapshot.content.projects)) {
-        if (!isValidSlug(slug)) continue;
+        if (!isValidSlugSyntax(slug)) continue;
         const sanitized = sanitizeProjectPatch(patch);
         if (sanitized) clean.projects[slug] = sanitized;
       }

@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useContent } from "@/context/ContentContext";
 import { faCopy } from "@/data/fa";
-import { projects as staticProjects } from "@/data/projects";
-import type { Localized } from "@/data/types";
+import type { ContentOverrides, Localized } from "@/data/types";
 import { cn } from "@/lib/cn";
 import { invalidateGalleryCache } from "@/lib/galleryClient";
 
@@ -22,15 +22,17 @@ type GalleryStillItem = {
 type AdminGalleryProject = {
   slug: string;
   order: number;
-  title: { en: string; ar: string };
+  featuredOnHome?: boolean;
+  custom?: boolean;
+  title: { en: string; ar: string; fa?: string };
   cover: string;
   stills: GalleryStillItem[];
   assets: GalleryAsset[];
   updatedAt: string | null;
 };
 
-const faProjectTitle = (titleEn: string, titleAr: string) =>
-  faCopy[titleEn] || faCopy[titleAr] || titleEn;
+const faProjectTitle = (titleEn: string, titleAr: string, titleFa?: string) =>
+  titleFa || faCopy[titleEn] || faCopy[titleAr] || titleEn;
 
 function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -42,6 +44,7 @@ function fileToDataUrl(file: File): Promise<string> {
 }
 
 export default function AdminGallery({ onUnauthorized }: { onUnauthorized: () => void }) {
+  const { content, featuredProjects, applyOverrides } = useContent();
   const [list, setList] = useState<AdminGalleryProject[]>([]);
   const [selectedSlug, setSelectedSlug] = useState<string>("");
   const [draftCover, setDraftCover] = useState<string>("");
@@ -90,7 +93,7 @@ export default function AdminGallery({ onUnauthorized }: { onUnauthorized: () =>
   useEffect(() => {
     void loadGalleries();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [content.projects.length]);
 
   const currentProject = useMemo(
     () => list.find((p) => p.slug === selectedSlug) || null,
@@ -98,9 +101,41 @@ export default function AdminGallery({ onUnauthorized }: { onUnauthorized: () =>
   );
 
   const staticMeta = useMemo(
-    () => staticProjects.find((p) => p.slug === selectedSlug) || null,
-    [selectedSlug],
+    () => content.projects.find((p) => p.slug === selectedSlug) || null,
+    [content.projects, selectedSlug],
   );
+
+  const handleToggleFeatured = async (proj: AdminGalleryProject, nextVal: boolean) => {
+    if (!nextVal && featuredProjects.length <= 1 && proj.featuredOnHome !== false) {
+      setMessage({ kind: "err", text: "حداقل یک پروژه باید در صفحه اصلی نمایش داده شود." });
+      return;
+    }
+    try {
+      const res = await fetch("/api/admin/content", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projects: { [proj.slug]: { featuredOnHome: nextVal } },
+        }),
+      });
+      if (res.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      const json = (await res.json()) as { content?: ContentOverrides; message?: string };
+      if (!res.ok || !json.content) throw new Error(json.message || "خطا در تغییر وضعیت.");
+      applyOverrides(json.content);
+      setList((prev) => prev.map((p) => (p.slug === proj.slug ? { ...p, featuredOnHome: nextVal } : p)));
+      setMessage({
+        kind: "ok",
+        text: nextVal
+          ? `«${faProjectTitle(proj.title.en, proj.title.ar, proj.title.fa)}» در صفحه اصلی فعال شد.`
+          : `«${faProjectTitle(proj.title.en, proj.title.ar, proj.title.fa)}» از صفحه اصلی پنهان شد.`,
+      });
+    } catch (err) {
+      setMessage({ kind: "err", text: err instanceof Error ? err.message : "خطا." });
+    }
+  };
 
   const selectProject = (slug: string) => {
     if (dirty && !window.confirm("تغییرات ذخیره‌نشده دارید. بدون ذخیره جابه‌جا شوید؟")) return;
@@ -326,41 +361,51 @@ export default function AdminGallery({ onUnauthorized }: { onUnauthorized: () =>
 
   return (
     <div className="space-y-5">
-      {/* Project selector strip */}
+      {/* Project selector strip with Home featured checkbox */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
         {list.map((proj) => {
           const active = proj.slug === selectedSlug;
+          const liveProj = content.projects.find((p) => p.slug === proj.slug);
+          const isFeatured = (liveProj ? liveProj.featuredOnHome : proj.featuredOnHome) !== false;
           return (
-            <button
+            <div
               key={proj.slug}
-              type="button"
-              onClick={() => selectProject(proj.slug)}
               className={cn(
-                "flex items-center gap-2.5 border p-2 text-start transition-colors",
+                "flex flex-col gap-1.5 border p-2 transition-colors",
                 active
-                  ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                  : "border-[var(--hairline)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--ink)]/50",
+                  ? "border-[var(--ink)] bg-[var(--surface)]/70"
+                  : "border-[var(--hairline)] bg-[var(--bg)] hover:border-[var(--ink)]/50",
               )}
             >
-              <img
-                src={proj.cover}
-                alt=""
-                className="h-9 w-12 shrink-0 bg-[var(--surface)] object-cover"
-              />
-              <div className="min-w-0 flex-1">
-                <div
-                  className={cn(
-                    "font-mono text-[9.5px]",
-                    active ? "text-[var(--bg)]/70" : "text-[var(--ink-muted)]",
-                  )}
-                >
-                  {String(proj.order).padStart(2, "0")}
+              <button
+                type="button"
+                onClick={() => selectProject(proj.slug)}
+                className="flex items-center gap-2.5 text-start"
+              >
+                <img
+                  src={proj.cover}
+                  alt=""
+                  className="h-9 w-12 shrink-0 bg-[var(--surface)] object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="font-mono text-[9.5px] text-[var(--ink-muted)]">
+                    {String(proj.order).padStart(2, "0")}
+                  </div>
+                  <div className="truncate text-[11.5px] font-medium text-[var(--ink)]">
+                    {faProjectTitle(proj.title.en, proj.title.ar, proj.title.fa)}
+                  </div>
                 </div>
-                <div className="truncate text-[11.5px] font-medium">
-                  {faProjectTitle(proj.title.en, proj.title.ar)}
-                </div>
-              </div>
-            </button>
+              </button>
+              <label className="flex cursor-pointer items-center gap-1.5 border-t border-[var(--hairline)]/60 pt-1.5 text-[10px] text-[var(--ink-secondary)]">
+                <input
+                  type="checkbox"
+                  checked={isFeatured}
+                  onChange={(e) => void handleToggleFeatured(proj, e.target.checked)}
+                  className="h-3 w-3 accent-[var(--ink)]"
+                />
+                <span>نمایش در صفحه اصلی</span>
+              </label>
+            </div>
           );
         })}
       </div>

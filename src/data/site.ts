@@ -1,4 +1,4 @@
-import type { Localized, AboutContent, SiteSettingsContent } from "./types";
+import type { Localized, AboutContent, SeoSettingsContent, SiteSettingsContent } from "./types";
 
 export const ENABLE_PERSIAN_PREVIEW = true;
 
@@ -22,9 +22,24 @@ export const defaultSiteSettings: SiteSettingsContent = {
 
 export const site = defaultSiteSettings;
 
+export const defaultSeoSettings: SeoSettingsContent = {
+  googleVerification: "",
+  bingVerification: "",
+  ogTitle: "Ahmad Saeed — Executive Producer & Format Creator",
+  ogDescription:
+    "The bilingual portfolio of Ahmad Saeed, executive producer and format creator working across reality formats, scripted drama and international documentaries.",
+  ogImage: null,
+  ogImageAlt: "Ahmad Saeed — Executive Producer & Format Creator",
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  ogImageType: "image/png",
+  ogImageUpdatedAt: null,
+};
+
 export const defaultAboutContent: AboutContent = {
   eyebrow: { en: "Profile", ar: "الملف", fa: "معرفی" },
   title: { en: "About", ar: "نبذة", fa: "درباره" },
+  portrait: null,
   bio: [
     {
       en: "Ahmad Saeed is an executive producer and format creator working across reality formats, scripted drama and long-form documentary. His practice begins with structure: how a story is built, who carries it, and what the audience is asked to feel.",
