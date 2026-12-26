@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import FilmographyPage from "@/components/FilmographyPage";
-import { LOCALES, isLocale } from "@/lib/locale";
+import { hreflangAlternates, LOCALES, isLocale, localizePath } from "@/lib/locale";
 import type { Lang } from "@/data/types";
 
 type LangFilmographyProps = { params: Promise<{ lang: string }> };
@@ -34,7 +34,16 @@ export async function generateMetadata({ params }: LangFilmographyProps): Promis
   return {
     title: COPY[key].title,
     description: COPY[key].description,
-    alternates: { canonical: `/${key}/filmography/` },
+    alternates: {
+      canonical: localizePath(key, "/filmography/"),
+      languages: hreflangAlternates("/filmography/"),
+    },
+    openGraph: {
+      title: `${COPY[key].title} — Ahmad Saeed`,
+      description: COPY[key].description,
+      url: localizePath(key, "/filmography/"),
+      locale: key === "ar" ? "ar_AR" : key === "fa" ? "fa_IR" : "en_US",
+    },
   };
 }
 

@@ -74,14 +74,51 @@ export function GlobeIcon({ className }: IconProps) {
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 16 16"
+      viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.2"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       className={className}
     >
-      <circle cx="8" cy="8" r="6" />
-      <path d="M2 8h12M8 2a9.5 9.5 0 0 1 0 12M8 2a9.5 9.5 0 0 0 0 12" />
+      <circle cx="10" cy="10" r="7.25" />
+      <path d="M2.75 10h14.5M10 2.75c2.4 2.3 3.6 4.8 3.6 7.25S12.4 15.95 10 17.25C7.6 14.95 6.4 12.5 6.4 10S7.6 5.05 10 2.75Z" />
+    </svg>
+  );
+}
+
+export function SunIcon({ className }: IconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <circle cx="10" cy="10" r="3.25" />
+      <path d="M10 2.25v1.6M10 16.15v1.6M2.25 10h1.6M16.15 10h1.6M4.52 4.52l1.13 1.13M14.35 14.35l1.13 1.13M15.48 4.52l-1.13 1.13M5.65 14.35l-1.13 1.13" />
+    </svg>
+  );
+}
+
+export function MoonIcon({ className }: IconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M16.2 12.15A6.9 6.9 0 0 1 7.85 3.8a6.95 6.95 0 1 0 8.35 8.35Z" />
     </svg>
   );
 }

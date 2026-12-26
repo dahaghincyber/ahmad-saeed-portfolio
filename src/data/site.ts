@@ -165,6 +165,16 @@ export const ui = {
     dark: { en: "DARK", ar: "داكن", fa: "تیره" } as Localized,
     light: { en: "LIGHT", ar: "فاتح", fa: "روشن" } as Localized,
     label: { en: "Color theme", ar: "سمة الألوان", fa: "حالت رنگ" } as Localized,
+    toLight: {
+      en: "Switch to light mode",
+      ar: "التبديل إلى الوضع الفاتح",
+      fa: "تغییر به حالت روشن",
+    } as Localized,
+    toDark: {
+      en: "Switch to dark mode",
+      ar: "التبديل إلى الوضع الداكن",
+      fa: "تغییر به حالت تیره",
+    } as Localized,
   },
   nav: {
     filmography: { en: "Filmography", ar: "الأعمال", fa: "فیلموگرافی" } as Localized,

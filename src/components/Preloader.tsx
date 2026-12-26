@@ -232,16 +232,16 @@ export default function Preloader({ covers }: PreloaderProps) {
       );
     });
 
-    // Stage 4: Rotate smoothly from horizontal row into tilted vertical stack
+    // Stage 4: Wait for every card to snap plumb-vertical on exact centerX (rotate 0, zero tilt)
+    // BEFORE any card begins expanding into its final frame dimensions.
     items.forEach(({ el, inner, dim, offsetY, parallaxYPercent }, slot) => {
       const relativeSlot = slot - middleSlot;
       const intermediateSize = clamp(vw * 0.068, 72, 108);
-      const tiltX = 0;
 
       timeline.to(
         el,
         {
-          x: centerX - intermediateSize / 2 + tiltX,
+          x: centerX - intermediateSize / 2,
           y: centerY + relativeSlot * (intermediateSize * 0.9) - intermediateSize / 2,
           width: intermediateSize,
           height: intermediateSize,
@@ -249,11 +249,12 @@ export default function Preloader({ covers }: PreloaderProps) {
           duration: 0.48,
           ease: "power2.inOut",
         },
-        1.3 + Math.abs(relativeSlot) * 0.01,
+        1.3,
       );
 
       // Stage 5: Expand straight into exact HomeFilmstrip frame dimensions & positions
       // AND smoothly interpolate inner image to the exact resting scale(1.34) + parallaxY(-normalized * 24)!
+      const expandStart = 1.8 + Math.abs(relativeSlot) * 0.008;
       timeline.to(
         el,
         {
@@ -265,7 +266,7 @@ export default function Preloader({ covers }: PreloaderProps) {
           duration: 0.72,
           ease: "expo.inOut",
         },
-        1.74 + Math.abs(relativeSlot) * 0.008,
+        expandStart,
       );
 
       if (inner) {
@@ -277,13 +278,13 @@ export default function Preloader({ covers }: PreloaderProps) {
             duration: 0.72,
             ease: "expo.inOut",
           },
-          1.74 + Math.abs(relativeSlot) * 0.008,
+          expandStart,
         );
       }
     });
 
     // Stage 6: Pixel-matched handoff to live HomeFilmstrip (zero zoom/parallax jump!)
-    timeline.call(() => finishPreloader(), undefined, 2.42);
+    timeline.call(() => finishPreloader(), undefined, 2.62);
     timeline.to(
       root,
       {
@@ -291,7 +292,7 @@ export default function Preloader({ covers }: PreloaderProps) {
         duration: 0.28,
         ease: "power1.out",
       },
-      2.48,
+      2.68,
     );
 
     return () => {

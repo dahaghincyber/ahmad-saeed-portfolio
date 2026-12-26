@@ -130,6 +130,7 @@ export type ContentOverrides = {
   about?: Partial<AboutContent>;
   seo?: Partial<SeoSettingsContent>;
   projects?: Record<string, Partial<Project>>;
+  hiddenProjects?: string[];
   filmography?: FilmographyEntry[];
   updatedAt?: string | null;
 };

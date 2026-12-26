@@ -1,4 +1,4 @@
-# DESIGN SYSTEM — AHMAD SAEED (V6.1)
+# DESIGN SYSTEM — AHMAD SAEED (V7.0.0)
 
 Stark editorial minimalism for a bilingual EN / AR executive producer and format creator, with a gated Persian producer preview and a matching unlinked `/admin/` studio panel. The site behaves like a printed portfolio and darkroom aperture: neutral surfaces, restrained typography, hairline rules, and imagery treated as exhibits.
 
@@ -141,3 +141,16 @@ Unlinked, Persian RTL studio interface (`AdminApp.tsx`) with five tabs sharing t
 - Native `prefers-reduced-motion: reduce` disables animations, preloader, and view-transition durations.
 - Focus outlines use `1px solid var(--ink)` at `3px` offset.
 - Logical properties (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`) ensure mirrored LTR / RTL fidelity; `.directional` icons flip horizontally in RTL.
+
+---
+
+## 13. V7.0.0 Engineering & UX Additions
+
+- **Preloader alignment:** Stage 4 snaps every card plumb-vertical on exact `centerX` with `rotate: 0` and zero tilt; Stage 5 only begins expanding into final frame dimensions after the entire stack is aligned.
+- **Synchronized view morph:** `HomeFilmstrip` anchors the active centered card at optical `(0, 0)` across Vertical ↔ Horizontal (`progress 0↔1`, `0.72s`, `power3.inOut`). Side-index opacity and horizontal wheel opacity are painted from the same GSAP progress value; vertical side-index visibility is `clamp(1 - progress * 4.5, 0, 1)` with `pointer-events: none` at zero.
+- **Mobile sharp-boundary title wipe:** On `< 768px` / touch vertical mode, the fixed center title box stacks per-slide masked layers clipped every RAF frame with `clip-path: inset(clipTop 0 clipBottom 0)` locked to each slide's real frame border; mobile horizontal hides the crosshair completely.
+- **Device-aware light-first theme:** `as-theme` manual choice wins; otherwise OS `prefers-color-scheme` is read synchronously in the head bootstrap (light fallback) with zero FOUC. Header theme and globe controls share a `32×32px` hit area with `17px` 1.5px-stroke icons; dark shows the Moon, light shows the Sun.
+- **Localized URL SEO:** Static `/en/`, `/ar/`, `/fa/` home, filmography, and project routes; root `/` renders English with canonical `/en/`; legacy `/filmography/` and `/projects/<slug>/` 301 to `/en/...`. Server injects language-correct `<html lang dir>`, localized title/description/og:*, self canonical, full `hreflang` (en/ar/fa/x-default), and JSON-LD from live `/data/content.json`. `/sitemap.xml` lists all published localized URLs with `xhtml:link` alternates, excluding hidden projects and `/admin/`. The SEO toggle `اجازه ایندکس زبان فارسی در گوگل (Index /fa/)` emits `X-Robots-Tag: noindex, follow` on `/fa/*` and removes `/fa/*` from the sitemap when off.
+- **Verified analytics:** `TelemetryTracker` sends a JS visit beacon on initial load and every SPA transition (dedup token, viewport/screen, session, referrer, UTM, language). Raw HTML hits are stored as `verified_js: false` and grouped with bots/scanners; default dashboard counts only deduped `verified_js: true` non-bot visits. UA filters cover probes, scanners, SEO/AI/social crawlers, and HTTP libraries. Admin has a confirmed Clear Analytics action.
+- **CMS & empty-value integrity:** Projects support `hidden` (omitted from Home/Filmography/nav/public API/sitemap; public 404, admin still edits). Default still captions are empty strings; captions render only when trimmed non-empty. Explicit empty localized strings (`""`) always win over English/legacy fallbacks, including Persian fields cleared in admin.
+- **Admin redesign:** Three-tier tonal admin workspace (`#0C0D10`/`#F3F4F6` canvas, `#14161B`/`#FFFFFF` cards, `#1B1E25`/`#F8F9FB` inset inputs), 220px sidebar in RTL with mobile drawer, contextual sticky save bar, project master-detail workspace with three sub-tabs, filmography table + slide-over editor, grouped site/SEO cards with live portrait orientation and Telegram preview, and a live `/data` disk-persistence status indicator.

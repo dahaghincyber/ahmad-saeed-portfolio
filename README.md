@@ -254,3 +254,18 @@ You can upload and reorder project images directly in `/admin/`, or drop static 
 - Private documents (`*.pptx`, `*.xlsx`, `*.xls`, `*.docx`, `*.doc`, `source-docs/`, `کتی دال/`), deploy archives (`*-deploy.zip` / `*.zip` in Docker), and runtime data (`/data/`) are excluded in `.gitignore` and `.dockerignore`.
 - Static metadata, `sitemap.xml`, `robots.txt`, and `og.png` remain English/Arabic only.
 - `/admin/` is disallowed in `robots.txt` and tagged `X-Robots-Tag: noindex, nofollow`.
+
+---
+
+## 6. V7.0.0 Highlights
+
+- **Localized static routes:** `/en/`, `/ar/`, `/fa/` for Home, Filmography and every Project, with server-injected language-correct `<html lang dir>`, localized title/description/OG tags, self-referencing canonical, `hreflang` alternates (including `x-default`), and localized JSON-LD. Root `/` serves English with canonical `/en/`; legacy `/filmography/` and `/projects/<slug>/` redirect to `/en/...`.
+- **Dynamic localized sitemap:** `/sitemap.xml` includes all published localized URLs with `xhtml:link` alternates, excludes hidden projects and `/admin/`, and honors the admin Persian-indexing toggle (`X-Robots-Tag: noindex, follow` on `/fa/*` when disabled).
+- **Accurate analytics:** JS visit beacon on initial load + SPA transitions (`verified_js: true`), deduplicated per session/pageview; raw server HTML hits and expanded bot/scanner/probe/HTTP-library user agents are classified under bots/scanners and excluded by default. Admin includes confirmed «پاکسازی آمار قدیمی/تست».
+- **CMS controls:** hide/draft projects without deleting (public 404, admin still editable/previewable), empty default still captions, explicit empty Persian values preserved, and a live `/data` persistence status check (`/api/admin/storage-status`).
+- **Redesigned `/admin/`:** tonal sidebar workspace, contextual save bar, unified projects + gallery master-detail with three sub-tabs, filmography table with slide-over drawer, grouped site/SEO cards with live previews.
+- **Motion/theme:** straight preloader alignment, progress-synchronized Vertical ↔ Horizontal morph with mobile clip-path title wipe, and OS-aware light-first theme with Sun/Moon toggle.
+
+### New admin endpoints
+- `POST /api/admin/analytics/clear` (confirmed reset of analytics events)
+- `GET /api/admin/storage-status` (writable `/data` check, file count, last save time)

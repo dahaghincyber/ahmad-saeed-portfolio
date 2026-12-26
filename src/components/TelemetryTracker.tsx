@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { useLanguage } from "@/context/LanguageContext";
 
 const SESSION_KEY = "as-sess-id";
 
@@ -16,6 +17,10 @@ function getSessionId() {
   } catch {
     return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   }
+}
+
+function makePageviewToken(pathname: string) {
+  return `${pathname}:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 function sendBeaconJson(url: string, payload: Record<string, unknown>) {
@@ -42,15 +47,45 @@ function sendBeaconJson(url: string, payload: Record<string, unknown>) {
 
 export default function TelemetryTracker() {
   const pathname = usePathname();
+  const { lang } = useLanguage();
+  const langRef = useRef(lang);
   const initialMountRef = useRef(true);
   const currentPathRef = useRef(pathname || "/");
   const visibleSinceRef = useRef<number | null>(null);
   const accumulatedMsRef = useRef(0);
+  const lastVisitRef = useRef<{ path: string; at: number; token: string } | null>(null);
+
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
 
   useEffect(() => {
     if (!pathname || pathname.startsWith("/admin")) return;
 
     const sessionId = getSessionId();
+    const activePath = pathname;
+
+    const visitPayload = (path: string) => {
+      const params = new URLSearchParams(window.location.search);
+      const token = makePageviewToken(path);
+      lastVisitRef.current = { path, at: Date.now(), token };
+      return {
+        path,
+        pageview_id: token,
+        referrer: document.referrer || "",
+        utm_source: params.get("utm_source") || "",
+        session_id: sessionId,
+        lang: langRef.current || document.documentElement.lang || "en",
+        viewport: {
+          width: window.innerWidth,
+          height: window.innerHeight,
+        },
+        screen: {
+          width: window.screen?.width || window.innerWidth,
+          height: window.screen?.height || window.innerHeight,
+        },
+      };
+    };
 
     const flushDwell = (pathToFlush: string) => {
       if (visibleSinceRef.current !== null) {
@@ -64,26 +99,30 @@ export default function TelemetryTracker() {
           path: pathToFlush,
           duration_seconds: Math.min(seconds, 1800),
           session_id: sessionId,
+          lang: langRef.current || document.documentElement.lang || "en",
         });
       }
     };
 
     const previousPath = currentPathRef.current;
-    if (!initialMountRef.current && previousPath !== pathname) {
+    const lastVisit = lastVisitRef.current;
+    const isStrictModeDuplicate =
+      lastVisit &&
+      lastVisit.path === activePath &&
+      Date.now() - lastVisit.at < 900;
+
+    if (!initialMountRef.current && previousPath !== activePath) {
       flushDwell(previousPath);
-      const params = new URLSearchParams(window.location.search);
-      sendBeaconJson("/api/telemetry/visit", {
-        path: pathname,
-        referrer: document.referrer || "",
-        utm_source: params.get("utm_source") || "",
-        session_id: sessionId,
-      });
+      sendBeaconJson("/api/telemetry/visit", visitPayload(activePath));
     } else if (initialMountRef.current) {
-      // Initial HTML load is already logged on the server so non-JS bots are counted too.
+      // Always send a verified JS visit beacon on initial page load too.
+      if (!isStrictModeDuplicate) {
+        sendBeaconJson("/api/telemetry/visit", visitPayload(activePath));
+      }
       initialMountRef.current = false;
     }
 
-    currentPathRef.current = pathname;
+    currentPathRef.current = activePath;
     accumulatedMsRef.current = 0;
     visibleSinceRef.current = document.visibilityState === "visible" ? Date.now() : null;
 

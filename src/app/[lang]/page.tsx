@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import HomeFilmstrip from "@/components/HomeFilmstrip";
 import { resolveAllCovers } from "@/lib/media";
-import { LOCALES, isLocale } from "@/lib/locale";
+import { hreflangAlternates, LOCALES, isLocale, localizePath } from "@/lib/locale";
 import type { Lang } from "@/data/types";
 
 type LangHomeProps = { params: Promise<{ lang: string }> };
@@ -38,7 +38,16 @@ export async function generateMetadata({ params }: LangHomeProps): Promise<Metad
   return {
     title: meta.title,
     description: meta.description,
-    alternates: { canonical: `/${key}/` },
+    alternates: {
+      canonical: localizePath(key, "/"),
+      languages: hreflangAlternates("/"),
+    },
+    openGraph: {
+      title: meta.title,
+      description: meta.description,
+      url: localizePath(key, "/"),
+      locale: key === "ar" ? "ar_AR" : key === "fa" ? "fa_IR" : "en_US",
+    },
   };
 }
 

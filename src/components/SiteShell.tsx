@@ -10,10 +10,11 @@ import { useViewMode } from "@/context/ViewModeContext";
 import { ui } from "@/data/site";
 import type { Lang } from "@/data/types";
 import { cn } from "@/lib/cn";
+import { localizePath, normalizeCanonicalPath } from "@/lib/locale";
 import { isPreloaderDone, onPreloaderDone } from "@/lib/preloaderState";
 import { navigateWithTransition, notifyRouteChanged } from "@/lib/viewTransition";
 import AboutOverlay from "./AboutOverlay";
-import { GlobeIcon } from "./icons";
+import { GlobeIcon, MoonIcon, SunIcon } from "./icons";
 import Preloader from "./Preloader";
 import TelemetryTracker from "./TelemetryTracker";
 
@@ -31,9 +32,10 @@ export default function SiteShell({ covers, children }: SiteShellProps) {
   const [progress, setProgress] = useState(0);
   const [preloaderReady, setPreloaderReady] = useState(() => isPreloaderDone());
 
+  const canonicalPath = normalizeCanonicalPath(pathname);
   const isAdmin = Boolean(pathname && pathname.startsWith("/admin"));
-  const isHome = pathname === "/";
-  const isFilmography = Boolean(pathname && pathname.startsWith("/filmography"));
+  const isHome = canonicalPath === "/";
+  const isFilmography = canonicalPath.startsWith("/filmography");
   const closeAbout = useCallback(() => setAboutOpen(false), []);
 
   useEffect(() => {
@@ -141,7 +143,7 @@ export default function SiteShell({ covers, children }: SiteShellProps) {
         <div className="flex w-full flex-nowrap items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6 md:py-3 lg:px-[1.1vw] lg:py-[0.85vw]">
           {/* TOP-START: Brand Name */}
           <Link
-            href="/"
+            href={localizePath(lang, "/")}
             className="brand pointer-events-auto shrink-0 whitespace-nowrap transition-opacity duration-[250ms] hover:opacity-50"
             aria-label={t(content.site.name)}
           >
@@ -181,7 +183,7 @@ export default function SiteShell({ covers, children }: SiteShellProps) {
 
       {/* BOTTOM-START: Filmography link */}
       <Link
-        href="/filmography/"
+        href={localizePath(lang, "/filmography/")}
         aria-current={isFilmography ? "page" : undefined}
         className={cn(
           "fixed bottom-3 start-3.5 z-50 whitespace-nowrap text-ink transition-opacity duration-[250ms] hover:opacity-55 sm:bottom-4 sm:start-6 lg:bottom-[0.85vw] lg:start-[1.1vw]",
@@ -224,8 +226,8 @@ function ThemeToggle({ className }: { className?: string }) {
   const { t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
-  const label = t(isDark ? ui.theme.dark : ui.theme.light);
-  const ariaLabel = `${t(ui.theme.label)} — ${label}`;
+  const actionLabel = t(isDark ? ui.theme.toLight : ui.theme.toDark);
+  const ariaLabel = `${t(ui.theme.label)} — ${actionLabel}`;
 
   return (
     <button
@@ -234,22 +236,18 @@ function ThemeToggle({ className }: { className?: string }) {
       aria-label={ariaLabel}
       aria-pressed={isDark}
       title={ariaLabel}
+      data-theme-toggle
+      data-theme-state={theme}
       className={cn(
-        "inline-flex h-5 shrink-0 items-center gap-1.5 text-ink transition-opacity duration-[250ms] hover:opacity-55",
+        "inline-flex h-8 w-8 shrink-0 items-center justify-center text-ink transition-opacity duration-[250ms] hover:opacity-55",
         className,
       )}
     >
-      <span
-        aria-hidden="true"
-        className="theme-square block h-[8px] w-[8px] shrink-0 border border-ink"
-      />
-      <span
-        aria-hidden="true"
-        className="theme-label nav-link hidden h-full items-center whitespace-nowrap leading-none sm:inline-flex"
-      >
-        <span className="theme-label-light">{t(ui.theme.light)}</span>
-        <span className="theme-label-dark">{t(ui.theme.dark)}</span>
-      </span>
+      {isDark ? (
+        <MoonIcon className="h-[17px] w-[17px]" />
+      ) : (
+        <SunIcon className="h-[17px] w-[17px]" />
+      )}
     </button>
   );
 }
@@ -293,11 +291,11 @@ function LanguageGlobe() {
         aria-haspopup="menu"
         title={t(ui.a11y.language)}
         className={cn(
-          "inline-flex h-5 w-5 shrink-0 items-center justify-center text-ink transition-opacity duration-[250ms]",
+          "inline-flex h-8 w-8 shrink-0 items-center justify-center text-ink transition-opacity duration-[250ms]",
           open ? "opacity-100" : "opacity-85 hover:opacity-50",
         )}
       >
-        <GlobeIcon className="h-[14px] w-[14px]" />
+        <GlobeIcon className="h-[17px] w-[17px]" />
       </button>
 
       {open && (
@@ -357,6 +355,7 @@ function ViewToggle() {
     >
       <button
         type="button"
+        data-view-mode="list"
         onClick={() => setView("list")}
         aria-pressed={view === "list"}
         className={cn(
@@ -368,6 +367,7 @@ function ViewToggle() {
       </button>
       <button
         type="button"
+        data-view-mode="slider"
         onClick={() => setView("slider")}
         aria-pressed={view === "slider"}
         className={cn(

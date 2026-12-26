@@ -110,6 +110,9 @@ function sanitizeSeoPatch(raw) {
   if (typeof raw.ogImageUpdatedAt === "string") {
     out.ogImageUpdatedAt = cleanStr(raw.ogImageUpdatedAt, 64);
   }
+  if (typeof raw.indexPersian === "boolean") {
+    out.indexPersian = raw.indexPersian;
+  }
   return out;
 }
 
@@ -193,6 +196,9 @@ function sanitizeProjectPatch(raw) {
   if (typeof raw.featuredOnHome === "boolean") {
     out.featuredOnHome = raw.featuredOnHome;
   }
+  if (typeof raw.hidden === "boolean") {
+    out.hidden = raw.hidden;
+  }
   if (typeof raw.order === "number" && Number.isFinite(raw.order)) {
     out.order = Math.max(1, Math.min(999, Math.round(raw.order)));
   }
@@ -219,8 +225,7 @@ function sanitizeProjectPatch(raw) {
   if (Array.isArray(raw.description)) {
     out.description = raw.description
       .slice(0, 10)
-      .map((item) => cleanLocalizedFull(item, 2500))
-      .filter((item) => item.en || item.ar || item.fa);
+      .map((item) => cleanLocalizedFull(item, 2500));
   }
   if (Array.isArray(raw.mechanics)) {
     out.mechanics = raw.mechanics.slice(0, 12).map((item) => ({
@@ -323,15 +328,16 @@ export function saveContentOverrides(payload) {
         };
       }
     }
-    // Enforce safe guard: at least 1 featured project on Home
+    // Enforce safe guard: at least 1 visible featured project on Home
     const allMeta = getAllProjectsMeta();
     const effectiveSlugs = new Set(allMeta.map((m) => m.slug));
     for (const slug of Object.keys(mergedProjects)) effectiveSlugs.add(slug);
     let featuredCount = 0;
     for (const slug of effectiveSlugs) {
       const patch = mergedProjects[slug];
+      const hidden = typeof patch?.hidden === "boolean" ? patch.hidden : false;
       const featured = typeof patch?.featuredOnHome === "boolean" ? patch.featuredOnHome : true;
-      if (featured) featuredCount += 1;
+      if (featured && !hidden) featuredCount += 1;
     }
     if (featuredCount < 1) {
       throw new Error("حداقل یک پروژه باید در صفحه اصلی نمایش داده شود.");
@@ -393,6 +399,7 @@ export function createCustomProject(payload) {
     collection: ALLOWED_COLLECTIONS.has(payload.collection) ? payload.collection : "formats",
     year: cleanStr(payload.year, 30) || String(new Date().getFullYear()),
     featuredOnHome: typeof payload.featuredOnHome === "boolean" ? payload.featuredOnHome : true,
+    hidden: typeof payload.hidden === "boolean" ? payload.hidden : false,
     order: maxOrder + 1,
     custom: true,
     mechanics: Array.isArray(payload.mechanics) ? payload.mechanics : [],
@@ -431,11 +438,13 @@ export function deleteCustomProject(slug) {
   const nextProjects = { ...current.projects };
   delete nextProjects[s];
 
-  // Enforce safe guard: at least 1 featured project must remain
+  // Enforce safe guard: at least 1 visible featured project must remain
   const allMeta = getAllProjectsMeta().filter((m) => m.slug !== s);
   const featuredCount = allMeta.filter((m) => {
     const patch = nextProjects[m.slug];
-    return typeof patch?.featuredOnHome === "boolean" ? patch.featuredOnHome : true;
+    const hidden = typeof patch?.hidden === "boolean" ? patch.hidden : false;
+    const featured = typeof patch?.featuredOnHome === "boolean" ? patch.featuredOnHome : true;
+    return featured && !hidden;
   }).length;
   if (featuredCount < 1) {
     throw new Error("حداقل یک پروژه باید در صفحه اصلی باقی بماند.");
@@ -487,9 +496,36 @@ function readGalleryRaw() {
   }
 }
 
+export function getPublicContentOverrides() {
+  const raw = readContentOverrides();
+  const hiddenSlugs = [];
+  for (const [slug, patch] of Object.entries(raw.projects || {})) {
+    if (patch && typeof patch === "object" && patch.hidden === true) {
+      hiddenSlugs.push(slug);
+    }
+  }
+  if (!hiddenSlugs.length) return raw;
+  const hiddenSet = new Set(hiddenSlugs);
+  const publicProjects = {};
+  for (const [slug, patch] of Object.entries(raw.projects || {})) {
+    if (!hiddenSet.has(slug)) publicProjects[slug] = patch;
+  }
+  const next = {
+    ...raw,
+    projects: publicProjects,
+    hiddenProjects: hiddenSlugs,
+  };
+  if (Array.isArray(raw.filmography)) {
+    next.filmography = raw.filmography.filter(
+      (entry) => !entry?.projectSlug || !hiddenSet.has(entry.projectSlug),
+    );
+  }
+  return next;
+}
+
 export function exportFullBackup() {
   return {
-    version: "6.2.0",
+    version: "7.0.0",
     exportedAt: new Date().toISOString(),
     content: readContentOverrides(),
     gallery: readGalleryRaw(),
@@ -535,11 +571,15 @@ export function restoreFullBackup(snapshot) {
               src: String(s.src).slice(0, 400),
               caption:
                 typeof s.caption === "string"
-                  ? { en: s.caption.slice(0, 180), ar: "", fa: s.caption.slice(0, 180) }
+                  ? {
+                      en: s.caption.slice(0, 180),
+                      ar: s.caption.slice(0, 180),
+                      fa: s.caption.slice(0, 180),
+                    }
                   : {
                       en: String(s.caption?.en ?? "").slice(0, 180),
                       ar: String(s.caption?.ar ?? "").slice(0, 180),
-                      ...(s.caption?.fa ? { fa: String(s.caption.fa).slice(0, 180) } : {}),
+                      fa: String(s.caption?.fa ?? "").slice(0, 180),
                     },
             }))
         : [];

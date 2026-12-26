@@ -42,8 +42,18 @@ export function localizePath(lang: Lang, canonicalPath: string): string {
 
 /** Routes that are shared across every language (home, filmography, project detail). */
 export function isLocalizableRoute(canonicalPath: string): boolean {
-  if (canonicalPath === "/" || canonicalPath === "/filmography/") return true;
-  return /^\/projects\/[a-z0-9-]+\/$/.test(canonicalPath);
+  const normalized = canonicalPath.endsWith("/") || canonicalPath === "/"
+    ? canonicalPath
+    : `${canonicalPath}/`;
+  if (normalized === "/" || normalized === "/filmography/") return true;
+  return /^\/projects\/[a-z0-9-]+\/$/.test(normalized);
+}
+
+/** Normalize a canonical path so it always has a trailing slash (except "/"). */
+export function normalizeCanonicalPath(pathname: string | null | undefined): string {
+  const canonical = stripLocale(pathname);
+  if (canonical === "/") return "/";
+  return canonical.endsWith("/") ? canonical : `${canonical}/`;
 }
 
 /** Project detail slug from a canonical or localized path. */
@@ -51,4 +61,15 @@ export function projectSlugFromPath(pathname: string | null | undefined): string
   const canonical = stripLocale(pathname);
   const m = canonical.match(/^\/projects\/([a-z0-9-]+)\/?$/);
   return m ? m[1] : null;
+}
+
+/** hreflang alternates map for Next Metadata (canonical locale-free route). */
+export function hreflangAlternates(canonicalPath: string): Record<string, string> {
+  const canonical = normalizeCanonicalPath(canonicalPath);
+  return {
+    en: localizePath("en", canonical),
+    ar: localizePath("ar", canonical),
+    fa: localizePath("fa", canonical),
+    "x-default": localizePath("en", canonical),
+  };
 }

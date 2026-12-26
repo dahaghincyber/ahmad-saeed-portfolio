@@ -11,17 +11,14 @@ import type {
   SiteSettingsContent,
 } from "@/data/types";
 import { cn } from "@/lib/cn";
-
-type EditLang = "fa" | "en" | "ar";
-
-const LANG_TABS: Array<{ id: EditLang; label: string; dir: "rtl" | "ltr" }> = [
-  { id: "fa", label: "فارسی", dir: "rtl" },
-  { id: "en", label: "English", dir: "ltr" },
-  { id: "ar", label: "العربية", dir: "rtl" },
-];
-
-const INPUT_CLS =
-  "w-full border border-[var(--hairline)] bg-transparent px-2.5 py-1.5 text-[12.5px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--ink)] focus:outline-none";
+import {
+  ADMIN_LANG_TABS,
+  AdminField,
+  AdminLangTabs,
+  AdminMessage,
+  AdminSaveBar,
+  type EditLang,
+} from "./AdminUI";
 
 function getLoc(loc: Localized | undefined, lang: EditLang) {
   if (!loc) return "";
@@ -127,11 +124,7 @@ export default function AdminSiteCMS({
       const res = await fetch("/api/admin/content", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          site: siteDraft,
-          about: aboutDraft,
-          seo: seoDraft,
-        }),
+        body: JSON.stringify({ site: siteDraft, about: aboutDraft, seo: seoDraft }),
       });
       if (res.status === 401) {
         onUnauthorized();
@@ -141,6 +134,7 @@ export default function AdminSiteCMS({
       if (!res.ok || !json.content) throw new Error(json.message || "خطا در ذخیره تنظیمات.");
       applyOverrides(json.content);
       setDirty(false);
+      window.dispatchEvent(new Event("admin-storage-updated"));
       setMessage({
         kind: "ok",
         text: "تنظیمات سایت، سئو، بنر شبکه‌های اجتماعی و متن درباره/تماس ذخیره و فعال شد.",
@@ -150,6 +144,14 @@ export default function AdminSiteCMS({
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleCancel = () => {
+    setSiteDraft(JSON.parse(JSON.stringify(content.site)) as SiteSettingsContent);
+    setAboutDraft(JSON.parse(JSON.stringify(content.about)) as AboutContent);
+    setSeoDraft(JSON.parse(JSON.stringify(content.seo)) as SeoSettingsContent);
+    setDirty(false);
+    setMessage(null);
   };
 
   const handleUploadOgBanner = async (file: File | null) => {
@@ -164,10 +166,7 @@ export default function AdminSiteCMS({
       return;
     }
     if (!["image/jpeg", "image/jpg", "image/png"].includes(file.type) && !/\.(jpe?g|png)$/i.test(ext)) {
-      setMessage({
-        kind: "err",
-        text: "بنر اشتراک‌گذاری فقط باید با فرمت JPG یا PNG باشد.",
-      });
+      setMessage({ kind: "err", text: "بنر اشتراک‌گذاری فقط باید با فرمت JPG یا PNG باشد." });
       if (ogInputRef.current) ogInputRef.current.value = "";
       return;
     }
@@ -186,13 +185,15 @@ export default function AdminSiteCMS({
       }
       const json = (await res.json()) as {
         content?: ContentOverrides;
-        asset?: { src: string; width: number; height: number; type: "image/jpeg" | "image/png"; updatedAt: string };
+        asset?: { src: string; width: number; height: number };
         message?: string;
       };
       if (!res.ok || !json.content || !json.asset) {
         throw new Error(json.message || "آپلود بنر ناموفق بود.");
       }
       applyOverrides(json.content);
+      setSeoDraft(JSON.parse(JSON.stringify(json.content.seo || content.seo)) as SeoSettingsContent);
+      window.dispatchEvent(new Event("admin-storage-updated"));
       setMessage({
         kind: "ok",
         text: `بنر اشتراک‌گذاری (${json.asset.width}×${json.asset.height}) آپلود و بلافاصله در متاتگ‌های سرور فعال شد.`,
@@ -218,6 +219,8 @@ export default function AdminSiteCMS({
       const json = (await res.json()) as { content?: ContentOverrides; message?: string };
       if (!res.ok || !json.content) throw new Error(json.message || "خطا در حذف بنر.");
       applyOverrides(json.content);
+      setSeoDraft(JSON.parse(JSON.stringify(json.content.seo || content.seo)) as SeoSettingsContent);
+      window.dispatchEvent(new Event("admin-storage-updated"));
       setMessage({ kind: "ok", text: "بنر اختصاصی حذف شد و تصویر پیش‌فرض (/og.png) فعال است." });
     } catch (err) {
       setMessage({ kind: "err", text: err instanceof Error ? err.message : "خطا." });
@@ -257,11 +260,12 @@ export default function AdminSiteCMS({
       }
       const json = (await res.json()) as {
         content?: ContentOverrides;
-        asset?: { src: string; width?: number; height?: number };
         message?: string;
       };
       if (!res.ok || !json.content) throw new Error(json.message || "آپلود تصویر پرتره ناموفق بود.");
       applyOverrides(json.content);
+      setAboutDraft(JSON.parse(JSON.stringify(json.content.about || content.about)) as AboutContent);
+      window.dispatchEvent(new Event("admin-storage-updated"));
       setMessage({
         kind: "ok",
         text: "تصویر صفحه درباره آپلود و بلافاصله فعال شد. چیدمان صفحه به صورت هوشمند با نسبت تصویر تطبیق می‌یابد.",
@@ -287,7 +291,9 @@ export default function AdminSiteCMS({
       const json = (await res.json()) as { content?: ContentOverrides; message?: string };
       if (!res.ok || !json.content) throw new Error(json.message || "خطا در حذف تصویر.");
       applyOverrides(json.content);
-      setMessage({ kind: "ok", text: "تصویر پرتره حذف شد و صفحه درباره با چیدمان متنی دو‌ستونه نمایش داده می‌شود." });
+      setAboutDraft(JSON.parse(JSON.stringify(json.content.about || content.about)) as AboutContent);
+      window.dispatchEvent(new Event("admin-storage-updated"));
+      setMessage({ kind: "ok", text: "تصویر پرتره حذف شد." });
     } catch (err) {
       setMessage({ kind: "err", text: err instanceof Error ? err.message : "خطا." });
     } finally {
@@ -334,6 +340,8 @@ export default function AdminSiteCMS({
       const json = (await res.json()) as { content?: ContentOverrides; message?: string };
       if (!res.ok) throw new Error(json.message || "خطا در بازیابی بکاپ.");
       if (json.content) applyOverrides(json.content);
+      setDirty(false);
+      window.dispatchEvent(new Event("admin-storage-updated"));
       setMessage({ kind: "ok", text: "نسخه پشتیبان با موفقیت بازیابی شد." });
     } catch (err) {
       setMessage({
@@ -367,6 +375,7 @@ export default function AdminSiteCMS({
       if (!res.ok || !json.content) throw new Error(json.message || "خطا در بازنشانی.");
       applyOverrides(json.content);
       setDirty(false);
+      window.dispatchEvent(new Event("admin-storage-updated"));
       setMessage({ kind: "ok", text: "تمام محتوای متنی به حالت پیش‌فرض بازگردانده شد." });
     } catch (err) {
       setMessage({ kind: "err", text: err instanceof Error ? err.message : "خطا." });
@@ -387,304 +396,124 @@ export default function AdminSiteCMS({
       return "ahmadsaeid.ir";
     }
   })();
+  const indexPersianEnabled = seoDraft.indexPersian !== false;
 
   return (
     <div className="space-y-5">
-      {/* Header action bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] bg-[var(--surface)]/50 p-3.5">
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-[14px] font-medium">درباره، تماس و تنظیمات سایت و سئو</h2>
-          <div className="flex items-center gap-1">
-            {LANG_TABS.map((lt) => (
-              <button
-                key={lt.id}
-                type="button"
-                onClick={() => setEditLang(lt.id)}
-                className={cn(
-                  "border px-2.5 py-1 text-[11px]",
-                  editLang === lt.id
-                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                    : "border-[var(--hairline)] text-[var(--ink-secondary)] hover:border-[var(--ink)]",
-                )}
-              >
-                {lt.label}
-              </button>
-            ))}
-          </div>
+      <div className="admin-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div>
+          <h2 className="text-[14px] font-semibold text-[var(--admin-ink)]">
+            درباره، تماس و تنظیمات سایت و سئو
+          </h2>
+          <p className="mt-0.5 text-[11.5px] text-[var(--admin-muted)]">
+            زبان محتوای متنی را انتخاب کنید؛ هر سه زبان فارسی، انگلیسی و عربی قابل ویرایش مستقل هستند.
+          </p>
         </div>
-
-        <button
-          type="button"
-          disabled={!dirty || saving}
-          onClick={() => void handleSave()}
-          className={cn(
-            "border px-4 py-1.5 text-[12px] font-medium",
-            dirty
-              ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)] hover:opacity-85"
-              : "cursor-not-allowed border-[var(--hairline)] text-[var(--ink-muted)]",
-          )}
-        >
-          {saving ? "در حال ذخیره…" : dirty ? "ذخیره تغییرات *" : "ذخیره‌شده"}
-        </button>
+        <AdminLangTabs value={editLang} onChange={setEditLang} />
       </div>
 
-      {message && (
-        <div
-          className={cn(
-            "border p-3 text-[12.5px]",
-            message.kind === "ok"
-              ? "border-emerald-600/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-              : "border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400",
-          )}
-        >
-          {message.text}
-        </div>
-      )}
+      <AdminMessage message={message} />
 
-      {/* SEO, Google/Bing Verification & Telegram Social Preview Banner */}
-      <section className="space-y-4 border border-[var(--hairline)] p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-[13px] font-medium">سئو، تأیید گوگل/بینگ و بنر اشتراک‌گذاری (تلگرام / واتساپ / لینکدین)</h3>
-            <p className="mt-0.5 text-[11.5px] text-[var(--ink-muted)]">
-              این متاتگ‌ها مستقیم توسط سرور داخل HTML خام تزریق می‌شوند؛ بنابراین ربات‌های تلگرام، واتساپ، گوگل و بینگ بدون اجرای جاوااسکریپت آن‌ها را می‌خوانند.
-            </p>
-          </div>
-          <a
-            href="/sitemap.xml"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="border border-[var(--hairline)] px-2.5 py-1 text-[11px] text-[var(--ink-secondary)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
-          >
-            مشاهده sitemap.xml ↗
-          </a>
-        </div>
-
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)]">
-          <div className="space-y-4">
-            {/* Search Console Verification */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block space-y-1">
-                <span className="block text-[11px] text-[var(--ink-secondary)]">
-                  توکن تأیید گوگل (<code className="font-mono text-[10px]">google-site-verification</code>)
-                </span>
-                <input
-                  dir="ltr"
-                  type="text"
-                  placeholder="مثلاً: aBcDeFg12345..."
-                  value={seoDraft.googleVerification}
-                  onChange={(e) => updateSeo("googleVerification", e.target.value)}
-                  className={cn(INPUT_CLS, "font-mono text-[11.5px]")}
-                />
-              </label>
-
-              <label className="block space-y-1">
-                <span className="block text-[11px] text-[var(--ink-secondary)]">
-                  توکن تأیید بینگ (<code className="font-mono text-[10px]">msvalidate.01</code>)
-                </span>
-                <input
-                  dir="ltr"
-                  type="text"
-                  placeholder="مثلاً: 1A2B3C4D5E6F..."
-                  value={seoDraft.bingVerification}
-                  onChange={(e) => updateSeo("bingVerification", e.target.value)}
-                  className={cn(INPUT_CLS, "font-mono text-[11.5px]")}
-                />
-              </label>
-            </div>
-            <p className="border-r-2 border-[var(--hairline)] pr-3 text-[11px] leading-relaxed text-[var(--ink-muted)]">
-              راهنما: در Google Search Console یا Bing Webmaster Tools روش تأیید «HTML tag» را انتخاب کنید و فقط مقدار داخل{" "}
-              <code className="font-mono text-[10px]">content=&quot;...&quot;</code> (یا کل تگ متا) را اینجا قرار دهید و ذخیره کنید. نیازی به بیلد مجدد نیست.
-            </p>
-
-            {/* Default OG Title & Description */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block space-y-1">
-                <span className="block text-[11px] text-[var(--ink-secondary)]">
-                  عنوان پیش‌نمایش لینک (<code className="font-mono text-[10px]">og:title</code>)
-                </span>
-                <input
-                  dir="ltr"
-                  type="text"
-                  value={seoDraft.ogTitle}
-                  onChange={(e) => updateSeo("ogTitle", e.target.value)}
-                  className={INPUT_CLS}
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="block text-[11px] text-[var(--ink-secondary)]">
-                  متن جایگزین بنر (<code className="font-mono text-[10px]">og:image:alt</code>)
-                </span>
-                <input
-                  dir="ltr"
-                  type="text"
-                  value={seoDraft.ogImageAlt}
-                  onChange={(e) => updateSeo("ogImageAlt", e.target.value)}
-                  className={INPUT_CLS}
-                />
-              </label>
-            </div>
-
-            <label className="block space-y-1">
-              <span className="block text-[11px] text-[var(--ink-secondary)]">
-                توضیحات پیش‌نمایش لینک (<code className="font-mono text-[10px]">og:description</code>)
-              </span>
-              <textarea
-                dir="ltr"
-                rows={2}
-                value={seoDraft.ogDescription}
-                onChange={(e) => updateSeo("ogDescription", e.target.value)}
-                className={INPUT_CLS}
-              />
-            </label>
-
-            {/* OG Banner Upload Controls */}
-            <div className="flex flex-wrap items-center gap-2 border border-[var(--hairline)] p-3">
-              <input
-                ref={ogInputRef}
-                type="file"
-                accept="image/jpeg,image/png,.jpg,.jpeg,.png"
-                className="hidden"
-                onChange={(e) => void handleUploadOgBanner(e.target.files?.[0] ?? null)}
-              />
-              <button
-                type="button"
-                disabled={uploadingOg}
-                onClick={() => ogInputRef.current?.click()}
-                className="border border-[var(--ink)] px-3 py-1.5 text-[12px] hover:bg-[var(--ink)] hover:text-[var(--bg)] disabled:opacity-50"
-              >
-                {uploadingOg ? "در حال آپلود…" : seoDraft.ogImage ? "تغییر بنر اشتراک‌گذاری" : "آپلود بنر اشتراک‌گذاری (JPG/PNG)"}
-              </button>
-              {seoDraft.ogImage && (
-                <button
-                  type="button"
-                  disabled={uploadingOg}
-                  onClick={() => void handleDeleteOgBanner()}
-                  className="border border-[var(--hairline)] px-3 py-1.5 text-[12px] text-red-500 hover:border-red-500"
-                >
-                  بازگشت به پیش‌فرض
-                </button>
-              )}
-              <span className="text-[11px] text-[var(--ink-muted)]">
-                ابعاد پیشنهادی: <span dir="ltr" className="font-mono">1200×630</span> · فقط JPG یا PNG (SVG برای تلگرام پذیرفته نمی‌شود)
-              </span>
-            </div>
-          </div>
-
-          {/* Live Telegram-Style Link Preview Mockup */}
-          <div className="flex flex-col justify-between border border-[var(--hairline)] bg-[var(--surface)]/40 p-4">
+      <div className="grid gap-5 xl:grid-cols-2 xl:items-start">
+        {/* Identity & Languages */}
+        <section className="admin-card space-y-4 p-5 sm:p-6">
+          <h3 className="text-[13px] font-semibold text-[var(--admin-ink)]">هویت و زبان‌ها</h3>
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-[var(--admin-inset)] p-3.5">
             <div>
-              <div className="mb-2.5 flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
-                <span>پیش‌نمایش زنده در تلگرام و واتساپ</span>
-                <span dir="ltr" className="font-mono text-[10px]">
-                  {seoDraft.ogImageWidth || 1200}×{seoDraft.ogImageHeight || 630}
-                </span>
+              <div className="text-[12.5px] font-medium text-[var(--admin-ink)]">
+                نمایش زبان فارسی در سایت عمومی
               </div>
-              <div dir="ltr" className="border-l-2 border-[var(--ink)] bg-[var(--bg)] p-3">
-                <p className="font-mono text-[10.5px] uppercase tracking-[0.04em] text-[var(--ink-muted)]">
-                  {displayDomain}
-                </p>
-                <p className="mt-1 line-clamp-1 text-[13px] font-medium text-[var(--ink)]">
-                  {seoDraft.ogTitle || "Ahmad Saeed — Executive Producer & Format Creator"}
-                </p>
-                <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-relaxed text-[var(--ink-secondary)]">
-                  {seoDraft.ogDescription}
-                </p>
-                <div className="mt-2.5 aspect-[1200/630] w-full overflow-hidden border border-[var(--hairline)] bg-[var(--surface)]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={activeOgSrc}
-                    alt={seoDraft.ogImageAlt || "Social share preview"}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              </div>
-            </div>
-            <p className="mt-2.5 text-[10.5px] text-[var(--ink-muted)]">
-              برای صفحات پروژه‌ها، در صورت داشتن کاور JPG/PNG اختصاصی، همان کاور به صورت خودکار نمایش داده می‌شود و در غیر این صورت این بنر استفاده خواهد شد.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        {/* Site Settings */}
-        <section className="space-y-4 border border-[var(--hairline)] p-4">
-          <h3 className="text-[13px] font-medium">هویت و تنظیمات عمومی</h3>
-
-          <label className="flex cursor-pointer items-center justify-between gap-3 border border-[var(--hairline)] p-3">
-            <div>
-              <div className="text-[12.5px] font-medium">نمایش زبان فارسی در سایت عمومی</div>
-              <div className="text-[11px] text-[var(--ink-muted)]">
+              <div className="text-[11px] text-[var(--admin-muted)]">
                 فعال یا غیرفعال‌سازی فوری گزینه «فارسی» در منوی کره زمین
               </div>
             </div>
-            <input
-              type="checkbox"
-              checked={siteDraft.enablePersian}
-              onChange={(e) => updateSite("enablePersian", e.target.checked)}
-              className="h-4 w-4 accent-[var(--ink)]"
-            />
-          </label>
-
-          <div className="space-y-2">
-            <span className="block text-[11px] text-[var(--ink-secondary)]">
-              نام برند ({LANG_TABS.find((x) => x.id === editLang)?.label})
-            </span>
-            <input
-              dir={dir}
-              type="text"
-              value={getLoc(siteDraft.name, editLang)}
-              onChange={(e) => updateSite("name", setLoc(siteDraft.name, editLang, e.target.value))}
-              className={INPUT_CLS}
-            />
-            {editLang === "fa" && (
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-[10.5px] text-[var(--ink-muted)]">تغییر سریع نام فارسی:</span>
-                <button
-                  type="button"
-                  onClick={() => updateSite("name", setLoc(siteDraft.name, "fa", "احمد شفیعی"))}
-                  className="border border-[var(--hairline)] px-2 py-0.5 text-[11px] hover:border-[var(--ink)]"
-                >
-                  احمد شفیعی
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateSite("name", setLoc(siteDraft.name, "fa", "احمد سعید"))}
-                  className="border border-[var(--hairline)] px-2 py-0.5 text-[11px] hover:border-[var(--ink)]"
-                >
-                  احمد سعید
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={siteDraft.enablePersian}
+              onClick={() => updateSite("enablePersian", !siteDraft.enablePersian)}
+              className={cn(
+                "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors",
+                siteDraft.enablePersian
+                  ? "border-[var(--admin-accent)] bg-[var(--admin-accent)]"
+                  : "border-[var(--admin-line-strong)] bg-[var(--admin-card)]",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "block h-3.5 w-3.5 rounded-full bg-[var(--admin-card)] shadow-sm transition-transform",
+                  siteDraft.enablePersian
+                    ? "translate-x-[18px] rtl:-translate-x-[18px]"
+                    : "translate-x-[2px] rtl:-translate-x-[2px]",
+                )}
+              />
+            </button>
           </div>
 
-          <label className="block space-y-1">
-            <span className="block text-[11px] text-[var(--ink-secondary)]">عنوان شغلی</span>
-            <input
-              dir={dir}
-              type="text"
-              value={getLoc(siteDraft.role, editLang)}
-              onChange={(e) => updateSite("role", setLoc(siteDraft.role, editLang, e.target.value))}
-              className={INPUT_CLS}
-            />
-          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <AdminField label={`نام برند (${ADMIN_LANG_TABS.find((x) => x.id === editLang)?.label})`}>
+              <input
+                dir={dir}
+                type="text"
+                value={getLoc(siteDraft.name, editLang)}
+                onChange={(e) => updateSite("name", setLoc(siteDraft.name, editLang, e.target.value))}
+                className="admin-input"
+              />
+            </AdminField>
+            <AdminField label={`عنوان شغلی (${ADMIN_LANG_TABS.find((x) => x.id === editLang)?.label})`}>
+              <input
+                dir={dir}
+                type="text"
+                value={getLoc(siteDraft.role, editLang)}
+                onChange={(e) => updateSite("role", setLoc(siteDraft.role, editLang, e.target.value))}
+                className="admin-input"
+              />
+            </AdminField>
+          </div>
 
-          <label className="block space-y-1">
-            <span className="block text-[11px] text-[var(--ink-secondary)]">ایمیل تماس</span>
-            <input
-              dir="ltr"
-              type="email"
-              value={siteDraft.email}
-              onChange={(e) => updateSite("email", e.target.value)}
-              className={INPUT_CLS}
-            />
-          </label>
+          {editLang === "fa" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[10.5px] text-[var(--admin-muted)]">تغییر سریع نام فارسی:</span>
+              <button
+                type="button"
+                onClick={() => updateSite("name", setLoc(siteDraft.name, "fa", "احمد شفیعی"))}
+                className="admin-btn px-2.5 py-1 text-[11px]"
+              >
+                احمد شفیعی
+              </button>
+              <button
+                type="button"
+                onClick={() => updateSite("name", setLoc(siteDraft.name, "fa", "احمد سعید"))}
+                className="admin-btn px-2.5 py-1 text-[11px]"
+              >
+                احمد سعید
+              </button>
+            </div>
+          )}
 
-          <label className="block space-y-1">
-            <span className="block text-[11px] text-[var(--ink-secondary)]">
-              متن جایگزین تیزر (هنگامی که لینک ویدیو خالی است)
-            </span>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <AdminField label="ایمیل تماس">
+              <input
+                dir="ltr"
+                type="email"
+                value={siteDraft.email}
+                onChange={(e) => updateSite("email", e.target.value)}
+                className="admin-input"
+              />
+            </AdminField>
+            <AdminField label="آدرس سایت (Canonical)">
+              <input
+                dir="ltr"
+                type="url"
+                value={siteDraft.url}
+                onChange={(e) => updateSite("url", e.target.value)}
+                className="admin-input font-mono text-[11.5px]"
+              />
+            </AdminField>
+          </div>
+
+          <AdminField label={`متن جایگزین تیزر (${ADMIN_LANG_TABS.find((x) => x.id === editLang)?.label})`}>
             <textarea
               dir={dir}
               rows={3}
@@ -692,120 +521,222 @@ export default function AdminSiteCMS({
               onChange={(e) =>
                 updateSite("trailerNote", setLoc(siteDraft.trailerNote, editLang, e.target.value))
               }
-              className={INPUT_CLS}
+              className="admin-input"
             />
-          </label>
+          </AdminField>
         </section>
 
-        {/* Portrait Photo + Contact & Backup */}
-        <div className="space-y-5">
-          <section className="space-y-3 border border-[var(--hairline)] p-4">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[13px] font-medium">تصویر صفحه درباره (Portrait Photo)</h3>
-              <span className="text-[10.5px] text-[var(--ink-muted)]">JPG / PNG / WebP / AVIF</span>
-            </div>
+        {/* Portrait Photo */}
+        <section className="admin-card space-y-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-[13px] font-semibold text-[var(--admin-ink)]">
+              تصویر صفحه درباره (Portrait Photo)
+            </h3>
+            <span className="admin-pill">JPG / PNG / WebP / AVIF</span>
+          </div>
 
-            {aboutDraft.portrait?.src ? (
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                <div className="w-28 shrink-0 overflow-hidden border border-[var(--hairline)] bg-[var(--surface)]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={aboutDraft.portrait.src}
-                    alt={getLoc(aboutDraft.portrait.alt, "fa") || "تصویر صفحه درباره"}
-                    className="block max-h-36 w-full object-cover object-top"
-                  />
-                </div>
-                <div className="min-w-0 flex-1 space-y-2">
-                  <p className="text-[11px] text-[var(--ink-secondary)]">
-                    {portraitModeLabel(aboutDraft.portrait)}
-                  </p>
-                  <label className="block space-y-1">
-                    <span className="block text-[10.5px] text-[var(--ink-muted)]">
-                      متن جایگزین (Alt — {LANG_TABS.find((x) => x.id === editLang)?.label})
-                    </span>
-                    <input
-                      dir={dir}
-                      type="text"
-                      placeholder="توضیح کوتاه تصویر"
-                      value={getLoc(aboutDraft.portrait.alt, editLang)}
-                      onChange={(e) =>
-                        updateAbout("portrait", {
-                          ...aboutDraft.portrait!,
-                          alt: setLoc(aboutDraft.portrait?.alt, editLang, e.target.value),
-                        })
-                      }
-                      className={INPUT_CLS}
-                    />
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    <input
-                      ref={portraitInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif"
-                      className="hidden"
-                      onChange={(e) => void handleUploadPortrait(e.target.files?.[0] ?? null)}
-                    />
-                    <button
-                      type="button"
-                      disabled={uploadingPortrait}
-                      onClick={() => portraitInputRef.current?.click()}
-                      className="border border-[var(--ink)] px-2.5 py-1 text-[11.5px] hover:bg-[var(--ink)] hover:text-[var(--bg)]"
-                    >
-                      {uploadingPortrait ? "در حال آپلود…" : "جایگزینی تصویر"}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={uploadingPortrait}
-                      onClick={() => void handleDeletePortrait()}
-                      className="border border-[var(--hairline)] px-2.5 py-1 text-[11.5px] text-red-500 hover:border-red-500"
-                    >
-                      حذف تصویر
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2.5 border border-dashed border-[var(--hairline)] p-4 text-center">
-                <p className="text-[11.5px] text-[var(--ink-muted)]">
-                  هنوز تصویری آپلود نشده است. در این حالت صفحه درباره با چیدمان دو‌ستونه متنی نمایش داده می‌شود.
-                </p>
-                <input
-                  ref={portraitInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif"
-                  className="hidden"
-                  onChange={(e) => void handleUploadPortrait(e.target.files?.[0] ?? null)}
+          {aboutDraft.portrait?.src ? (
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+              <div className="w-32 shrink-0 overflow-hidden rounded-xl bg-[var(--admin-inset)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={aboutDraft.portrait.src}
+                  alt={getLoc(aboutDraft.portrait.alt, "fa") || "تصویر صفحه درباره"}
+                  className="block max-h-44 w-full object-cover object-top"
                 />
-                <button
-                  type="button"
-                  disabled={uploadingPortrait}
-                  onClick={() => portraitInputRef.current?.click()}
-                  className="border border-[var(--ink)] px-3 py-1.5 text-[12px] hover:bg-[var(--ink)] hover:text-[var(--bg)]"
-                >
-                  {uploadingPortrait ? "در حال آپلود…" : "+ آپلود تصویر پرتره (حداکثر ۱۲ مگابایت)"}
-                </button>
               </div>
-            )}
-          </section>
+              <div className="min-w-0 flex-1 space-y-3">
+                <span className="admin-pill border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300">
+                  {portraitModeLabel(aboutDraft.portrait)}
+                </span>
+                <AdminField
+                  label={`متن جایگزین (Alt — ${ADMIN_LANG_TABS.find((x) => x.id === editLang)?.label})`}
+                >
+                  <input
+                    dir={dir}
+                    type="text"
+                    placeholder="توضیح کوتاه تصویر"
+                    value={getLoc(aboutDraft.portrait.alt, editLang)}
+                    onChange={(e) =>
+                      updateAbout("portrait", {
+                        ...aboutDraft.portrait!,
+                        alt: setLoc(aboutDraft.portrait?.alt, editLang, e.target.value),
+                      })
+                    }
+                    className="admin-input"
+                  />
+                </AdminField>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    ref={portraitInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif"
+                    className="hidden"
+                    onChange={(e) => void handleUploadPortrait(e.target.files?.[0] ?? null)}
+                  />
+                  <button
+                    type="button"
+                    disabled={uploadingPortrait}
+                    onClick={() => portraitInputRef.current?.click()}
+                    className="admin-btn admin-btn-primary text-[11.5px]"
+                  >
+                    {uploadingPortrait ? "در حال آپلود…" : "جایگزینی تصویر"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={uploadingPortrait}
+                    onClick={() => void handleDeletePortrait()}
+                    className="admin-btn admin-btn-danger text-[11.5px]"
+                  >
+                    حذف تصویر
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3 rounded-xl border border-dashed border-[var(--admin-line-strong)] p-5 text-center">
+              <p className="text-[11.5px] text-[var(--admin-muted)]">
+                هنوز تصویری آپلود نشده است. در این حالت صفحه درباره با چیدمان دو‌ستونه متنی نمایش داده می‌شود.
+              </p>
+              <input
+                ref={portraitInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif"
+                className="hidden"
+                onChange={(e) => void handleUploadPortrait(e.target.files?.[0] ?? null)}
+              />
+              <button
+                type="button"
+                disabled={uploadingPortrait}
+                onClick={() => portraitInputRef.current?.click()}
+                className="admin-btn admin-btn-primary"
+              >
+                {uploadingPortrait ? "در حال آپلود…" : "+ آپلود تصویر پرتره (حداکثر ۱۲ مگابایت)"}
+              </button>
+            </div>
+          )}
 
-          <section className="space-y-4 border border-[var(--hairline)] p-4">
-            <h3 className="text-[13px] font-medium">بخش تماس (ادغام‌شده در پنجره درباره)</h3>
+          <p className="text-[11px] leading-relaxed text-[var(--admin-muted)]">
+            چیدمان صفحه درباره به‌صورت خودکار بر اساس نسبت تصویر (عمودی، مربعی یا افقی) تنظیم می‌شود و بدون برش سر یا اعوجاج نمایش داده می‌شود.
+          </p>
+        </section>
+      </div>
 
-            <label className="block space-y-1">
-              <span className="block text-[11px] text-[var(--ink-secondary)]">تیتر تماس</span>
+      <div className="grid gap-5 xl:grid-cols-2 xl:items-start">
+        {/* About & Contact copy */}
+        <section className="admin-card space-y-5 p-5 sm:p-6">
+          <h3 className="text-[13px] font-semibold text-[var(--admin-ink)]">
+            متن‌های درباره و تماس ({ADMIN_LANG_TABS.find((x) => x.id === editLang)?.label})
+          </h3>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <AdminField label="برچسب بالای عنوان (Eyebrow)">
               <input
                 dir={dir}
                 type="text"
-                value={getLoc(aboutDraft.contactTitle, editLang)}
+                value={getLoc(aboutDraft.eyebrow, editLang)}
                 onChange={(e) =>
-                  updateAbout("contactTitle", setLoc(aboutDraft.contactTitle, editLang, e.target.value))
+                  updateAbout("eyebrow", setLoc(aboutDraft.eyebrow, editLang, e.target.value))
                 }
-                className={INPUT_CLS}
+                className="admin-input"
               />
-            </label>
+            </AdminField>
+            <AdminField label="عنوان صفحه درباره">
+              <input
+                dir={dir}
+                type="text"
+                value={getLoc(aboutDraft.title, editLang)}
+                onChange={(e) =>
+                  updateAbout("title", setLoc(aboutDraft.title, editLang, e.target.value))
+                }
+                className="admin-input"
+              />
+            </AdminField>
+          </div>
 
-            <label className="block space-y-1">
-              <span className="block text-[11px] text-[var(--ink-secondary)]">توضیح تماس</span>
+          <AdminField label="جمله کلیدی / مانیفست">
+            <input
+              dir={dir}
+              type="text"
+              value={getLoc(aboutDraft.philosophy, editLang)}
+              onChange={(e) =>
+                updateAbout("philosophy", setLoc(aboutDraft.philosophy, editLang, e.target.value))
+              }
+              className="admin-input"
+            />
+          </AdminField>
+
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11.5px] font-medium text-[var(--admin-ink-2)]">بیوگرافی</span>
+              <button
+                type="button"
+                onClick={() => updateAbout("bio", [...aboutDraft.bio, { en: "", ar: "", fa: "" }])}
+                className="admin-btn px-2.5 py-1 text-[10.5px]"
+              >
+                + پاراگراف جدید
+              </button>
+            </div>
+            {aboutDraft.bio.map((p, idx) => (
+              <div key={idx} className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10.5px] text-[var(--admin-muted)]">پاراگراف {idx + 1}</span>
+                  {aboutDraft.bio.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateAbout(
+                          "bio",
+                          aboutDraft.bio.filter((_, i) => i !== idx),
+                        )
+                      }
+                      className="text-[10.5px] text-[var(--admin-danger)]"
+                    >
+                      حذف
+                    </button>
+                  )}
+                </div>
+                <textarea
+                  dir={dir}
+                  rows={4}
+                  value={getLoc(p, editLang)}
+                  onChange={(e) => {
+                    const next = aboutDraft.bio.slice();
+                    next[idx] = setLoc(p, editLang, e.target.value);
+                    updateAbout("bio", next);
+                  }}
+                  className="admin-input"
+                />
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-4 border-t border-[var(--admin-line)] pt-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <AdminField label="تیتر تماس">
+                <input
+                  dir={dir}
+                  type="text"
+                  value={getLoc(aboutDraft.contactTitle, editLang)}
+                  onChange={(e) =>
+                    updateAbout("contactTitle", setLoc(aboutDraft.contactTitle, editLang, e.target.value))
+                  }
+                  className="admin-input"
+                />
+              </AdminField>
+              <AdminField label="زمان پاسخگویی">
+                <input
+                  dir={dir}
+                  type="text"
+                  value={getLoc(aboutDraft.response, editLang)}
+                  onChange={(e) =>
+                    updateAbout("response", setLoc(aboutDraft.response, editLang, e.target.value))
+                  }
+                  className="admin-input"
+                />
+              </AdminField>
+            </div>
+            <AdminField label="توضیح تماس">
               <textarea
                 dir={dir}
                 rows={2}
@@ -813,12 +744,13 @@ export default function AdminSiteCMS({
                 onChange={(e) =>
                   updateAbout("contactBody", setLoc(aboutDraft.contactBody, editLang, e.target.value))
                 }
-                className={INPUT_CLS}
+                className="admin-input"
               />
-            </label>
-
+            </AdminField>
             <div className="space-y-2">
-              <span className="block text-[11px] text-[var(--ink-secondary)]">حوزه‌های همکاری</span>
+              <span className="block text-[11.5px] font-medium text-[var(--admin-ink-2)]">
+                حوزه‌های همکاری
+              </span>
               {aboutDraft.inquiryTypes.map((type, idx) => (
                 <div key={idx} className="flex gap-2">
                   <input
@@ -830,7 +762,7 @@ export default function AdminSiteCMS({
                       next[idx] = setLoc(type, editLang, e.target.value);
                       updateAbout("inquiryTypes", next);
                     }}
-                    className={INPUT_CLS}
+                    className="admin-input"
                   />
                   <button
                     type="button"
@@ -840,7 +772,8 @@ export default function AdminSiteCMS({
                         aboutDraft.inquiryTypes.filter((_, i) => i !== idx),
                       )
                     }
-                    className="border border-[var(--hairline)] px-2 text-[11px] text-red-500 hover:border-red-500"
+                    aria-label="حذف حوزه همکاری"
+                    className="admin-btn admin-btn-danger h-8 w-8 shrink-0 px-0 py-0"
                   >
                     ×
                   </button>
@@ -849,136 +782,24 @@ export default function AdminSiteCMS({
               <button
                 type="button"
                 onClick={() =>
-                  updateAbout("inquiryTypes", [
-                    ...aboutDraft.inquiryTypes,
-                    { en: "", ar: "", fa: "" },
-                  ])
+                  updateAbout("inquiryTypes", [...aboutDraft.inquiryTypes, { en: "", ar: "", fa: "" }])
                 }
-                className="border border-[var(--hairline)] px-2.5 py-1 text-[11px] hover:border-[var(--ink)]"
+                className="admin-btn px-2.5 py-1 text-[10.5px]"
               >
                 + افزودن حوزه همکاری
               </button>
             </div>
-
-            <label className="block space-y-1">
-              <span className="block text-[11px] text-[var(--ink-secondary)]">زمان پاسخگویی</span>
-              <input
-                dir={dir}
-                type="text"
-                value={getLoc(aboutDraft.response, editLang)}
-                onChange={(e) =>
-                  updateAbout("response", setLoc(aboutDraft.response, editLang, e.target.value))
-                }
-                className={INPUT_CLS}
-              />
-            </label>
-          </section>
-
-          <section className="space-y-3 border border-[var(--hairline)] p-4">
-            <h3 className="text-[13px] font-medium">پشتیبان‌گیری و بازنشانی</h3>
-            <p className="text-[11.5px] leading-relaxed text-[var(--ink-muted)]">
-              تمامی تنظیمات متنی و سئو (<code className="font-mono text-[10.5px]">content.json</code>) و چیدمان گالری (<code className="font-mono text-[10.5px]">gallery.json</code>) را به صورت یک فایل JSON خروجی بگیرید یا بازیابی کنید.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => void handleExportBackup()}
-                className="border border-[var(--ink)] px-3 py-1.5 text-[12px] hover:bg-[var(--ink)] hover:text-[var(--bg)]"
-              >
-                دانلود بکاپ JSON
-              </button>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="application/json"
-                className="hidden"
-                onChange={(e) => void handleImportBackup(e.target.files?.[0] ?? null)}
-              />
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                className="border border-[var(--hairline)] px-3 py-1.5 text-[12px] hover:border-[var(--ink)]"
-              >
-                بازیابی از فایل JSON
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleResetAll()}
-                className="border border-[var(--hairline)] px-3 py-1.5 text-[12px] text-red-500 hover:border-red-500"
-              >
-                بازنشانی کامل به پیش‌فرض
-              </button>
-            </div>
-          </section>
-        </div>
-      </div>
-
-      {/* About Bio, Quote, Metrics & Festivals */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <section className="space-y-4 border border-[var(--hairline)] p-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-[13px] font-medium">بیوگرافی و مانیفست</h3>
-            <button
-              type="button"
-              onClick={() =>
-                updateAbout("bio", [...aboutDraft.bio, { en: "", ar: "", fa: "" }])
-              }
-              className="border border-[var(--hairline)] px-2 py-0.5 text-[11px] hover:border-[var(--ink)]"
-            >
-              + پاراگراف جدید
-            </button>
           </div>
-          {aboutDraft.bio.map((p, idx) => (
-            <div key={idx} className="space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-[10.5px] text-[var(--ink-muted)]">پاراگراف {idx + 1}</span>
-                {aboutDraft.bio.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateAbout(
-                        "bio",
-                        aboutDraft.bio.filter((_, i) => i !== idx),
-                      )
-                    }
-                    className="text-[10.5px] text-red-500"
-                  >
-                    حذف
-                  </button>
-                )}
-              </div>
-              <textarea
-                dir={dir}
-                rows={4}
-                value={getLoc(p, editLang)}
-                onChange={(e) => {
-                  const next = aboutDraft.bio.slice();
-                  next[idx] = setLoc(p, editLang, e.target.value);
-                  updateAbout("bio", next);
-                }}
-                className={INPUT_CLS}
-              />
-            </div>
-          ))}
-          <label className="block space-y-1">
-            <span className="block text-[11px] text-[var(--ink-secondary)]">جمله کلیدی / مانیفست</span>
-            <input
-              dir={dir}
-              type="text"
-              value={getLoc(aboutDraft.philosophy, editLang)}
-              onChange={(e) =>
-                updateAbout("philosophy", setLoc(aboutDraft.philosophy, editLang, e.target.value))
-              }
-              className={INPUT_CLS}
-            />
-          </label>
         </section>
 
-        <section className="space-y-5 border border-[var(--hairline)] p-4">
-          <div className="space-y-2.5">
-            <h3 className="text-[13px] font-medium">آمارهای کلیدی (۴ شاخص)</h3>
+        {/* Metrics & Festivals */}
+        <section className="admin-card space-y-5 p-5 sm:p-6">
+          <div className="space-y-3">
+            <h3 className="text-[13px] font-semibold text-[var(--admin-ink)]">
+              آمارهای کلیدی ({ADMIN_LANG_TABS.find((x) => x.id === editLang)?.label})
+            </h3>
             {aboutDraft.metrics.map((m, idx) => (
-              <div key={idx} className="grid grid-cols-[1fr_1.5fr] gap-2">
+              <div key={idx} className="grid grid-cols-[1fr_1.5fr_auto] gap-2">
                 <input
                   dir={dir}
                   type="text"
@@ -989,7 +810,7 @@ export default function AdminSiteCMS({
                     next[idx] = { ...m, value: setLoc(m.value, editLang, e.target.value) };
                     updateAbout("metrics", next);
                   }}
-                  className={INPUT_CLS}
+                  className="admin-input"
                 />
                 <input
                   dir={dir}
@@ -1001,15 +822,42 @@ export default function AdminSiteCMS({
                     next[idx] = { ...m, label: setLoc(m.label, editLang, e.target.value) };
                     updateAbout("metrics", next);
                   }}
-                  className={INPUT_CLS}
+                  className="admin-input"
                 />
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateAbout(
+                      "metrics",
+                      aboutDraft.metrics.filter((_, i) => i !== idx),
+                    )
+                  }
+                  aria-label="حذف شاخص"
+                  className="admin-btn admin-btn-danger h-8 w-8 px-0 py-0"
+                >
+                  ×
+                </button>
               </div>
             ))}
+            <button
+              type="button"
+              onClick={() =>
+                updateAbout("metrics", [
+                  ...aboutDraft.metrics,
+                  { value: { en: "", ar: "", fa: "" }, label: { en: "", ar: "", fa: "" } },
+                ])
+              }
+              className="admin-btn px-2.5 py-1 text-[10.5px]"
+            >
+              + افزودن شاخص
+            </button>
           </div>
 
-          <div className="space-y-2.5 border-t border-[var(--hairline)] pt-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-[13px] font-medium">جشنواره‌ها و افتخارات</h3>
+          <div className="space-y-3 border-t border-[var(--admin-line)] pt-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[13px] font-semibold text-[var(--admin-ink)]">
+                جشنواره‌ها و افتخارات
+              </h3>
               <button
                 type="button"
                 onClick={() =>
@@ -1018,13 +866,13 @@ export default function AdminSiteCMS({
                     { name: "", place: { en: "", ar: "", fa: "" }, year: "" },
                   ])
                 }
-                className="border border-[var(--hairline)] px-2 py-0.5 text-[11px] hover:border-[var(--ink)]"
+                className="admin-btn px-2.5 py-1 text-[10.5px]"
               >
                 + افزودن
               </button>
             </div>
             {aboutDraft.festivals.map((f, idx) => (
-              <div key={idx} className="grid grid-cols-[1.2fr_1fr_72px_auto] gap-2">
+              <div key={idx} className="grid gap-2 sm:grid-cols-[1.2fr_1fr_72px_auto]">
                 <input
                   dir="ltr"
                   type="text"
@@ -1035,7 +883,7 @@ export default function AdminSiteCMS({
                     next[idx] = { ...f, name: e.target.value };
                     updateAbout("festivals", next);
                   }}
-                  className={INPUT_CLS}
+                  className="admin-input"
                 />
                 <input
                   dir={dir}
@@ -1047,7 +895,7 @@ export default function AdminSiteCMS({
                     next[idx] = { ...f, place: setLoc(f.place, editLang, e.target.value) };
                     updateAbout("festivals", next);
                   }}
-                  className={INPUT_CLS}
+                  className="admin-input"
                 />
                 <input
                   dir="ltr"
@@ -1059,7 +907,7 @@ export default function AdminSiteCMS({
                     next[idx] = { ...f, year: e.target.value };
                     updateAbout("festivals", next);
                   }}
-                  className={INPUT_CLS}
+                  className="admin-input"
                 />
                 <button
                   type="button"
@@ -1069,7 +917,8 @@ export default function AdminSiteCMS({
                       aboutDraft.festivals.filter((_, i) => i !== idx),
                     )
                   }
-                  className="border border-[var(--hairline)] px-2 text-[11px] text-red-500 hover:border-red-500"
+                  aria-label="حذف جشنواره"
+                  className="admin-btn admin-btn-danger h-8 w-8 px-0 py-0"
                 >
                   ×
                 </button>
@@ -1078,6 +927,219 @@ export default function AdminSiteCMS({
           </div>
         </section>
       </div>
+
+      {/* SEO */}
+      <section className="admin-card space-y-5 p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="text-[13px] font-semibold text-[var(--admin-ink)]">
+              سئو، تأیید گوگل/بینگ، ایندکس فارسی و بنر اشتراک‌گذاری
+            </h3>
+            <p className="mt-0.5 text-[11.5px] text-[var(--admin-muted)]">
+              این متاتگ‌ها، canonical، hreflang و نقشه سایت مستقیم توسط سرور داخل HTML خام تزریق می‌شوند؛ ربات‌های تلگرام، واتساپ، گوگل و بینگ بدون اجرای جاوااسکریپت آن‌ها را می‌خوانند.
+            </p>
+          </div>
+          <a
+            href="/sitemap.xml"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="admin-btn text-[11px]"
+          >
+            مشاهده sitemap.xml ↗
+          </a>
+        </div>
+
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] xl:items-start">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-[var(--admin-inset)] p-3.5">
+              <div>
+                <div className="text-[12.5px] font-medium text-[var(--admin-ink)]">
+                  اجازه ایندکس زبان فارسی در گوگل (Index /fa/)
+                </div>
+                <div className="mt-0.5 text-[11px] leading-relaxed text-[var(--admin-muted)]">
+                  اگر خاموش باشد، مسیرهای /fa/* با هدر X-Robots-Tag: noindex, follow ارسال می‌شوند و از sitemap.xml حذف می‌گردند.
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={indexPersianEnabled}
+                onClick={() => updateSeo("indexPersian", !indexPersianEnabled)}
+                className={cn(
+                  "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors",
+                  indexPersianEnabled
+                    ? "border-[var(--admin-accent)] bg-[var(--admin-accent)]"
+                    : "border-[var(--admin-line-strong)] bg-[var(--admin-card)]",
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "block h-3.5 w-3.5 rounded-full bg-[var(--admin-card)] shadow-sm transition-transform",
+                    indexPersianEnabled
+                      ? "translate-x-[18px] rtl:-translate-x-[18px]"
+                      : "translate-x-[2px] rtl:-translate-x-[2px]",
+                  )}
+                />
+              </button>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <AdminField label="توکن تأیید گوگل (google-site-verification)">
+                <input
+                  dir="ltr"
+                  type="text"
+                  placeholder="مثلاً: aBcDeFg12345..."
+                  value={seoDraft.googleVerification}
+                  onChange={(e) => updateSeo("googleVerification", e.target.value)}
+                  className="admin-input font-mono text-[11.5px]"
+                />
+              </AdminField>
+              <AdminField label="توکن تأیید بینگ (msvalidate.01)">
+                <input
+                  dir="ltr"
+                  type="text"
+                  placeholder="مثلاً: 1A2B3C4D5E6F..."
+                  value={seoDraft.bingVerification}
+                  onChange={(e) => updateSeo("bingVerification", e.target.value)}
+                  className="admin-input font-mono text-[11.5px]"
+                />
+              </AdminField>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <AdminField label="عنوان پیش‌نمایش لینک (og:title)">
+                <input
+                  dir="ltr"
+                  type="text"
+                  value={seoDraft.ogTitle}
+                  onChange={(e) => updateSeo("ogTitle", e.target.value)}
+                  className="admin-input"
+                />
+              </AdminField>
+              <AdminField label="متن جایگزین بنر (og:image:alt)">
+                <input
+                  dir="ltr"
+                  type="text"
+                  value={seoDraft.ogImageAlt}
+                  onChange={(e) => updateSeo("ogImageAlt", e.target.value)}
+                  className="admin-input"
+                />
+              </AdminField>
+            </div>
+
+            <AdminField label="توضیحات پیش‌نمایش لینک (og:description)">
+              <textarea
+                dir="ltr"
+                rows={2}
+                value={seoDraft.ogDescription}
+                onChange={(e) => updateSeo("ogDescription", e.target.value)}
+                className="admin-input"
+              />
+            </AdminField>
+
+            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--admin-inset)] p-3.5">
+              <input
+                ref={ogInputRef}
+                type="file"
+                accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                className="hidden"
+                onChange={(e) => void handleUploadOgBanner(e.target.files?.[0] ?? null)}
+              />
+              <button
+                type="button"
+                disabled={uploadingOg}
+                onClick={() => ogInputRef.current?.click()}
+                className="admin-btn admin-btn-primary text-[11.5px]"
+              >
+                {uploadingOg
+                  ? "در حال آپلود…"
+                  : seoDraft.ogImage
+                    ? "تغییر بنر اشتراک‌گذاری"
+                    : "آپلود بنر اشتراک‌گذاری (JPG/PNG)"}
+              </button>
+              {seoDraft.ogImage && (
+                <button
+                  type="button"
+                  disabled={uploadingOg}
+                  onClick={() => void handleDeleteOgBanner()}
+                  className="admin-btn admin-btn-danger text-[11.5px]"
+                >
+                  بازگشت به پیش‌فرض
+                </button>
+              )}
+              <span className="text-[10.5px] text-[var(--admin-muted)]">
+                ابعاد پیشنهادی: <span dir="ltr" className="font-mono">1200×630</span> · فقط JPG یا PNG
+              </span>
+            </div>
+          </div>
+
+          {/* Live Telegram-style preview */}
+          <div className="rounded-xl bg-[var(--admin-inset)] p-4">
+            <div className="mb-2.5 flex items-center justify-between text-[11px] text-[var(--admin-muted)]">
+              <span>پیش‌نمایش زنده در تلگرام و واتساپ</span>
+              <span dir="ltr" className="font-mono text-[10px]">
+                {seoDraft.ogImageWidth || 1200}×{seoDraft.ogImageHeight || 630}
+              </span>
+            </div>
+            <div dir="ltr" className="rounded-xl border-s-2 border-[var(--admin-accent)] bg-[var(--admin-card)] p-3">
+              <p className="font-mono text-[10.5px] uppercase tracking-[0.04em] text-[var(--admin-muted)]">
+                {displayDomain}
+              </p>
+              <p className="mt-1 line-clamp-1 text-[13px] font-medium text-[var(--admin-ink)]">
+                {seoDraft.ogTitle || "Ahmad Saeed — Executive Producer & Format Creator"}
+              </p>
+              <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-relaxed text-[var(--admin-ink-2)]">
+                {seoDraft.ogDescription}
+              </p>
+              <div className="mt-2.5 aspect-[1200/630] w-full overflow-hidden rounded-lg bg-[var(--admin-inset)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={activeOgSrc}
+                  alt={seoDraft.ogImageAlt || "Social share preview"}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            </div>
+            <p className="mt-2.5 text-[10.5px] leading-relaxed text-[var(--admin-muted)]">
+              برای صفحات پروژه‌ها، در صورت داشتن کاور JPG/PNG اختصاصی، همان کاور به صورت خودکار نمایش داده می‌شود و در غیر این صورت این بنر استفاده خواهد شد.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Backup */}
+      <section className="admin-card space-y-3 p-5 sm:p-6">
+        <h3 className="text-[13px] font-semibold text-[var(--admin-ink)]">پشتیبان‌گیری و بازنشانی</h3>
+        <p className="text-[11.5px] leading-relaxed text-[var(--admin-muted)]">
+          تمامی تنظیمات متنی و سئو (<code className="font-mono text-[10.5px]">content.json</code>) و چیدمان گالری (<code className="font-mono text-[10.5px]">gallery.json</code>) را به صورت یک فایل JSON خروجی بگیرید یا بازیابی کنید.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => void handleExportBackup()} className="admin-btn admin-btn-primary">
+            دانلود بکاپ JSON
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json"
+            className="hidden"
+            onChange={(e) => void handleImportBackup(e.target.files?.[0] ?? null)}
+          />
+          <button type="button" onClick={() => fileRef.current?.click()} className="admin-btn">
+            بازیابی از فایل JSON
+          </button>
+          <button type="button" onClick={() => void handleResetAll()} className="admin-btn admin-btn-danger">
+            بازنشانی کامل به پیش‌فرض
+          </button>
+        </div>
+      </section>
+
+      <AdminSaveBar
+        visible={dirty}
+        saving={saving}
+        onSave={() => void handleSave()}
+        onCancel={handleCancel}
+      />
     </div>
   );
 }

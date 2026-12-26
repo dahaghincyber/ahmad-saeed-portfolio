@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useContent } from "@/context/ContentContext";
-import { faCopy } from "@/data/fa";
 import type { ContentOverrides, Localized } from "@/data/types";
 import { cn } from "@/lib/cn";
 import { invalidateGalleryCache } from "@/lib/galleryClient";
@@ -32,7 +31,7 @@ type AdminGalleryProject = {
 };
 
 const faProjectTitle = (titleEn: string, titleAr: string, titleFa?: string) =>
-  titleFa || faCopy[titleEn] || faCopy[titleAr] || titleEn;
+  titleFa !== undefined ? titleFa : titleEn || titleAr;
 
 function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -345,7 +344,7 @@ export default function AdminGallery({ onUnauthorized }: { onUnauthorized: () =>
 
   const captionText = (caption: Localized) => {
     if (previewLang === "fa") {
-      return caption.fa || faCopy[caption.en] || caption.en || caption.ar || "";
+      return caption.fa !== undefined ? caption.fa : caption.en || caption.ar || "";
     }
     if (previewLang === "ar") return caption.ar || caption.en || "";
     return caption.en || caption.ar || "";
@@ -585,7 +584,7 @@ export default function AdminGallery({ onUnauthorized }: { onUnauthorized: () =>
                               dir="rtl"
                               value={item.caption.fa ?? ""}
                               onChange={(e) => updateCaption(idx, "fa", e.target.value)}
-                              placeholder={item.caption.fa || faCopy[item.caption.en] || "کپشن فارسی"}
+                              placeholder="کپشن فارسی (اختیاری)"
                               className="w-full border border-[var(--hairline)] bg-transparent px-2 py-1 text-[11px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--ink)] focus:outline-none"
                             />
                             <input
@@ -778,9 +777,9 @@ export default function AdminGallery({ onUnauthorized }: { onUnauthorized: () =>
                               ? staticMeta.logline.en
                               : previewLang === "ar"
                                 ? staticMeta.logline.ar
-                                : staticMeta.logline.fa ||
-                                  faCopy[staticMeta.logline.en] ||
-                                  staticMeta.logline.en}
+                                : staticMeta.logline.fa !== undefined
+                                  ? staticMeta.logline.fa
+                                  : staticMeta.logline.en}
                           </p>
                         )}
                       </div>
@@ -792,9 +791,9 @@ export default function AdminGallery({ onUnauthorized }: { onUnauthorized: () =>
                               ? staticMeta.format.en
                               : previewLang === "ar"
                                 ? staticMeta.format.ar
-                                : staticMeta.format.fa ||
-                                  faCopy[staticMeta.format.en] ||
-                                  staticMeta.format.ar}
+                                : staticMeta.format.fa !== undefined
+                                  ? staticMeta.format.fa
+                                  : staticMeta.format.en || staticMeta.format.ar}
                           </div>
                         </div>
                       )}

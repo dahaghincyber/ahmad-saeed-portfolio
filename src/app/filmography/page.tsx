@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import FilmographyPage from "@/components/FilmographyPage";
+import { hreflangAlternates, localizePath } from "@/lib/locale";
 
 const description =
   "A curated record of reality formats, scripted drama and documentaries produced by Ahmad Saeed between 2014 and 2025.";
@@ -8,11 +9,12 @@ export const metadata: Metadata = {
   title: "Filmography",
   description,
   alternates: {
-    canonical: "/filmography/",
+    canonical: localizePath("en", "/filmography/"),
+    languages: hreflangAlternates("/filmography/"),
   },
   openGraph: {
     type: "website",
-    url: "/filmography/",
+    url: localizePath("en", "/filmography/"),
     title: "Filmography — Ahmad Saeed",
     description,
     images: [

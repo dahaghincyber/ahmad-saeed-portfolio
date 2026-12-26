@@ -238,6 +238,9 @@ export function recordAnalyticsEvent(event) {
     d: event.k === "dwell" ? Math.max(0, Math.min(DWELL_CAP_SECONDS, Math.round(Number(event.d) || 0))) : undefined,
     bot: Boolean(event.bot),
     adm: Boolean(event.adm),
+    js: event.js === true,
+    lang: event.lang ? String(event.lang).slice(0, 8) : undefined,
+    vp: event.vp ? String(event.vp).slice(0, 24) : undefined,
     dev: String(event.dev || "other").slice(0, 24),
     br: String(event.br || "سایر").slice(0, 48),
     os: event.os ? String(event.os).slice(0, 32) : undefined,
@@ -250,6 +253,75 @@ export function recordAnalyticsEvent(event) {
     events.splice(0, events.length - MAX_EVENTS_IN_MEMORY);
   }
   fs.appendFile(EVENTS_FILE, `${JSON.stringify(normalized)}\n`, "utf8", () => {});
+}
+
+export function clearAnalyticsEvents() {
+  loadEvents();
+  events = [];
+  try {
+    fs.writeFileSync(EVENTS_FILE, "", "utf8");
+  } catch {
+    // File may not exist yet; create it eagerly.
+    try {
+      ensureDir(DATA_DIR);
+      fs.writeFileSync(EVENTS_FILE, "", "utf8");
+    } catch {
+      // Non-fatal
+    }
+  }
+  return { ok: true, cleared_at: new Date().toISOString() };
+}
+
+function listDataFiles(dir) {
+  let result = [];
+  try {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        result = result.concat(listDataFiles(full));
+      } else if (entry.isFile()) {
+        result.push(full);
+      }
+    }
+  } catch {
+    // Unreadable directory
+  }
+  return result;
+}
+
+export function getStorageStatus() {
+  let writable = false;
+  try {
+    ensureDir(DATA_DIR);
+    ensureDir(UPLOADS_DIR);
+    fs.accessSync(DATA_DIR, fs.constants.W_OK);
+    const probe = path.join(DATA_DIR, `.write-test-${process.pid}-${Date.now()}`);
+    fs.writeFileSync(probe, "ok", "utf8");
+    fs.unlinkSync(probe);
+    writable = true;
+  } catch {
+    writable = false;
+  }
+  const files = listDataFiles(DATA_DIR);
+  let lastSaveAt = null;
+  for (const name of ["content.json", "gallery.json", "config.json", "analytics.ndjson"]) {
+    try {
+      const st = fs.statSync(path.join(DATA_DIR, name));
+      if (!lastSaveAt || st.mtimeMs > Date.parse(lastSaveAt)) {
+        lastSaveAt = new Date(st.mtimeMs).toISOString();
+      }
+    } catch {
+      // Missing file is fine
+    }
+  }
+  return {
+    ok: writable,
+    writable,
+    data_dir: DATA_DIR,
+    file_count: files.length,
+    last_save_at: lastSaveAt,
+    checked_at: new Date().toISOString(),
+  };
 }
 
 // --- Formatting helpers ---
@@ -285,8 +357,11 @@ function formatDurationFa(totalSeconds) {
 }
 
 export function humanizePagePath(rawPath) {
-  const clean = String(rawPath || "/").split("?", 1)[0].split("#", 1)[0] || "/";
+  let clean = String(rawPath || "/").split("?", 1)[0].split("#", 1)[0] || "/";
+  clean = clean.replace(/^\/(en|ar|fa)(?=\/|$)/, "") || "/";
+  if (!clean.startsWith("/")) clean = `/${clean}`;
   if (PAGE_LABELS[clean]) return PAGE_LABELS[clean];
+  if (clean === "/") return PAGE_LABELS["/"];
   const m = clean.match(/^\/projects\/([^/]+)\/?$/);
   if (m) {
     const slug = m[1];
@@ -357,35 +432,70 @@ export function buildAnalytics({ days = 30, excludeBots = true, excludeAdmin = t
 
   const inRange = events.filter((e) => e.t >= cutoff && e.t <= now + 60_000);
 
-  // Overview counts across all visits in range (before bot/admin filtering)
+  // Overview counts across all visits in range (before bot/admin filtering).
+  // Only JS-confirmed non-bot visits are counted as verified humans. Raw server HTML
+  // hits that never execute JS are classified under bots/scanners (without JS).
   let totalHumanVisits = 0;
   let totalBotVisits = 0;
+  let totalUnverifiedVisits = 0;
   let totalAdminVisits = 0;
   const botFamilyCounts = new Map();
+  const overviewHumanLast = new Map();
 
   for (const ev of inRange) {
     if (ev.k !== "visit") continue;
-    if (ev.adm) totalAdminVisits += 1;
+    if (ev.adm) {
+      totalAdminVisits += 1;
+      continue;
+    }
     if (ev.bot) {
       totalBotVisits += 1;
       botFamilyCounts.set(ev.br, (botFamilyCounts.get(ev.br) || 0) + 1);
-    } else if (!ev.adm) {
+      continue;
+    }
+    if (ev.js === true) {
+      const key = `${ev.s || ev.v || ""}|${ev.p || "/"}`;
+      const last = overviewHumanLast.get(key);
+      if (last !== undefined && ev.t - last < 2000) continue;
+      overviewHumanLast.set(key, ev.t);
       totalHumanVisits += 1;
+    } else {
+      totalUnverifiedVisits += 1;
     }
   }
+  if (totalUnverifiedVisits > 0) {
+    botFamilyCounts.set(
+      "unverified_no_js",
+      (botFamilyCounts.get("unverified_no_js") || 0) + totalUnverifiedVisits,
+    );
+  }
 
-  const allVisitsCount = totalHumanVisits + totalBotVisits + totalAdminVisits;
-  const humanBotDenom = totalHumanVisits + totalBotVisits;
+  const allVisitsCount =
+    totalHumanVisits + totalBotVisits + totalUnverifiedVisits + totalAdminVisits;
+  const humanBotDenom = totalHumanVisits + totalBotVisits + totalUnverifiedVisits;
 
   // Filtered events according to checkboxes
   const filtered = inRange.filter((ev) => {
-    if (excludeBots && ev.bot) return false;
+    if (excludeBots && (ev.bot || ev.js !== true)) return false;
     if (excludeAdmin && ev.adm) return false;
     return true;
   });
 
-  const visits = filtered.filter((ev) => ev.k === "visit");
-  const dwells = filtered.filter((ev) => ev.k === "dwell" && (ev.d || 0) > 0);
+  const rawVisits = filtered.filter((ev) => ev.k === "visit").sort((a, b) => a.t - b.t);
+  const visits = [];
+  const lastFireByKey = new Map();
+  for (const ev of rawVisits) {
+    if (ev.js === true) {
+      const dedupeKey = `${ev.s || ev.v || ""}|${ev.p || "/"}`;
+      const last = lastFireByKey.get(dedupeKey);
+      if (last !== undefined && ev.t - last < 2000) continue;
+      lastFireByKey.set(dedupeKey, ev.t);
+    }
+    visits.push(ev);
+  }
+  const dwells = filtered.filter(
+    (ev) => ev.k === "dwell" && (ev.d || 0) > 0 && ev.js === true,
+  );
 
   const uniqueVisitors = new Set();
   const sessionIds = new Set();
@@ -410,7 +520,7 @@ export function buildAnalytics({ days = 30, excludeBots = true, excludeAdmin = t
     if (ev.k !== "visit") continue;
     const b = bucketMap.get(eventBucketKey(ev.t, safeDays));
     if (!b) continue;
-    if (ev.bot) b.bot_views += 1;
+    if (ev.bot || ev.js !== true) b.bot_views += 1;
     if (ev.adm) b.admin_views += 1;
   }
 
@@ -520,11 +630,19 @@ export function buildAnalytics({ days = 30, excludeBots = true, excludeAdmin = t
     human_bot: {
       human_count: totalHumanVisits,
       bot_count: totalBotVisits,
+      unverified_count: totalUnverifiedVisits,
       admin_count: totalAdminVisits,
       total_count: allVisitsCount,
       human_pct: pct(totalHumanVisits, humanBotDenom),
-      bot_pct: pct(totalBotVisits, humanBotDenom),
-      bot_families: toRows(botFamilyCounts, (k) => BROWSER_LABELS[k] || k, totalBotVisits),
+      bot_pct: pct(totalBotVisits + totalUnverifiedVisits, humanBotDenom),
+      bot_families: toRows(
+        botFamilyCounts,
+        (k) =>
+          k === "unverified_no_js"
+            ? "ربات‌ها و اسکنرها (بدون اجرای JS)"
+            : BROWSER_LABELS[k] || k,
+        totalBotVisits + totalUnverifiedVisits,
+      ),
     },
     series: buckets.map((b) => ({
       key: b.key,

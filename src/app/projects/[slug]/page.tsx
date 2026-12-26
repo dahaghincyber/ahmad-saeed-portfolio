@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ProjectDetail from "@/components/ProjectDetail";
 import { getProject, projects } from "@/data/projects";
+import { hreflangAlternates, localizePath } from "@/lib/locale";
 import { resolveProjectMedia } from "@/lib/media";
 
 type ProjectPageProps = {
@@ -22,18 +23,20 @@ export async function generateMetadata({
   if (!project) return {};
 
   const title = `${project.title.en} — Ahmad Saeed`;
+  const canonicalPath = localizePath("en", `/projects/${project.slug}/`);
 
   return {
     title: project.title.en,
     description: project.logline.en,
     alternates: {
-      canonical: `/projects/${project.slug}/`,
+      canonical: canonicalPath,
+      languages: hreflangAlternates(`/projects/${project.slug}/`),
     },
     openGraph: {
       title,
       description: project.logline.en,
       type: "article",
-      url: `/projects/${project.slug}/`,
+      url: canonicalPath,
       images: [
         {
           url: "/og.png",

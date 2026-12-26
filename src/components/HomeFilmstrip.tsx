@@ -12,6 +12,7 @@ import { ui } from "@/data/site";
 import type { Project } from "@/data/types";
 import { cn } from "@/lib/cn";
 import { useLiveGalleryMap } from "@/lib/galleryClient";
+import { localizePath } from "@/lib/locale";
 import { isPreloaderDone, onPreloaderDone } from "@/lib/preloaderState";
 import { useIsomorphicLayoutEffect } from "@/lib/useIsomorphicLayoutEffect";
 import { navigateWithTransition } from "@/lib/viewTransition";
@@ -247,10 +248,14 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
   const innerRefs = useRef<Array<HTMLDivElement | null>>([]);
   const sideRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const wheelRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const wheelContainerRef = useRef<HTMLDivElement>(null);
+  const mobileWipeRef = useRef<HTMLDivElement>(null);
+  const wipeLayerRefs = useRef<Array<HTMLDivElement | null>>([]);
   const hoveredWheelRef = useRef<number | null>(null);
 
   const viewRef = useRef<Mode>(view);
   const isRtlRef = useRef(isRtl);
+  const isMobileOrTouchRef = useRef(isMobileOrTouch);
   const uniqueCountRef = useRef(UNIQUE_COUNT);
   const slotCountRef = useRef(SLOT_COUNT);
   const projectsRef = useRef(projects);
@@ -280,6 +285,10 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
   useEffect(() => {
     isRtlRef.current = isRtl;
   }, [isRtl]);
+
+  useEffect(() => {
+    isMobileOrTouchRef.current = isMobileOrTouch;
+  }, [isMobileOrTouch]);
 
   useEffect(() => {
     uniqueCountRef.current = UNIQUE_COUNT;
@@ -389,19 +398,29 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
       }
     }
 
-    // Update unique Side Index items & Horizontal Wheel-Picker items (each unique project once)
+    // Update unique Side Index items & Horizontal Wheel-Picker items (each unique project once).
+    // Both are driven by the exact same GSAP progress value as the card morph (zero CSS lag).
     const sliderSlotFloat = activeFloatAt(sliderPos.current, sliderMetrics);
     const sliderUniqueFloat = ((sliderSlotFloat % uniqueCount) + uniqueCount) % uniqueCount;
+    const listVisibility = clamp(1 - progress * 4.5, 0, 1);
+
+    const wheelContainer = wheelContainerRef.current;
+    if (wheelContainer) {
+      wheelContainer.style.opacity = progress.toFixed(3);
+      wheelContainer.style.pointerEvents = progress > 0.5 ? "auto" : "none";
+      wheelContainer.style.visibility = progress > 0.001 ? "visible" : "hidden";
+    }
 
     for (let index = 0; index < uniqueCount; index += 1) {
       const side = sideRefs.current[index];
       if (side) {
         const baseOpacity =
           hoveredSideRef.current === index ? 1 : circularOpacity(activeUniqueFloat, index, uniqueCount);
-        const listVisibility = clamp(1 - progress * 4.5, 0, 1);
         side.style.opacity = (baseOpacity * reveal * listVisibility).toFixed(3);
         side.style.filter =
           reveal < 0.999 ? `blur(${((1 - reveal) * 8).toFixed(2)}px)` : "none";
+        side.style.pointerEvents = listVisibility > 0.001 ? "auto" : "none";
+        side.tabIndex = listVisibility > 0.001 ? 0 : -1;
       }
 
       const wheelEl = wheelRefs.current[index];
@@ -426,6 +445,46 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
         wheelEl.style.pointerEvents =
           progress > 0.5 && wheelOpacity > 0.08 ? "auto" : "none";
       }
+    }
+
+    // Mobile Vertical razor-sharp title boundary wipe locked to each slide's real border.
+    const wipeBox = mobileWipeRef.current;
+    const vh = window.innerHeight;
+    const wipeBoxTop = vh / 2 - 16;
+    const wipeBoxBottom = vh / 2 + 16;
+    const mobileWipeOn =
+      isMobileOrTouchRef.current && isPreloaderDone() && listVisibility > 0.001;
+    if (wipeBox) {
+      wipeBox.style.opacity = mobileWipeOn ? listVisibility.toFixed(3) : "0";
+      wipeBox.style.visibility = mobileWipeOn ? "visible" : "hidden";
+    }
+    for (let slot = 0; slot < totalSlots; slot += 1) {
+      const layer = wipeLayerRefs.current[slot];
+      if (!layer) continue;
+      if (!mobileWipeOn) {
+        layer.style.display = "none";
+        layer.style.opacity = "0";
+        continue;
+      }
+      const slotListOffset = wrap((listMetrics.centers[slot] ?? 0) - listPos.current, listMetrics.span);
+      const slotY = slotListOffset * (1 - progress);
+      const slotHeight = (listMetrics.sizes[slot] ?? 0) * cardScale;
+      const slideTop = vh / 2 + slotY - slotHeight / 2;
+      const slideBottom = vh / 2 + slotY + slotHeight / 2;
+      if (slideBottom <= wipeBoxTop || slideTop >= wipeBoxBottom) {
+        layer.style.display = "none";
+        layer.style.opacity = "0";
+        continue;
+      }
+      const clipTop = Math.max(0, slideTop - wipeBoxTop);
+      const clipBottom = Math.max(0, wipeBoxBottom - slideBottom);
+      layer.style.display = "block";
+      layer.style.opacity = "1";
+      layer.style.clipPath = `inset(${clipTop.toFixed(2)}px 0px ${clipBottom.toFixed(2)}px 0px)`;
+      layer.style.setProperty(
+        "-webkit-clip-path",
+        `inset(${clipTop.toFixed(2)}px 0px ${clipBottom.toFixed(2)}px 0px)`,
+      );
     }
 
     // Keep crosshair hover accurate only AFTER preloader finishes
@@ -472,6 +531,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
     // Trim stale refs if project count decreased
     frameRefs.current.length = totalSlots;
     innerRefs.current.length = totalSlots;
+    wipeLayerRefs.current.length = totalSlots;
     sideRefs.current.length = UNIQUE_COUNT;
     wheelRefs.current.length = UNIQUE_COUNT;
 
@@ -521,9 +581,19 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
   }, []);
 
   useEffect(() => {
+    const prevView = viewRef.current;
+    const prevMetrics = prevView === "list" ? listMetricsRef.current : sliderMetricsRef.current;
+    const prevPosition = prevView === "list" ? listPosRef.current : sliderPosRef.current;
+    const totalSlots = slotCountRef.current;
+    const activeSlot = Math.min(
+      Math.max(0, nearestIndex(prevPosition.current, prevMetrics)),
+      Math.max(0, totalSlots - 1),
+    );
+    activeSlotRef.current = activeSlot;
     viewRef.current = view;
 
-    const activeSlot = Math.min(activeSlotRef.current, slotCountRef.current - 1);
+    // Anchor the currently active card at exact (0, 0) in BOTH view layouts so the
+    // morph never jolts while cards widen/tighten around the optically fixed center.
     const targetMetrics = view === "list" ? listMetricsRef.current : sliderMetricsRef.current;
     const position = view === "list" ? listPosRef.current : sliderPosRef.current;
     const center = targetMetrics.centers[activeSlot] ?? 0;
@@ -786,9 +856,9 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
     (projectIndex: number) => {
       const project = projectsRef.current[projectIndex];
       if (!project) return;
-      navigateWithTransition(router, `/projects/${project.slug}/`);
+      navigateWithTransition(router, localizePath(lang, `/projects/${project.slug}/`));
     },
-    [router],
+    [router, lang],
   );
 
   const handleFrameClick = (
@@ -901,7 +971,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
           return (
             <Link
               key={`${project.slug}-slot-${slotIndex}`}
-              href={`/projects/${project.slug}/`}
+              href={localizePath(lang, `/projects/${project.slug}/`)}
               ref={(node) => {
                 frameRefs.current[slotIndex] = node;
               }}
@@ -1004,6 +1074,11 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
               "fixed left-1/2 top-1/2 block h-[10px] w-[10px] -translate-x-1/2 -translate-y-1/2 cursor-pointer",
               showCrosshair ? "pointer-events-auto" : "pointer-events-none",
             )}
+            style={
+              isMobileOrTouch && !showCrosshair
+                ? { opacity: 0, visibility: "hidden" }
+                : undefined
+            }
           >
             <span
               aria-hidden="true"
@@ -1028,36 +1103,113 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
             />
           </button>
 
-          <div className="pointer-events-none absolute start-full top-1/2 h-[32px] w-[260px] -translate-y-1/2 overflow-hidden ps-3">
-            <div
-              className="h-[32px] w-[260px] will-change-transform"
-              style={{
-                transform: showCrosshair ? "translateY(0%)" : "translateY(100%)",
-                transition: "transform 0.35s cubic-bezier(0.215, 0.61, 0.355, 1)",
-              }}
-            >
+          {!isMobileOrTouch && (
+            <div className="pointer-events-none absolute start-full top-1/2 h-[32px] w-[260px] -translate-y-1/2 overflow-hidden ps-3">
               <div
-                aria-hidden="true"
-                className="h-[32px] w-[260px]"
+                className="h-[32px] w-[260px] will-change-transform"
                 style={{
-                  backdropFilter: "grayscale(1) invert(1) contrast(999)",
-                  WebkitBackdropFilter: "grayscale(1) invert(1) contrast(999)",
-                  mask: "url(#crosshair-text-mask)",
-                  WebkitMask: "url(#crosshair-text-mask)",
+                  transform: showCrosshair ? "translateY(0%)" : "translateY(100%)",
+                  transition: "transform 0.35s cubic-bezier(0.215, 0.61, 0.355, 1)",
                 }}
-              />
+              >
+                <div
+                  aria-hidden="true"
+                  className="h-[32px] w-[260px]"
+                  style={{
+                    backdropFilter: "grayscale(1) invert(1) contrast(999)",
+                    WebkitBackdropFilter: "grayscale(1) invert(1) contrast(999)",
+                    mask: "url(#crosshair-text-mask)",
+                    WebkitMask: "url(#crosshair-text-mask)",
+                  }}
+                />
+              </div>
+              <span className="sr-only">{crosshairText}</span>
             </div>
-            <span className="sr-only">{crosshairText}</span>
-          </div>
+          )}
+
+          {/* Mobile Vertical Sharp-Boundary Title Wipe (clipped per slide to the real card edge) */}
+          {isMobileOrTouch && (
+            <div
+              ref={mobileWipeRef}
+              data-mobile-title-wipe
+              className="pointer-events-none absolute start-full top-1/2 h-[32px] w-[260px] -translate-y-1/2 overflow-hidden"
+              style={{ opacity: 0, visibility: "hidden" }}
+            >
+              {visualSlots.map(({ project }, slotIndex) => {
+                const maskId = `mobile-wipe-mask-${slotIndex}`;
+                const title = t(project.title);
+                return (
+                  <div
+                    key={`wipe-${project.slug}-${slotIndex}`}
+                    className="absolute inset-y-0 start-3 h-[32px] w-[260px]"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="0"
+                      height="0"
+                      className="pointer-events-none absolute h-0 w-0 overflow-hidden"
+                    >
+                      <defs>
+                        <mask
+                          id={maskId}
+                          maskUnits="userSpaceOnUse"
+                          x="0"
+                          y="0"
+                          width="260"
+                          height="32"
+                        >
+                          <rect x="0" y="0" width="260" height="32" fill="black" />
+                          <text
+                            x={isRtl ? "256" : "4"}
+                            y="17"
+                            direction={isRtl ? "rtl" : "ltr"}
+                            dominantBaseline="central"
+                            textAnchor="start"
+                            fill="white"
+                            style={{
+                              fontFamily: isRtl
+                                ? "var(--font-current-arabic), system-ui, sans-serif"
+                                : "var(--font-inter), system-ui, sans-serif",
+                              fontSize: lang === "en" ? "11px" : "13px",
+                              fontWeight: 600,
+                              letterSpacing: lang === "en" ? "0.12em" : "0",
+                              textTransform: lang === "en" ? "uppercase" : "none",
+                            }}
+                          >
+                            {title}
+                          </text>
+                        </mask>
+                      </defs>
+                    </svg>
+                    <div
+                      ref={(node) => {
+                        wipeLayerRefs.current[slotIndex] = node;
+                      }}
+                      data-wipe-layer={slotIndex}
+                      className="h-[32px] w-[260px] will-change-[clip-path]"
+                      style={{
+                        display: "none",
+                        opacity: 0,
+                        backdropFilter: "grayscale(1) invert(1) contrast(999)",
+                        WebkitBackdropFilter: "grayscale(1) invert(1) contrast(999)",
+                        mask: `url(#${maskId})`,
+                        WebkitMask: `url(#${maskId})`,
+                      }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
       {/* Minimal Flat Horizontal Wheel-Picker (each unique featured project once) */}
       <div
-        className={cn(
-          "pointer-events-none fixed inset-x-0 bottom-14 z-30 flex justify-center transition-opacity duration-500 ease-editorial sm:bottom-10 lg:bottom-8",
-          view === "slider" ? "opacity-100" : "opacity-0",
-        )}
+        ref={wheelContainerRef}
+        data-wheel-picker
+        style={{ opacity: view === "slider" ? 1 : 0 }}
+        className="pointer-events-none fixed inset-x-0 bottom-14 z-30 flex justify-center sm:bottom-10 lg:bottom-8"
         aria-hidden={view !== "slider"}
       >
         <nav
@@ -1177,10 +1329,7 @@ function SideIndex({
                 }
               }}
               aria-current={selected ? "true" : undefined}
-              className={cn(
-                "flex items-baseline gap-[0.55vw] text-ink opacity-0 blur-[8px] transition-opacity duration-200",
-                hidden ? "pointer-events-none" : "pointer-events-auto",
-              )}
+              className="flex items-baseline gap-[0.55vw] text-ink opacity-0 will-change-[opacity,filter]"
             >
               <span className="w-[8.2vw] shrink-0 text-start font-mono text-[clamp(9px,0.68vw,11px)] tracking-[0.06em]">
                 {String(index + 1).padStart(2, "0")}/

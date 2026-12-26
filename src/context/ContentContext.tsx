@@ -24,9 +24,39 @@ export const DEFAULT_CONTENT: ContentBundle = {
   site: defaultSiteSettings,
   about: defaultAboutContent,
   seo: defaultSeoSettings,
-  projects: defaultProjects.map((p) => ({ ...p, featuredOnHome: true, custom: false })),
+  projects: defaultProjects.map((p) => ({
+    ...p,
+    featuredOnHome: true,
+    hidden: false,
+    custom: false,
+  })),
   filmography: defaultFilmography,
 };
+
+const LEGACY_FILMOGRAPHY_PROJECT_SLUGS: Record<string, string> = {
+  "No-Return Flight": "no-return-flight",
+  "Bad Safar": "bad-safar",
+  "Let's Build": "lets-build",
+  Ziyafet: "ziyafet",
+  "Karsaz & Karouya": "karsaz",
+  Karsaz: "karsaz",
+  Karouya: "karsaz",
+  Alderee: "alderee",
+  Maher: "maher",
+  "Mr. Judge": "mr-judge",
+  "Our Home": "our-home",
+  "Our Home (Seasons 9–14)": "our-home",
+  "Bride of the Flood": "bride-of-the-flood",
+};
+
+export function resolveFilmographyProjectSlug(
+  entry: { projectSlug?: string; title?: { en?: string } } | null | undefined,
+): string | null {
+  if (!entry) return null;
+  if (entry.projectSlug) return entry.projectSlug;
+  const en = entry.title?.en || "";
+  return LEGACY_FILMOGRAPHY_PROJECT_SLUGS[en] || null;
+}
 
 function normalizeCustomProject(slug: string, raw: Partial<Project>, fallbackOrder: number): Project {
   const titleEn = raw.title?.en || slug;
@@ -36,6 +66,7 @@ function normalizeCustomProject(slug: string, raw: Partial<Project>, fallbackOrd
     slug,
     order: typeof raw.order === "number" && Number.isFinite(raw.order) ? raw.order : fallbackOrder,
     featuredOnHome: typeof raw.featuredOnHome === "boolean" ? raw.featuredOnHome : true,
+    hidden: raw.hidden === true,
     custom: true,
     updatedAt: raw.updatedAt ?? null,
     category: raw.category === "drama" || raw.category === "documentary" ? raw.category : "reality",
@@ -177,18 +208,28 @@ export function mergeContentOverrides(
           : base.seo.ogImage,
   };
 
+  const hiddenFromPublicApi = new Set(
+    Array.isArray(overrides.hiddenProjects) ? overrides.hiddenProjects : [],
+  );
   const projectOverrides = overrides.projects || {};
   const baseSlugs = new Set(base.projects.map((p) => p.slug));
   const mergedBuiltins: Project[] = base.projects.map((proj) => {
     const patch = projectOverrides[proj.slug];
+    const hiddenByPublicApi = hiddenFromPublicApi.has(proj.slug);
     if (!patch || typeof patch !== "object") {
-      return { ...proj, featuredOnHome: proj.featuredOnHome !== false, custom: false };
+      return {
+        ...proj,
+        featuredOnHome: proj.featuredOnHome !== false,
+        hidden: hiddenByPublicApi || proj.hidden === true,
+        custom: false,
+      };
     }
     return {
       ...proj,
       ...patch,
       slug: proj.slug,
       custom: false,
+      hidden: hiddenByPublicApi || patch.hidden === true || proj.hidden === true,
       order:
         typeof patch.order === "number" && Number.isFinite(patch.order)
           ? patch.order
@@ -206,23 +247,11 @@ export function mergeContentOverrides(
       duration: { ...proj.duration, ...(patch.duration || {}) },
       format: { ...proj.format, ...(patch.format || {}) },
       broadcast: { ...proj.broadcast, ...(patch.broadcast || {}) },
-      description:
-        Array.isArray(patch.description) && patch.description.length > 0
-          ? patch.description
-          : proj.description,
-      mechanics:
-        Array.isArray(patch.mechanics) && patch.mechanics.length > 0
-          ? patch.mechanics
-          : proj.mechanics,
-      impact:
-        Array.isArray(patch.impact) && patch.impact.length > 0
-          ? patch.impact
-          : proj.impact,
+      description: Array.isArray(patch.description) ? patch.description : proj.description,
+      mechanics: Array.isArray(patch.mechanics) ? patch.mechanics : proj.mechanics,
+      impact: Array.isArray(patch.impact) ? patch.impact : proj.impact,
       festivals: Array.isArray(patch.festivals) ? patch.festivals : proj.festivals,
-      stills:
-        Array.isArray(patch.stills) && patch.stills.length > 0
-          ? patch.stills
-          : proj.stills,
+      stills: Array.isArray(patch.stills) ? patch.stills : proj.stills,
       trailerUrl:
         typeof patch.trailerUrl === "string" ? patch.trailerUrl : proj.trailerUrl,
     };
@@ -240,10 +269,9 @@ export function mergeContentOverrides(
     (a, b) => a.order - b.order,
   );
 
-  const mergedFilmography =
-    Array.isArray(overrides.filmography) && overrides.filmography.length > 0
-      ? overrides.filmography
-      : base.filmography;
+  const mergedFilmography = Array.isArray(overrides.filmography)
+    ? overrides.filmography
+    : base.filmography;
 
   return {
     site: mergedSite,
@@ -256,6 +284,8 @@ export function mergeContentOverrides(
 
 type ContentContextValue = {
   content: ContentBundle;
+  publicProjects: Project[];
+  publicFilmography: ContentBundle["filmography"];
   featuredProjects: Project[];
   hydratedFromServer: boolean;
   refreshContent: () => Promise<void>;
@@ -293,10 +323,29 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     void refreshContent();
   }, [refreshContent]);
 
+  const publicProjects = useMemo(
+    () => content.projects.filter((p) => p.hidden !== true),
+    [content.projects],
+  );
+
+  const hiddenSlugs = useMemo(
+    () => new Set(content.projects.filter((p) => p.hidden === true).map((p) => p.slug)),
+    [content.projects],
+  );
+
+  const publicFilmography = useMemo(
+    () =>
+      content.filmography.filter((entry) => {
+        const slug = resolveFilmographyProjectSlug(entry);
+        return !slug || !hiddenSlugs.has(slug);
+      }),
+    [content.filmography, hiddenSlugs],
+  );
+
   const featuredProjects = useMemo(() => {
-    const filtered = content.projects.filter((p) => p.featuredOnHome !== false);
-    return filtered.length > 0 ? filtered : content.projects.slice(0, 1);
-  }, [content.projects]);
+    const filtered = publicProjects.filter((p) => p.featuredOnHome !== false);
+    return filtered.length > 0 ? filtered : publicProjects.slice(0, 1);
+  }, [publicProjects]);
 
   const getProjectBySlug = useCallback(
     (slug: string) => content.projects.find((p) => p.slug === slug),
@@ -305,33 +354,37 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
 
   const getNextProject = useCallback(
     (slug: string) => {
+      if (publicProjects.length === 0) return content.projects[0];
       const featIdx = featuredProjects.findIndex((p) => p.slug === slug);
       if (featIdx !== -1) {
         return featuredProjects[(featIdx + 1) % featuredProjects.length];
       }
-      const index = content.projects.findIndex((p) => p.slug === slug);
-      if (index === -1) return featuredProjects[0] ?? content.projects[0];
-      return content.projects[(index + 1) % content.projects.length];
+      const index = publicProjects.findIndex((p) => p.slug === slug);
+      if (index === -1) return featuredProjects[0] ?? publicProjects[0];
+      return publicProjects[(index + 1) % publicProjects.length];
     },
-    [content.projects, featuredProjects],
+    [publicProjects, featuredProjects, content.projects],
   );
 
   const getPreviousProject = useCallback(
     (slug: string) => {
+      if (publicProjects.length === 0) return content.projects[0];
       const featIdx = featuredProjects.findIndex((p) => p.slug === slug);
       if (featIdx !== -1) {
         return featuredProjects[(featIdx - 1 + featuredProjects.length) % featuredProjects.length];
       }
-      const index = content.projects.findIndex((p) => p.slug === slug);
-      if (index === -1) return featuredProjects[0] ?? content.projects[0];
-      return content.projects[(index - 1 + content.projects.length) % content.projects.length];
+      const index = publicProjects.findIndex((p) => p.slug === slug);
+      if (index === -1) return featuredProjects[0] ?? publicProjects[0];
+      return publicProjects[(index - 1 + publicProjects.length) % publicProjects.length];
     },
-    [content.projects, featuredProjects],
+    [publicProjects, featuredProjects, content.projects],
   );
 
   const value = useMemo<ContentContextValue>(
     () => ({
       content,
+      publicProjects,
+      publicFilmography,
       featuredProjects,
       hydratedFromServer,
       refreshContent,
@@ -342,6 +395,8 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       content,
+      publicProjects,
+      publicFilmography,
       featuredProjects,
       hydratedFromServer,
       refreshContent,

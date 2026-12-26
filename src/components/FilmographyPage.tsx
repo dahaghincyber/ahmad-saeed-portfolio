@@ -2,37 +2,22 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useContent } from "@/context/ContentContext";
+import { resolveFilmographyProjectSlug, useContent } from "@/context/ContentContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { ui } from "@/data/site";
 import type { Category } from "@/data/types";
 import { cn } from "@/lib/cn";
+import { localizePath } from "@/lib/locale";
 import { ArrowUpRight } from "./icons";
 
 type Filter = "all" | Category;
 
 const filters: Filter[] = ["all", "reality", "drama", "documentary"];
 
-const projectSlugs: Record<string, string> = {
-  "No-Return Flight": "no-return-flight",
-  "Bad Safar": "bad-safar",
-  "Let's Build": "lets-build",
-  Ziyafet: "ziyafet",
-  "Karsaz & Karouya": "karsaz",
-  Karsaz: "karsaz",
-  Karouya: "karsaz",
-  Alderee: "alderee",
-  Maher: "maher",
-  "Mr. Judge": "mr-judge",
-  "Our Home": "our-home",
-  "Our Home (Seasons 9–14)": "our-home",
-  "Bride of the Flood": "bride-of-the-flood",
-};
-
 export default function FilmographyPage() {
-  const { content } = useContent();
-  const filmography = content.filmography;
-  const { t, isRtl } = useLanguage();
+  const { publicFilmography } = useContent();
+  const filmography = publicFilmography;
+  const { t, isRtl, lang } = useLanguage();
   const [filter, setFilter] = useState<Filter>("all");
 
   const rows = useMemo(
@@ -122,7 +107,7 @@ export default function FilmographyPage() {
             </thead>
             <tbody key={filter} className="animate-fade-up">
               {rows.map((entry, idx) => {
-                const slug = entry.projectSlug || projectSlugs[entry.title.en];
+                const slug = resolveFilmographyProjectSlug(entry);
                 return (
                 <tr
                   key={entry.id || `${entry.year}-${entry.title.en}-${idx}`}
@@ -136,7 +121,7 @@ export default function FilmographyPage() {
                   <td className="py-4 pe-6 align-baseline">
                     {slug ? (
                       <Link
-                        href={`/projects/${slug}/`}
+                        href={localizePath(lang, `/projects/${slug}/`)}
                         className="group/title inline-flex items-baseline gap-1.5 text-[15px] font-medium leading-snug text-ink transition-opacity hover:opacity-60"
                       >
                         {t(entry.title)}
@@ -193,7 +178,7 @@ export default function FilmographyPage() {
 
         <ul key={filter} className="mt-6 divide-y divide-hairline md:hidden">
           {rows.map((entry, idx) => {
-            const slug = entry.projectSlug || projectSlugs[entry.title.en];
+            const slug = resolveFilmographyProjectSlug(entry);
             return (
             <li key={entry.id || `${entry.year}-${entry.title.en}-${idx}`} className="py-5">
               <div>
@@ -205,7 +190,7 @@ export default function FilmographyPage() {
                 <h2 className="mt-2 text-[17px] font-medium leading-snug text-ink">
                   {slug ? (
                     <Link
-                      href={`/projects/${slug}/`}
+                      href={localizePath(lang, `/projects/${slug}/`)}
                       className="group/title inline-flex items-baseline gap-1.5 transition-opacity hover:opacity-60"
                     >
                       {t(entry.title)}

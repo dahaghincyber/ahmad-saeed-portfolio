@@ -7,6 +7,7 @@ import {
   createCustomProject,
   deleteCustomProject,
   exportFullBackup,
+  getPublicContentOverrides,
   readContentOverrides,
   resetContentSection,
   restoreFullBackup,
@@ -14,9 +15,11 @@ import {
 } from "./content.mjs";
 import {
   deleteUploadedImage,
+  getAllProjectsMeta,
   getAdminGalleryList,
   getPublicGalleryForSlug,
   getPublicGalleryMap,
+  isProjectHidden,
   isValidSlug,
   saveProjectGallery,
   saveUploadedImage,
@@ -28,13 +31,15 @@ import {
   saveOgBannerUpload,
   savePortraitUpload,
 } from "./media-utils.mjs";
-import { generateSitemapXml, injectSeoHead } from "./seo.mjs";
+import { generateSitemapXml, injectSeoHead, parseLocalizedPath } from "./seo.mjs";
 import {
   ALLOWED_DAYS,
   buildAdminCookieHeader,
   buildAnalytics,
+  clearAnalyticsEvents,
   computeVisitorHash,
   createSessionToken,
+  getStorageStatus,
   hasEnvAdminPassword,
   isAdminConfigured,
   isRequestAdmin,
@@ -166,18 +171,38 @@ function normalizePath(rawPath) {
 }
 
 function isTrackedPublicPath(urlPath) {
-  if (urlPath === "/" || urlPath === "/filmography/") return true;
-  const m = urlPath.match(/^\/projects\/([a-z0-9-]+)\/$/);
+  const { canonical } = parseLocalizedPath(urlPath);
+  if (canonical === "/" || canonical === "/filmography/") return true;
+  const m = canonical.match(/^\/projects\/([a-z0-9-]+)\/$/);
   return Boolean(m && isValidSlug(m[1]));
 }
 
 function isPrefetchRequest(req) {
   const h = req.headers || {};
   const purpose = String(h["purpose"] || h["sec-purpose"] || "").toLowerCase();
-  return purpose.includes("prefetch") || Boolean(h["next-router-prefetch"]);
+  if (purpose.includes("prefetch")) return true;
+  if (h["next-router-prefetch"] !== undefined) return true;
+  if (h["rsc"] !== undefined) return true;
+  const rawUrl = String(req.url || "");
+  if (/[?&]_rsc=/.test(rawUrl)) return true;
+  return false;
 }
 
-function logVisit(req, res, { urlPath, refererOverride, utmSourceOverride, sessionId, eventKind = "visit", durationSeconds = 0 }) {
+function logVisit(
+  req,
+  res,
+  {
+    urlPath,
+    refererOverride,
+    utmSourceOverride,
+    sessionId,
+    eventKind = "visit",
+    durationSeconds = 0,
+    verifiedJs = false,
+    langOverride = "",
+    viewportOverride = "",
+  },
+) {
   const ip = extractClientIp(req);
   const ua = String(req.headers["user-agent"] || "");
   const parsed = parseUserAgent(ua);
@@ -203,6 +228,7 @@ function logVisit(req, res, { urlPath, refererOverride, utmSourceOverride, sessi
     res.setHeader("Set-Cookie", cookieParts.join("; "));
   }
 
+  const parsedLang = parseLocalizedPath(urlPath).lang;
   recordAnalyticsEvent({
     t: Date.now(),
     k: eventKind,
@@ -212,6 +238,9 @@ function logVisit(req, res, { urlPath, refererOverride, utmSourceOverride, sessi
     d: eventKind === "dwell" ? durationSeconds : undefined,
     bot: parsed.isBot,
     adm: isRequestAdmin(req),
+    js: verifiedJs === true,
+    lang: langOverride || parsedLang,
+    vp: viewportOverride || undefined,
     dev: parsed.deviceType,
     br: parsed.browserName,
     os: parsed.osName || undefined,
@@ -337,7 +366,7 @@ async function handleApi(req, res, reqUrl) {
     sendJson(
       res,
       200,
-      { content: readContentOverrides() },
+      { content: getPublicContentOverrides() },
       { "Cache-Control": "no-cache" },
     );
     return;
@@ -369,12 +398,21 @@ async function handleApi(req, res, reqUrl) {
     const body = await readJsonBody(req, 8 * 1024).catch(() => ({}));
     const urlPath = normalizePath(body?.path || "/");
     if (isTrackedPublicPath(urlPath)) {
+      const vp =
+        typeof body?.viewport === "string"
+          ? body.viewport.slice(0, 24)
+          : typeof body?.viewport === "object" && body?.viewport
+            ? `${Math.round(Number(body.viewport.width) || 0)}x${Math.round(Number(body.viewport.height) || 0)}`
+            : "";
       logVisit(req, res, {
         urlPath,
         refererOverride: typeof body?.referrer === "string" ? body.referrer : "",
         utmSourceOverride: typeof body?.utm_source === "string" ? body.utm_source : "",
         sessionId: typeof body?.session_id === "string" ? body.session_id.slice(0, 64) : undefined,
         eventKind: "visit",
+        verifiedJs: true,
+        langOverride: typeof body?.lang === "string" ? body.lang.slice(0, 8) : "",
+        viewportOverride: vp,
       });
     }
     res.writeHead(204);
@@ -397,6 +435,8 @@ async function handleApi(req, res, reqUrl) {
         sessionId: typeof body?.session_id === "string" ? body.session_id.slice(0, 64) : undefined,
         eventKind: "dwell",
         durationSeconds: Math.min(seconds, 1800),
+        verifiedJs: true,
+        langOverride: typeof body?.lang === "string" ? body.lang.slice(0, 8) : "",
       });
     }
     res.writeHead(204);
@@ -485,6 +525,19 @@ async function handleApi(req, res, reqUrl) {
     const excludeAdmin = excludeAdminParam !== "false" && excludeAdminParam !== "0";
     const data = buildAnalytics({ days, excludeBots, excludeAdmin });
     sendJson(res, 200, data);
+    return;
+  }
+
+  if (method === "POST" && pathname === "/api/admin/analytics/clear") {
+    if (!requireAdmin(req, res)) return;
+    const result = clearAnalyticsEvents();
+    sendJson(res, 200, result);
+    return;
+  }
+
+  if (method === "GET" && pathname === "/api/admin/storage-status") {
+    if (!requireAdmin(req, res)) return;
+    sendJson(res, 200, getStorageStatus());
     return;
   }
 
@@ -748,6 +801,48 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    const normPathname = normalizePath(pathname);
+    const isAdminPath = pathname.startsWith("/admin");
+    const adminReq = isRequestAdmin(req);
+    const serve404 = () => {
+      const notFound = path.join(STATIC_ROOT, "404.html");
+      if (fs.existsSync(notFound)) {
+        serveFile(req, res, notFound, { status: 404, cacheControl: "no-store" });
+        return;
+      }
+      sendText(res, 404, "404 — Not found");
+    };
+
+    // Legacy unlocalized routes redirect cleanly to their canonical English URLs.
+    if (!isAdminPath) {
+      const legacyFilmography = pathname === "/filmography" || pathname === "/filmography/";
+      const legacyProject = pathname.match(/^\/projects\/([a-z0-9-]+)\/?$/);
+      if (legacyFilmography || legacyProject) {
+        const target = legacyFilmography
+          ? "/en/filmography/"
+          : `/en/projects/${legacyProject[1]}/`;
+        const qs = reqUrl.search || "";
+        res.writeHead(301, {
+          Location: `${target}${qs}`,
+          "Cache-Control": "no-cache",
+          "X-Content-Type-Options": "nosniff",
+        });
+        res.end();
+        return;
+      }
+    }
+
+    const { lang: pathLang, canonical: canonicalPath } = parseLocalizedPath(normPathname);
+    const projectMatch = canonicalPath.match(/^\/projects\/([a-z0-9-]+)\/$/);
+    const projectSlug = projectMatch ? projectMatch[1] : null;
+    const projectHidden = projectSlug ? isProjectHidden(projectSlug) : false;
+
+    // Hidden projects return a real 404 to public visitors (admins may preview them).
+    if (projectSlug && projectHidden && !adminReq) {
+      serve404();
+      return;
+    }
+
     // Static assets from Next.js export
     const candidate = resolveSafeFile(STATIC_ROOT, pathname);
     if (!candidate) {
@@ -756,32 +851,27 @@ const server = http.createServer(async (req, res) => {
     }
 
     let filePath = findStaticFile(candidate);
-    let isDynamicProjectShell = false;
-    const normPathname = normalizePath(pathname);
 
     // Dynamic-slug fallback for admin-created projects (not pre-built in out/)
-    if (!filePath) {
-      const dynMatch = normPathname.match(/^\/projects\/([a-z0-9-]+)\/$/);
-      if (dynMatch && isValidSlug(dynMatch[1])) {
-        const templateCandidate = path.join(STATIC_ROOT, "projects", "_template", "index.html");
-        const fallbackCandidate = path.join(STATIC_ROOT, "projects", "alderee", "index.html");
-        if (fs.existsSync(templateCandidate)) {
-          filePath = templateCandidate;
-          isDynamicProjectShell = true;
-        } else if (fs.existsSync(fallbackCandidate)) {
-          filePath = fallbackCandidate;
-          isDynamicProjectShell = true;
+    if (!filePath && projectSlug && isValidSlug(projectSlug)) {
+      const meta = getAllProjectsMeta().find((m) => m.slug === projectSlug);
+      if (meta && (!meta.hidden || adminReq)) {
+        const shellCandidates = [
+          path.join(STATIC_ROOT, pathLang, "projects", "alderee", "index.html"),
+          path.join(STATIC_ROOT, "projects", "alderee", "index.html"),
+          path.join(STATIC_ROOT, "en", "projects", "alderee", "index.html"),
+        ];
+        for (const shellPath of shellCandidates) {
+          if (fs.existsSync(shellPath)) {
+            filePath = shellPath;
+            break;
+          }
         }
       }
     }
 
     if (!filePath) {
-      const notFound = path.join(STATIC_ROOT, "404.html");
-      if (fs.existsSync(notFound)) {
-        serveFile(req, res, notFound, { status: 404, cacheControl: "no-store" });
-        return;
-      }
-      sendText(res, 404, "404 — Not found");
+      serve404();
       return;
     }
 
@@ -793,26 +883,35 @@ const server = http.createServer(async (req, res) => {
       cacheControl = "public, max-age=2592000";
     }
 
-    // Record real HTML document visits on the server so bots (Googlebot, AI crawlers, curl) are captured too!
+    // Record raw HTML document hits as UNVERIFIED (js: false). They are useful for bot/scanner
+    // visibility but never counted as verified human visits; JS beacons confirm humans.
     if (
       req.method === "GET" &&
       ext === ".html" &&
       !isPrefetchRequest(req) &&
-      !pathname.startsWith("/admin")
+      !isAdminPath &&
+      !projectHidden &&
+      isTrackedPublicPath(normPathname)
     ) {
-      if (isTrackedPublicPath(normPathname)) {
-        logVisit(req, res, { urlPath: normPathname, eventKind: "visit" });
-      }
+      logVisit(req, res, { urlPath: normPathname, eventKind: "visit", verifiedJs: false });
     }
 
-    const extraHeaders = pathname.startsWith("/admin")
+    const overrides = readContentOverrides();
+    const indexPersian = overrides.seo?.indexPersian !== false;
+    const extraHeaders = isAdminPath
       ? { "X-Robots-Tag": "noindex, nofollow" }
       : {};
+    if (!isAdminPath && pathLang === "fa" && !indexPersian) {
+      extraHeaders["X-Robots-Tag"] = "noindex, follow";
+    }
+    if (!isAdminPath && projectHidden && adminReq) {
+      extraHeaders["X-Robots-Tag"] = "noindex, nofollow";
+    }
 
     // Inject live server-side SEO, OG/Twitter tags, Search Console verification & JSON-LD for public HTML pages
-    if (ext === ".html" && !pathname.startsWith("/admin") && path.basename(filePath) !== "404.html") {
+    if (ext === ".html" && !isAdminPath && path.basename(filePath) !== "404.html") {
       serveHtmlWithSeo(req, res, filePath, {
-        urlPath: isDynamicProjectShell ? normPathname : normPathname,
+        urlPath: normPathname,
         status: 200,
         cacheControl: "no-cache",
         extraHeaders,

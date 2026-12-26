@@ -62,6 +62,12 @@ export function isValidSlug(slug) {
   return Boolean(overrides[s] && typeof overrides[s] === "object");
 }
 
+function pickLocalized(baseValue, overrideValue, fallback = "") {
+  if (overrideValue !== undefined && overrideValue !== null) return overrideValue;
+  if (baseValue !== undefined && baseValue !== null) return baseValue;
+  return fallback;
+}
+
 export function getAllProjectsMeta() {
   const overrides = readContentProjectsRaw();
   const list = projectsMeta.map((meta) => {
@@ -70,15 +76,16 @@ export function getAllProjectsMeta() {
       ...meta,
       order: typeof patch?.order === "number" && Number.isFinite(patch.order) ? patch.order : meta.order,
       featuredOnHome: typeof patch?.featuredOnHome === "boolean" ? patch.featuredOnHome : true,
+      hidden: typeof patch?.hidden === "boolean" ? patch.hidden : false,
       title: {
-        en: patch?.title?.en || meta.title.en,
-        ar: patch?.title?.ar || meta.title.ar,
-        ...(patch?.title?.fa || meta.title?.fa ? { fa: patch?.title?.fa || meta.title?.fa } : {}),
+        en: pickLocalized(meta.title?.en, patch?.title?.en, ""),
+        ar: pickLocalized(meta.title?.ar, patch?.title?.ar, ""),
+        fa: pickLocalized(meta.title?.fa, patch?.title?.fa, ""),
       },
       logline: {
-        en: patch?.logline?.en || meta.logline?.en || "",
-        ar: patch?.logline?.ar || meta.logline?.ar || "",
-        ...(patch?.logline?.fa || meta.logline?.fa ? { fa: patch?.logline?.fa || meta.logline?.fa } : {}),
+        en: pickLocalized(meta.logline?.en, patch?.logline?.en, ""),
+        ar: pickLocalized(meta.logline?.ar, patch?.logline?.ar, ""),
+        fa: pickLocalized(meta.logline?.fa, patch?.logline?.fa, ""),
       },
       updatedAt: patch?.updatedAt || null,
       custom: false,
@@ -93,15 +100,16 @@ export function getAllProjectsMeta() {
       slug,
       order: typeof patch.order === "number" && Number.isFinite(patch.order) ? patch.order : nextOrder++,
       featuredOnHome: typeof patch.featuredOnHome === "boolean" ? patch.featuredOnHome : true,
+      hidden: typeof patch.hidden === "boolean" ? patch.hidden : false,
       title: {
-        en: patch.title?.en || slug,
-        ar: patch.title?.ar || patch.title?.en || slug,
-        ...(patch.title?.fa ? { fa: patch.title.fa } : {}),
+        en: pickLocalized(slug, patch.title?.en, slug),
+        ar: pickLocalized(slug, patch.title?.ar, slug),
+        fa: pickLocalized(slug, patch.title?.fa, ""),
       },
       logline: {
-        en: patch.logline?.en || "",
-        ar: patch.logline?.ar || "",
-        ...(patch.logline?.fa ? { fa: patch.logline.fa } : {}),
+        en: pickLocalized("", patch.logline?.en, ""),
+        ar: pickLocalized("", patch.logline?.ar, ""),
+        fa: pickLocalized("", patch.logline?.fa, ""),
       },
       stills: Array.isArray(patch.stills) ? patch.stills : [],
       updatedAt: patch.updatedAt || null,
@@ -197,9 +205,8 @@ export function getAllAvailableAssets(slug) {
   return combined;
 }
 
-function defaultCaptionsFor(slug) {
-  const meta = projectsMetaMap.get(slug);
-  return Array.isArray(meta?.stills) ? meta.stills : [];
+function defaultCaptionsFor() {
+  return [];
 }
 
 function resolveSlugGallery(slug, configMap, metaOverride = null) {
@@ -239,6 +246,7 @@ function resolveSlugGallery(slug, configMap, metaOverride = null) {
       slug,
       order: meta.order,
       featuredOnHome: meta.featuredOnHome !== false,
+      hidden: meta.hidden === true,
       custom: Boolean(meta.custom),
       title: meta.title,
       cover: defaultCover,
@@ -257,11 +265,7 @@ function resolveSlugGallery(slug, configMap, metaOverride = null) {
             const text = item.caption.slice(0, 180);
             return {
               src: item.src,
-              caption: {
-                en: String(defaultCaptions[idx]?.en ?? text).slice(0, 180),
-                ar: String(defaultCaptions[idx]?.ar ?? text).slice(0, 180),
-                fa: text,
-              },
+              caption: { en: text, ar: text, fa: text },
             };
           }
           return {
@@ -269,9 +273,7 @@ function resolveSlugGallery(slug, configMap, metaOverride = null) {
             caption: {
               en: String(item.caption?.en ?? defaultCaptions[idx]?.en ?? "").slice(0, 180),
               ar: String(item.caption?.ar ?? defaultCaptions[idx]?.ar ?? "").slice(0, 180),
-              ...(item.caption?.fa || defaultCaptions[idx]?.fa
-                ? { fa: String(item.caption?.fa ?? defaultCaptions[idx]?.fa ?? "").slice(0, 180) }
-                : {}),
+              fa: String(item.caption?.fa ?? defaultCaptions[idx]?.fa ?? "").slice(0, 180),
             },
           };
         })
@@ -281,6 +283,7 @@ function resolveSlugGallery(slug, configMap, metaOverride = null) {
     slug,
     order: meta.order,
     featuredOnHome: meta.featuredOnHome !== false,
+    hidden: meta.hidden === true,
     custom: Boolean(meta.custom),
     title: meta.title,
     cover,
@@ -294,6 +297,7 @@ export function getPublicGalleryMap() {
   const configMap = readGalleryConfig();
   const result = {};
   for (const meta of getAllProjectsMeta()) {
+    if (meta.hidden === true) continue;
     const resolved = resolveSlugGallery(meta.slug, configMap, meta);
     result[meta.slug] = {
       cover: resolved.cover,
@@ -309,6 +313,7 @@ export function getPublicGalleryForSlug(slug) {
   if (!isValidSlug(slug)) return null;
   const configMap = readGalleryConfig();
   const meta = getAllProjectsMeta().find((m) => m.slug === slug) || null;
+  if (meta?.hidden === true) return null;
   const resolved = resolveSlugGallery(slug, configMap, meta);
   return {
     cover: resolved.cover,
@@ -316,6 +321,11 @@ export function getPublicGalleryForSlug(slug) {
     captions: resolved.stills.map((s) => s.caption),
     updatedAt: resolved.updatedAt,
   };
+}
+
+export function isProjectHidden(slug) {
+  const meta = getAllProjectsMeta().find((m) => m.slug === slug);
+  return Boolean(meta && meta.hidden === true);
 }
 
 export function getAdminGalleryList() {
@@ -343,9 +353,8 @@ export function saveProjectGallery(slug, payload) {
     const caption = {
       en: String(item?.caption?.en ?? "").slice(0, 180),
       ar: String(item?.caption?.ar ?? "").slice(0, 180),
+      fa: String(item?.caption?.fa ?? "").slice(0, 180),
     };
-    const fa = String(item?.caption?.fa ?? "").trim();
-    if (fa) caption.fa = fa.slice(0, 180);
     cleanedStills.push({ src, caption });
   }
   if (cleanedStills.length === 0) {

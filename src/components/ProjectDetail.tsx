@@ -10,6 +10,7 @@ import type { Localized, MediaSet, Project } from "@/data/types";
 import { cn } from "@/lib/cn";
 import { useLiveProjectMedia } from "@/lib/galleryClient";
 import { getLenis, startScroll, stopScroll } from "@/lib/lenis";
+import { localizePath, projectSlugFromPath } from "@/lib/locale";
 import { navigateWithTransition } from "@/lib/viewTransition";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "./icons";
 import Overlay from "./Overlay";
@@ -72,16 +73,17 @@ export default function ProjectDetail({
     getPreviousProject,
   } = useContent();
   const pathname = usePathname();
-  const activeSlug = useMemo(() => {
-    const m = String(pathname || "").match(/^\/projects\/([a-z0-9-]+)\/?$/);
-    return m ? m[1] : fallbackProject.slug;
-  }, [pathname, fallbackProject.slug]);
+  const activeSlug = useMemo(
+    () => projectSlugFromPath(pathname) || fallbackProject.slug,
+    [pathname, fallbackProject.slug],
+  );
 
   const matchedProject = getProjectBySlug(activeSlug);
   const isDynamicSlug = activeSlug !== fallbackProject.slug;
   const project = matchedProject ?? fallbackProject;
+  const projectHidden = matchedProject?.hidden === true;
   const site = content.site;
-  const { t, isRtl } = useLanguage();
+  const { t, isRtl, lang } = useLanguage();
   const router = useRouter();
   const effectiveFallbackMedia = isDynamicSlug ? PLACEHOLDER_MEDIA : fallbackMedia;
   const { media, captions: liveCaptions } = useLiveProjectMedia(
@@ -201,9 +203,9 @@ export default function ProjectDetail({
     (slug: string) => {
       if (navigatingRef.current) return;
       navigatingRef.current = true;
-      navigateWithTransition(router, `/projects/${slug}/`);
+      navigateWithTransition(router, localizePath(lang, `/projects/${slug}/`));
     },
-    [router],
+    [router, lang],
   );
 
   // Reset scroll to top on project mount
@@ -319,9 +321,9 @@ export default function ProjectDetail({
 
   const activeLightbox = lightboxIndex !== null ? lightboxItems[lightboxIndex] : null;
 
-  // For dynamic admin-created slugs served via shell HTML, wait briefly for /api/content
-  if (isDynamicSlug && !matchedProject) {
-    if (!hydratedFromServer) {
+  // Hidden projects 404 on the public site; unknown dynamic slugs wait for /api/content.
+  if (projectHidden || (isDynamicSlug && !matchedProject)) {
+    if (!projectHidden && !hydratedFromServer) {
       return (
         <article className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-6 text-[var(--ink-muted)]">
           <span className="font-mono text-[11px] uppercase tracking-[0.12em]">Loading…</span>
@@ -335,7 +337,7 @@ export default function ProjectDetail({
         <p className="mt-3 max-w-md text-[13px] text-secondary">{t(ui.notFound.body)}</p>
         <button
           type="button"
-          onClick={() => router.push("/")}
+          onClick={() => router.push(localizePath(lang, "/"))}
           className="mt-6 border-b border-ink/40 pb-1 text-[12px] text-ink hover:border-ink"
         >
           {t(ui.notFound.cta)}
@@ -386,6 +388,18 @@ export default function ProjectDetail({
             >
               {t(project.title)}
             </h1>
+            {t(project.tagline).trim().length > 0 && (
+              <p
+                className={cn(
+                  "mt-3 max-w-[44ch] text-muted",
+                  isRtl
+                    ? "text-[12.5px] leading-[1.8]"
+                    : "text-[clamp(10px,0.72vw,11.5px)] uppercase tracking-[0.04em]",
+                )}
+              >
+                {t(project.tagline)}
+              </p>
+            )}
             <p
               className={cn(
                 "mt-3 max-w-[44ch] text-secondary",
@@ -453,6 +467,27 @@ export default function ProjectDetail({
             />
           </button>
         </figure>
+
+        {/* Project Description (cleared localized fields stay empty, never fall back) */}
+        {project.description.some((paragraph) => t(paragraph).trim().length > 0) && (
+          <section data-project-description className="mt-12 max-w-[68ch] space-y-4 lg:mt-14">
+            {project.description.map((paragraph, index) => {
+              const text = t(paragraph);
+              if (!text.trim()) return null;
+              return (
+                <p
+                  key={index}
+                  className={cn(
+                    "text-secondary",
+                    isRtl ? "text-[13.5px] leading-[1.9]" : "text-[12.5px] leading-[1.8]",
+                  )}
+                >
+                  {text}
+                </p>
+              );
+            })}
+          </section>
+        )}
 
         {/* Editorial Mechanics + Impact */}
         <section className="mt-14 grid gap-10 md:grid-cols-[minmax(0,1.45fr)_minmax(0,0.8fr)] lg:mt-16">
@@ -740,15 +775,17 @@ export default function ProjectDetail({
               />
             </div>
             <figcaption className="mt-4 flex w-full items-baseline justify-between gap-4">
-              <span
-                className={cn(
-                  "text-ink",
-                  isRtl ? "font-arabic text-[13px]" : "text-[11px] uppercase tracking-[0.06em]",
-                )}
-              >
-                {t(activeLightbox.caption)}
-              </span>
-              <span className="font-mono text-[10px] tracking-[0.1em] text-muted">
+              {t(activeLightbox.caption).trim().length > 0 && (
+                <span
+                  className={cn(
+                    "text-ink",
+                    isRtl ? "font-arabic text-[13px]" : "text-[11px] uppercase tracking-[0.06em]",
+                  )}
+                >
+                  {t(activeLightbox.caption)}
+                </span>
+              )}
+              <span className="ms-auto font-mono text-[10px] tracking-[0.1em] text-muted">
                 {String(lightboxIndex + 1).padStart(2, "0")} /{" "}
                 {String(lightboxItems.length).padStart(2, "0")}
               </span>
@@ -839,13 +876,15 @@ type GalleryFigureProps = {
 
 function GalleryFigure({ src, caption, index, wide = false, onOpen }: GalleryFigureProps) {
   const { t, isRtl } = useLanguage();
+  const captionText = t(caption).trim();
+  const hasCaption = captionText.length > 0;
 
   return (
     <figure data-gallery-item data-gallery-index={index}>
       <button
         type="button"
         onClick={onOpen}
-        aria-label={t(caption)}
+        aria-label={hasCaption ? captionText : `Still ${index}`}
         className={cn(
           "group relative block w-full cursor-zoom-in overflow-hidden bg-surface",
           wide ? "aspect-[16/9]" : "aspect-[4/3]",
@@ -853,22 +892,24 @@ function GalleryFigure({ src, caption, index, wide = false, onOpen }: GalleryFig
       >
         <Image
           src={src}
-          alt={t(caption)}
+          alt={hasCaption ? captionText : ""}
           fill
           sizes={wide ? "(min-width: 1024px) 66vw, 100vw" : "(min-width: 1024px) 33vw, 100vw"}
           className="object-cover transition-transform duration-700 ease-editorial group-hover:scale-[1.02]"
         />
       </button>
       <figcaption className="mt-1.5 flex items-baseline justify-between gap-4 opacity-70">
-        <span
-          className={cn(
-            "leading-relaxed text-muted",
-            isRtl ? "text-[11px]" : "text-[9.5px] uppercase tracking-[0.05em]",
-          )}
-        >
-          {t(caption)}
-        </span>
-        <span className="font-mono text-[9px] tracking-[0.08em] text-muted">
+        {hasCaption && (
+          <span
+            className={cn(
+              "leading-relaxed text-muted",
+              isRtl ? "text-[11px]" : "text-[9.5px] uppercase tracking-[0.05em]",
+            )}
+          >
+            {captionText}
+          </span>
+        )}
+        <span className="ms-auto font-mono text-[9px] tracking-[0.08em] text-muted">
           {String(index).padStart(2, "0")}
         </span>
       </figcaption>

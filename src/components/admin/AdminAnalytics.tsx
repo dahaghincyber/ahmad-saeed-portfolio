@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import geoMapsRaw from "@/data/geoMaps.json";
 import { cn } from "@/lib/cn";
+import { AdminMessage } from "./AdminUI";
 
 type GeoMapsData = {
   iranViewBox: string;
@@ -42,6 +43,7 @@ type AnalyticsResponse = {
   human_bot: {
     human_count: number;
     bot_count: number;
+    unverified_count?: number;
     admin_count: number;
     total_count: number;
     human_pct: number;
@@ -131,6 +133,8 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
   const [data, setData] = useState<AnalyticsResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>("");
+  const [message, setMessage] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [clearing, setClearing] = useState(false);
   const [hoveredMapLabel, setHoveredMapLabel] = useState<string>("");
   const [hoveredBar, setHoveredBar] = useState<{
     label: string;
@@ -168,6 +172,30 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
     void loadAnalytics();
   }, [loadAnalytics]);
 
+  const handleClearAnalytics = async () => {
+    const confirmed = window.confirm(
+      "تمام آمار بازدیدهای قدیمی و تستی برای همیشه پاک شود؟ پس از آن فقط بازدیدهای جدید با شمارش تأییدشده ثبت خواهند شد.",
+    );
+    if (!confirmed) return;
+    setClearing(true);
+    setError("");
+    setMessage(null);
+    try {
+      const res = await fetch("/api/admin/analytics/clear", { method: "POST" });
+      if (res.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      if (!res.ok) throw new Error("خطا در پاکسازی آمار.");
+      setMessage({ kind: "ok", text: "آمار قدیمی/تستی پاکسازی شد. شمارش جدید از همین لحظه آغاز شد." });
+      await loadAnalytics();
+    } catch (err) {
+      setMessage({ kind: "err", text: err instanceof Error ? err.message : "خطا در پاکسازی آمار." });
+    } finally {
+      setClearing(false);
+    }
+  };
+
   const seriesMax = useMemo(() => {
     if (!data?.series.length) return 4;
     const peak = Math.max(0, ...data.series.map((s) => s.views));
@@ -197,12 +225,13 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
     return 12;
   }, [data]);
 
-  const isFiltered = excludeBots || excludeAdmin;
+  const botAndScannerCount =
+    (data?.human_bot.bot_count || 0) + (data?.human_bot.unverified_count || 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Controls bar */}
-      <div className="flex flex-col gap-4 border border-[var(--hairline)] bg-[var(--surface)]/40 p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="admin-card flex flex-col gap-4 p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="بازه زمانی">
           {RANGE_OPTIONS.map((opt) => (
             <button
@@ -210,10 +239,10 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
               type="button"
               onClick={() => setDays(opt.value)}
               className={cn(
-                "border px-3 py-1.5 text-[12px] transition-colors",
+                "rounded-lg px-3 py-1.5 text-[12px] font-medium transition",
                 days === opt.value
-                  ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                  : "border-[var(--hairline)] bg-transparent text-[var(--ink-secondary)] hover:border-[var(--ink)] hover:text-[var(--ink)]",
+                  ? "bg-[var(--admin-accent)] text-[var(--admin-accent-ink)]"
+                  : "text-[var(--admin-ink-2)] hover:bg-[var(--admin-hover)] hover:text-[var(--admin-ink)]",
               )}
             >
               {opt.label}
@@ -221,71 +250,72 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <label className="flex cursor-pointer select-none items-center gap-2 text-[12.5px] text-[var(--ink)]">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+          <label className="flex cursor-pointer select-none items-center gap-2 text-[12px] text-[var(--admin-ink)]">
             <input
               type="checkbox"
               checked={excludeBots}
               onChange={(e) => setExcludeBots(e.target.checked)}
-              className="h-4 w-4 accent-[var(--ink)]"
+              className="h-4 w-4 accent-[var(--admin-accent)]"
             />
-            <span>حذف ربات‌ها</span>
+            <span>حذف ربات‌ها و درخواست‌های بدون اجرای JS</span>
           </label>
-          <label className="flex cursor-pointer select-none items-center gap-2 text-[12.5px] text-[var(--ink)]">
+          <label className="flex cursor-pointer select-none items-center gap-2 text-[12px] text-[var(--admin-ink)]">
             <input
               type="checkbox"
               checked={excludeAdmin}
               onChange={(e) => setExcludeAdmin(e.target.checked)}
-              className="h-4 w-4 accent-[var(--ink)]"
+              className="h-4 w-4 accent-[var(--admin-accent)]"
             />
             <span>حذف ترافیک ادمین</span>
           </label>
+          <button type="button" onClick={() => void loadAnalytics()} className="admin-btn">
+            بروزرسانی
+          </button>
           <button
             type="button"
-            onClick={() => void loadAnalytics()}
-            className="border border-[var(--hairline)] px-3 py-1.5 text-[12px] text-[var(--ink-secondary)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+            disabled={clearing}
+            onClick={() => void handleClearAnalytics()}
+            className="admin-btn admin-btn-danger"
           >
-            بروزرسانی
+            {clearing ? "در حال پاکسازی…" : "پاکسازی آمار قدیمی/تست"}
           </button>
         </div>
       </div>
 
       {/* Filter status strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[var(--ink-secondary)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11.5px] text-[var(--admin-ink-2)]">
         <span>
           {excludeBots && excludeAdmin
-            ? "حالت پیش‌فرض فعال است: آمار فقط بازدیدهای واقعی (بدون ربات و بدون ادمین) را نشان می‌دهد."
+            ? "حالت پیش‌فرض: فقط بازدیدهای انسانی تأییدشده با اجرای JavaScript (بدون ربات، اسکنر و بدون ادمین) شمارش می‌شوند. درخواست‌های خام HTML که JS اجرا نمی‌کنند در دسته ربات‌ها قرار می‌گیرند."
             : !excludeBots && !excludeAdmin
-              ? "حالت خام فعال است: ربات‌ها و ترافیک ادمین در همهٔ آمارها لحاظ شده‌اند."
+              ? "حالت خام: همه بازدیدها شامل ربات‌ها، اسکنرها، درخواست‌های بدون JS و ترافیک ادمین نمایش داده می‌شوند."
               : excludeBots
-                ? "ربات‌ها حذف شده‌اند؛ ترافیک ادمین در آمار لحاظ شده است."
-                : "ترافیک ادمین حذف شده است؛ ربات‌ها در آمار لحاظ شده‌اند."}
+                ? "ربات‌ها و درخواست‌های بدون اجرای JS حذف شده‌اند؛ ترافیک ادمین لحاظ شده است."
+                : "ترافیک ادمین حذف شده است؛ ربات‌ها و درخواست‌های بدون JS لحاظ شده‌اند."}
         </span>
-        {isFiltered && data && (data.human_bot.bot_count > 0 || data.human_bot.admin_count > 0) && (
-          <span className="border border-[var(--hairline)] px-2 py-0.5 text-[11px]">
-            {faNum(data.human_bot.bot_count)} ربات · {faNum(data.human_bot.admin_count)} ادمین پنهان
+        {excludeBots && data && (botAndScannerCount > 0 || data.human_bot.admin_count > 0) && (
+          <span className="admin-pill">
+            {faNum(botAndScannerCount)} ربات/اسکنر · {faNum(data.human_bot.admin_count)} ادمین پنهان
           </span>
         )}
       </div>
 
-      {error && (
-        <div className="border border-red-500/40 bg-red-500/10 p-3 text-[12.5px] text-red-600 dark:text-red-400">
-          {error}
-        </div>
-      )}
+      {error && <AdminMessage message={{ kind: "err", text: error }} />}
+      <AdminMessage message={message} />
 
       {loading && !data ? (
-        <div className="border border-[var(--hairline)] p-12 text-center text-[13px] text-[var(--ink-muted)]">
+        <div className="admin-card p-12 text-center text-[13px] text-[var(--admin-muted)]">
           در حال بارگذاری آمار…
         </div>
       ) : data ? (
         <>
           {/* KPIs */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard
-              label="کل بازدیدها"
+              label="بازدید تأییدشده"
               value={faNum(data.kpis.total_views)}
-              sub={`از مجموع ${faNum(data.human_bot.total_count)} بازدید ثبت‌شده`}
+              sub={`از مجموع ${faNum(data.human_bot.total_count)} رکورد ثبت‌شده در بازه`}
             />
             <KpiCard
               label="کاربران یکتا"
@@ -297,7 +327,7 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
               value={data.kpis.avg_duration_label}
               sub={
                 data.kpis.dwell_sessions
-                  ? `بر اساس ${faNum(data.kpis.dwell_sessions)} نشست اندازه‌گیری‌شده`
+                  ? `بر اساس ${faNum(data.kpis.dwell_sessions)} نشست اندازه‌گیری‌شده با JS`
                   : "هنوز زمان ماندگاری ثبت نشده"
               }
             />
@@ -310,42 +340,57 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
             />
           </div>
 
-          {/* Human vs Bot vs Admin overview */}
-          <section className="border border-[var(--hairline)] p-5">
+          {/* Human vs Bot vs Scanner overview */}
+          <section className="admin-card p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-[14px] font-medium text-[var(--ink)]">تفکیک ترافیک انسانی، ربات‌ها و ادمین</h2>
-              <span className="text-[11.5px] text-[var(--ink-muted)]">
-                کل بازدیدهای ثبت‌شده در بازه (قبل از فیلتر)
+              <h2 className="text-[14px] font-semibold text-[var(--admin-ink)]">
+                تفکیک بازدیدهای انسانی تأییدشده از ربات‌ها و اسکنرها
+              </h2>
+              <span className="text-[11px] text-[var(--admin-muted)]">
+                کل رکوردهای ثبت‌شده در بازه (قبل از فیلتر)
               </span>
             </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="border border-[var(--hairline)] p-3">
-                <span className="text-[11.5px] text-[var(--ink-secondary)]">کاربران واقعی (انسان)</span>
-                <p className="mt-1 text-[20px] font-medium tabular-nums text-[var(--ink)]">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="rounded-xl bg-[var(--admin-inset)] p-4">
+                <span className="text-[11.5px] text-[var(--admin-ink-2)]">
+                  کاربران واقعی (تأییدشده با JS)
+                </span>
+                <p className="mt-1.5 text-[22px] font-semibold tabular-nums text-[var(--admin-ink)]">
                   {faNum(data.human_bot.human_count)}
-                  <span className="ms-2 text-[12px] font-normal text-emerald-600 dark:text-emerald-400">
+                  <span className="ms-2 text-[12px] font-medium text-emerald-600 dark:text-emerald-400">
                     {faNum(data.human_bot.human_pct)}٪
                   </span>
                 </p>
               </div>
-              <div className="border border-[var(--hairline)] p-3">
-                <span className="text-[11.5px] text-[var(--ink-secondary)]">ربات‌ها و خزنده‌ها</span>
-                <p className="mt-1 text-[20px] font-medium tabular-nums text-[var(--ink)]">
+              <div className="rounded-xl bg-[var(--admin-inset)] p-4">
+                <span className="text-[11.5px] text-[var(--admin-ink-2)]">
+                  ربات‌ها و خزنده‌های شناسایی‌شده
+                </span>
+                <p className="mt-1.5 text-[22px] font-semibold tabular-nums text-[var(--admin-ink)]">
                   {faNum(data.human_bot.bot_count)}
-                  <span className="ms-2 text-[12px] font-normal text-red-600 dark:text-red-400">
-                    {faNum(data.human_bot.bot_pct)}٪
-                  </span>
                 </p>
               </div>
-              <div className="border border-[var(--hairline)] p-3">
-                <span className="text-[11.5px] text-[var(--ink-secondary)]">ترافیک ادمین</span>
-                <p className="mt-1 text-[20px] font-medium tabular-nums text-[var(--ink)]">
+              <div className="rounded-xl bg-[var(--admin-inset)] p-4">
+                <span className="text-[11.5px] text-[var(--admin-ink-2)]">
+                  ربات‌ها و اسکنرها (بدون اجرای JS)
+                </span>
+                <p className="mt-1.5 text-[22px] font-semibold tabular-nums text-[var(--admin-ink)]">
+                  {faNum(data.human_bot.unverified_count || 0)}
+                </p>
+              </div>
+              <div className="rounded-xl bg-[var(--admin-inset)] p-4">
+                <span className="text-[11.5px] text-[var(--admin-ink-2)]">ترافیک ادمین</span>
+                <p className="mt-1.5 text-[22px] font-semibold tabular-nums text-[var(--admin-ink)]">
                   {faNum(data.human_bot.admin_count)}
                 </p>
               </div>
             </div>
-            {data.human_bot.human_count + data.human_bot.bot_count > 0 && (
-              <div className="mt-4 flex h-2 w-full overflow-hidden bg-[var(--surface)]" role="img" aria-label="نسبت انسان به ربات">
+            {data.human_bot.human_count + botAndScannerCount > 0 && (
+              <div
+                className="mt-4 flex h-2 w-full overflow-hidden rounded-full bg-[var(--admin-inset)]"
+                role="img"
+                aria-label="نسبت بازدید انسانی به ربات و اسکنر"
+              >
                 <div
                   style={{ width: `${data.human_bot.human_pct}%` }}
                   className="bg-emerald-600 transition-all duration-300"
@@ -357,12 +402,9 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
               </div>
             )}
             {data.human_bot.bot_families.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-4 flex flex-wrap gap-2">
                 {data.human_bot.bot_families.map((fam) => (
-                  <span
-                    key={fam.key}
-                    className="border border-[var(--hairline)] px-2.5 py-1 text-[11px] text-[var(--ink-secondary)]"
-                  >
+                  <span key={fam.key} className="admin-pill">
                     {fam.label}: {faNum(fam.count)} ({faNum(fam.share_pct)}٪)
                   </span>
                 ))}
@@ -371,25 +413,25 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
           </section>
 
           {/* Time-series chart */}
-          <section className="border border-[var(--hairline)] p-5">
+          <section className="admin-card p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <h2 className="text-[14px] font-medium text-[var(--ink)]">
+                <h2 className="text-[14px] font-semibold text-[var(--admin-ink)]">
                   {days === 1 ? "نمودار زمانی بازدیدها (ساعتی)" : "نمودار زمانی بازدیدها (روزانه)"}
                 </h2>
-                <p className="mt-0.5 text-[11.5px] text-[var(--ink-muted)]">
+                <p className="mt-0.5 text-[11.5px] text-[var(--admin-muted)]">
                   {hoveredBar
-                    ? `${hoveredBar.label} — ${faNum(hoveredBar.views)} بازدید (${faNum(hoveredBar.unique)} یکتا · ${faNum(hoveredBar.bots)} ربات · ${faNum(hoveredBar.admin)} ادمین)`
+                    ? `${hoveredBar.label} — ${faNum(hoveredBar.views)} بازدید (${faNum(hoveredBar.unique)} یکتا · ${faNum(hoveredBar.bots)} ربات/اسکنر · ${faNum(hoveredBar.admin)} ادمین)`
                     : "برای دیدن جزئیات هر بازه، روی ستون‌ها قرار بگیرید."}
                 </p>
               </div>
-              <div className="flex items-center gap-4 text-[11px] text-[var(--ink-secondary)]">
+              <div className="flex items-center gap-4 text-[11px] text-[var(--admin-ink-2)]">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 bg-[var(--ink)]" />
+                  <span className="h-2.5 w-2.5 rounded-sm bg-[var(--admin-ink)]" />
                   بازدید
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 bg-emerald-600" />
+                  <span className="h-2.5 w-2.5 rounded-sm bg-emerald-600" />
                   یکتا
                 </span>
               </div>
@@ -466,7 +508,8 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
                         y={198 - hViews}
                         width={bw}
                         height={Math.max(0, hViews)}
-                        fill="var(--ink)"
+                        rx={2}
+                        fill="var(--admin-ink)"
                         fillOpacity={0.9}
                       >
                         <title>{`${bucket.label}: ${faNum(bucket.views)} بازدید`}</title>
@@ -476,6 +519,7 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
                         y={198 - hUnique}
                         width={bw}
                         height={Math.max(0, hUnique)}
+                        rx={2}
                         fill="#059669"
                         fillOpacity={0.85}
                       >
@@ -500,17 +544,21 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
             </div>
           </section>
 
-          {/* Geographic Breakdown Map (World / Iran provinces) */}
-          <section className="border border-[var(--hairline)] p-5">
+          {/* Geographic Breakdown Map */}
+          <section className="admin-card p-5 sm:p-6">
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-[14px] font-medium text-[var(--ink)]">تفکیک جغرافیایی ترافیک</h2>
-                <p className="mt-0.5 text-[11.5px] text-[var(--ink-muted)]">
+                <h2 className="text-[14px] font-semibold text-[var(--admin-ink)]">تفکیک جغرافیایی ترافیک</h2>
+                <p className="mt-0.5 text-[11.5px] text-[var(--admin-muted)]">
                   {hoveredMapLabel ||
                     `ایران: ${faNum(data.geo.summary.iran_pct)}٪ · خارج از ایران: ${faNum(data.geo.summary.foreign_pct)}٪`}
                 </p>
               </div>
-              <div className="flex items-center gap-1.5" role="group" aria-label="انتخاب نقشه">
+              <div
+                className="inline-flex items-center gap-1 rounded-xl border border-[var(--admin-line)] bg-[var(--admin-inset)] p-1"
+                role="group"
+                aria-label="انتخاب نقشه"
+              >
                 <button
                   type="button"
                   onClick={() => {
@@ -518,10 +566,10 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
                     setHoveredMapLabel("");
                   }}
                   className={cn(
-                    "border px-3 py-1.5 text-[12px] transition-colors",
+                    "rounded-lg px-3 py-1.5 text-[12px] transition",
                     mapView === "world"
-                      ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                      : "border-[var(--hairline)] text-[var(--ink-secondary)] hover:border-[var(--ink)] hover:text-[var(--ink)]",
+                      ? "bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-sm"
+                      : "text-[var(--admin-ink-2)] hover:text-[var(--admin-ink)]",
                   )}
                 >
                   کشورهای جهان
@@ -533,10 +581,10 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
                     setHoveredMapLabel("");
                   }}
                   className={cn(
-                    "border px-3 py-1.5 text-[12px] transition-colors",
+                    "rounded-lg px-3 py-1.5 text-[12px] transition",
                     mapView === "iran"
-                      ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                      : "border-[var(--hairline)] text-[var(--ink-secondary)] hover:border-[var(--ink)] hover:text-[var(--ink)]",
+                      ? "bg-[var(--admin-card)] text-[var(--admin-ink)] shadow-sm"
+                      : "text-[var(--admin-ink-2)] hover:text-[var(--admin-ink)]",
                   )}
                 >
                   استان‌های ایران
@@ -546,7 +594,7 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
 
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.9fr)] lg:items-start">
               <div
-                className="flex min-h-[260px] items-center justify-center border border-[var(--hairline)] bg-[var(--surface)]/60 p-3"
+                className="flex min-h-[260px] items-center justify-center rounded-xl bg-[var(--admin-inset)] p-3"
                 dir="ltr"
               >
                 {mapView === "world" ? (
@@ -567,9 +615,9 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
                           key={code}
                           d={d}
                           fillRule="evenodd"
-                          fill={row ? "#1d4ed8" : "var(--hairline)"}
+                          fill={row ? "#1d4ed8" : "var(--admin-line-strong)"}
                           fillOpacity={row ? intensity : 0.7}
-                          stroke="var(--bg)"
+                          stroke="var(--admin-card)"
                           strokeWidth={0.35}
                           onMouseEnter={() => setHoveredMapLabel(label)}
                           onMouseLeave={() => setHoveredMapLabel("")}
@@ -597,9 +645,9 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
                         <path
                           key={name}
                           d={d}
-                          fill={row ? "#059669" : "var(--hairline)"}
+                          fill={row ? "#059669" : "var(--admin-line-strong)"}
                           fillOpacity={row ? intensity : 0.7}
-                          stroke="var(--bg)"
+                          stroke="var(--admin-card)"
                           strokeWidth={0.6}
                           onMouseEnter={() => setHoveredMapLabel(label)}
                           onMouseLeave={() => setHoveredMapLabel("")}
@@ -614,28 +662,20 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
               </div>
 
               <div className="space-y-2.5">
-                <div className="mb-3 flex flex-wrap gap-2 text-[11px] text-[var(--ink-secondary)]">
-                  <span className="border border-[var(--hairline)] px-2 py-0.5">
-                    ایران: {faNum(data.geo.summary.iran_count)}
-                  </span>
-                  <span className="border border-[var(--hairline)] px-2 py-0.5">
-                    خارج: {faNum(data.geo.summary.foreign_count)}
-                  </span>
+                <div className="mb-3 flex flex-wrap gap-2 text-[11px] text-[var(--admin-ink-2)]">
+                  <span className="admin-pill">ایران: {faNum(data.geo.summary.iran_count)}</span>
+                  <span className="admin-pill">خارج: {faNum(data.geo.summary.foreign_count)}</span>
                   {data.geo.summary.local_count > 0 && (
-                    <span className="border border-[var(--hairline)] px-2 py-0.5">
-                      شبکه محلی: {faNum(data.geo.summary.local_count)}
-                    </span>
+                    <span className="admin-pill">شبکه محلی: {faNum(data.geo.summary.local_count)}</span>
                   )}
                   {data.geo.summary.unknown_count > 0 && (
-                    <span className="border border-[var(--hairline)] px-2 py-0.5">
-                      نامشخص: {faNum(data.geo.summary.unknown_count)}
-                    </span>
+                    <span className="admin-pill">نامشخص: {faNum(data.geo.summary.unknown_count)}</span>
                   )}
                 </div>
 
                 {mapView === "world" ? (
                   data.geo.countries.length === 0 ? (
-                    <p className="py-6 text-[12.5px] text-[var(--ink-muted)]">
+                    <p className="py-6 text-[12.5px] text-[var(--admin-muted)]">
                       هنوز دادهٔ جغرافیایی خارجی/ایرانی (غیرمحلی) در این بازه ثبت نشده است.
                     </p>
                   ) : (
@@ -652,7 +692,7 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
                     ))
                   )
                 ) : data.geo.iran_provinces.length === 0 ? (
-                  <p className="py-6 text-[12.5px] text-[var(--ink-muted)]">
+                  <p className="py-6 text-[12.5px] text-[var(--admin-muted)]">
                     هنوز بازدید شناسایی‌شده با استان در این بازه ثبت نشده است.
                   </p>
                 ) : (
@@ -671,25 +711,22 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
               </div>
             </div>
 
-            <p className="mt-4 text-[11px] text-[var(--ink-muted)]">
+            <p className="mt-4 text-[11px] leading-relaxed text-[var(--admin-muted)]">
               تشخیص موقعیت به‌صورت کاملاً آفلاین (با پایگاه داخلی {faNum(data.iran_cidr_count)} بازه IP ایران و هدرهای CDN) انجام می‌شود. آی‌پی‌های موبایل و VPN ممکن است از شهر/کشور دیگری مسیریابی شوند.
             </p>
           </section>
 
-          {/* Breakdowns: Sources, Devices, Browsers */}
-          <div className="grid gap-4 lg:grid-cols-3">
-            <section className="border border-[var(--hairline)] p-5">
-              <h2 className="mb-3 text-[14px] font-medium text-[var(--ink)]">منابع ترافیک</h2>
+          {/* Breakdowns */}
+          <div className="grid gap-4 xl:grid-cols-3">
+            <section className="admin-card p-5 sm:p-6">
+              <h2 className="mb-3 text-[14px] font-semibold text-[var(--admin-ink)]">منابع ترافیک</h2>
               <div className="mb-4 flex flex-wrap gap-1.5">
                 {data.source_categories
                   .filter((c) => c.count > 0)
                   .map((cat) => (
-                    <span
-                      key={cat.key}
-                      className="inline-flex items-center gap-1.5 border border-[var(--hairline)] px-2 py-0.5 text-[10.5px] text-[var(--ink-secondary)]"
-                    >
+                    <span key={cat.key} className="admin-pill">
                       <span
-                        className="h-2 w-2"
+                        className="h-2 w-2 rounded-full"
                         style={{ backgroundColor: SOURCE_CATEGORY_COLORS[cat.key] || "#737373" }}
                       />
                       {cat.label}: {faNum(cat.share_pct)}٪
@@ -702,8 +739,8 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
               />
             </section>
 
-            <section className="border border-[var(--hairline)] p-5">
-              <h2 className="mb-3 text-[14px] font-medium text-[var(--ink)]">نوع دستگاه</h2>
+            <section className="admin-card p-5 sm:p-6">
+              <h2 className="mb-3 text-[14px] font-semibold text-[var(--admin-ink)]">نوع دستگاه</h2>
               <DistributionList
                 rows={data.devices}
                 colorFn={(row, idx) => colorFor(row.key, DEVICE_COLORS, idx)}
@@ -711,8 +748,8 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
               />
             </section>
 
-            <section className="border border-[var(--hairline)] p-5">
-              <h2 className="mb-3 text-[14px] font-medium text-[var(--ink)]">مرورگرها</h2>
+            <section className="admin-card p-5 sm:p-6">
+              <h2 className="mb-3 text-[14px] font-semibold text-[var(--admin-ink)]">مرورگرها</h2>
               <DistributionList
                 rows={data.browsers}
                 colorFn={(_, idx) => PALETTE[idx % PALETTE.length]}
@@ -722,37 +759,37 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
           </div>
 
           {/* Top pages */}
-          <section className="border border-[var(--hairline)] p-5">
-            <h2 className="mb-4 text-[14px] font-medium text-[var(--ink)]">صفحات پربازدید</h2>
+          <section className="admin-card p-5 sm:p-6">
+            <h2 className="mb-4 text-[14px] font-semibold text-[var(--admin-ink)]">صفحات پربازدید</h2>
             {data.top_pages.length === 0 ? (
-              <p className="py-4 text-[12.5px] text-[var(--ink-muted)]">
+              <p className="py-4 text-[12.5px] text-[var(--admin-muted)]">
                 هنوز بازدیدی در این بازه ثبت نشده است.
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[480px] border-collapse text-start text-[12.5px]">
                   <thead>
-                    <tr className="border-b border-[var(--hairline)] text-[11px] text-[var(--ink-muted)]">
-                      <th className="pb-2.5 text-start font-normal">صفحه</th>
-                      <th className="pb-2.5 text-start font-normal">بازدید</th>
-                      <th className="pb-2.5 text-start font-normal">کاربر یکتا</th>
-                      <th className="pb-2.5 text-start font-normal">میانگین ماندگاری</th>
+                    <tr className="text-[11px] text-[var(--admin-muted)]">
+                      <th className="pb-3 text-start font-medium">صفحه</th>
+                      <th className="pb-3 text-start font-medium">بازدید</th>
+                      <th className="pb-3 text-start font-medium">کاربر یکتا</th>
+                      <th className="pb-3 text-start font-medium">میانگین ماندگاری</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.top_pages.map((page) => (
-                      <tr key={page.path} className="border-b border-[var(--hairline)]/60 last:border-b-0">
-                        <td className="py-2.5 text-[var(--ink)]">
+                      <tr key={page.path} className="border-t border-[var(--admin-line)]">
+                        <td className="py-3 text-[var(--admin-ink)]">
                           <div>{page.label}</div>
-                          <div className="font-mono text-[10px] text-[var(--ink-muted)]" dir="ltr">
+                          <div className="font-mono text-[10px] text-[var(--admin-muted)]" dir="ltr">
                             {page.path}
                           </div>
                         </td>
-                        <td className="py-2.5 tabular-nums text-[var(--ink)]">{faNum(page.views)}</td>
-                        <td className="py-2.5 tabular-nums text-[var(--ink-secondary)]">
+                        <td className="py-3 tabular-nums text-[var(--admin-ink)]">{faNum(page.views)}</td>
+                        <td className="py-3 tabular-nums text-[var(--admin-ink-2)]">
                           {faNum(page.unique_visitors)}
                         </td>
-                        <td className="py-2.5 text-[var(--ink-secondary)]">{page.avg_duration_label}</td>
+                        <td className="py-3 text-[var(--admin-ink-2)]">{page.avg_duration_label}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -768,10 +805,12 @@ export default function AdminAnalytics({ onUnauthorized }: { onUnauthorized: () 
 
 function KpiCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="border border-[var(--hairline)] bg-[var(--bg)] p-4">
-      <p className="text-[11.5px] text-[var(--ink-secondary)]">{label}</p>
-      <p className="mt-2 text-[22px] font-medium leading-tight tabular-nums text-[var(--ink)]">{value}</p>
-      {sub && <p className="mt-1.5 text-[11px] text-[var(--ink-muted)]">{sub}</p>}
+    <div className="admin-card p-5">
+      <p className="text-[11.5px] font-medium text-[var(--admin-ink-2)]">{label}</p>
+      <p className="mt-2 text-[24px] font-semibold leading-tight tabular-nums text-[var(--admin-ink)]">
+        {value}
+      </p>
+      {sub && <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--admin-muted)]">{sub}</p>}
     </div>
   );
 }
@@ -793,18 +832,18 @@ function RankedBarRow({
 }) {
   return (
     <div className="grid grid-cols-[20px_minmax(0,1fr)_minmax(60px,1.2fr)_auto] items-center gap-2 text-[12px]">
-      <span className="text-[11px] tabular-nums text-[var(--ink-muted)]">{faNum(rank)}</span>
-      <span className="truncate text-[var(--ink)]" title={label}>
+      <span className="text-[11px] tabular-nums text-[var(--admin-muted)]">{faNum(rank)}</span>
+      <span className="truncate text-[var(--admin-ink)]" title={label}>
         {label}
       </span>
-      <span className="h-1.5 w-full overflow-hidden bg-[var(--surface)]">
+      <span className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--admin-inset)]">
         <span
-          className="block h-full"
+          className="block h-full rounded-full"
           style={{ width: `${Math.max(2, Math.min(100, widthPct))}%`, backgroundColor: color }}
         />
       </span>
-      <span className="whitespace-nowrap text-[11.5px] tabular-nums text-[var(--ink-secondary)]">
-        {faNum(count)} <span className="text-[var(--ink-muted)]">({faNum(share)}٪)</span>
+      <span className="whitespace-nowrap text-[11.5px] tabular-nums text-[var(--admin-ink-2)]">
+        {faNum(count)} <span className="text-[var(--admin-muted)]">({faNum(share)}٪)</span>
       </span>
     </div>
   );
@@ -820,13 +859,13 @@ function DistributionList({
   showStacked?: boolean;
 }) {
   if (!rows.length) {
-    return <p className="py-4 text-[12.5px] text-[var(--ink-muted)]">داده‌ای ثبت نشده است.</p>;
+    return <p className="py-4 text-[12.5px] text-[var(--admin-muted)]">داده‌ای ثبت نشده است.</p>;
   }
   const total = rows.reduce((sum, r) => sum + r.count, 0) || 1;
   return (
     <div className="space-y-3">
       {showStacked && (
-        <div className="flex h-2 w-full overflow-hidden bg-[var(--surface)]">
+        <div className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--admin-inset)]">
           {rows.map((row, idx) => (
             <span
               key={row.key}
@@ -845,18 +884,18 @@ function DistributionList({
           return (
             <div key={row.key} className="space-y-1 text-[12px]">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex min-w-0 items-center gap-2 text-[var(--ink)]">
-                  <span className="h-2 w-2 shrink-0" style={{ backgroundColor: color }} />
+                <span className="inline-flex min-w-0 items-center gap-2 text-[var(--admin-ink)]">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
                   <span className="truncate">{row.label}</span>
                 </span>
-                <span className="shrink-0 tabular-nums text-[var(--ink-secondary)]">
+                <span className="shrink-0 tabular-nums text-[var(--admin-ink-2)]">
                   {faNum(row.count)}{" "}
-                  <span className="text-[11px] text-[var(--ink-muted)]">({faNum(row.share_pct)}٪)</span>
+                  <span className="text-[11px] text-[var(--admin-muted)]">({faNum(row.share_pct)}٪)</span>
                 </span>
               </div>
-              <div className="h-1 w-full bg-[var(--surface)]">
+              <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--admin-inset)]">
                 <div
-                  className="h-full"
+                  className="h-full rounded-full"
                   style={{ width: `${Math.max(2, Math.min(100, row.share_pct))}%`, backgroundColor: color }}
                 />
               </div>
