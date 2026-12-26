@@ -36,7 +36,11 @@ function readStoredTheme(): Theme {
   } catch {
     // localStorage can be unavailable in private mode.
   }
-  return "light";
+  try {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  } catch {
+    return "light";
+  }
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {

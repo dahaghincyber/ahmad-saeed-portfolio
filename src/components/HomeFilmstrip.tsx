@@ -398,7 +398,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
       if (side) {
         const baseOpacity =
           hoveredSideRef.current === index ? 1 : circularOpacity(activeUniqueFloat, index, uniqueCount);
-        const listVisibility = 1 - progress;
+        const listVisibility = clamp(1 - progress * 4.5, 0, 1);
         side.style.opacity = (baseOpacity * reveal * listVisibility).toFixed(3);
         side.style.filter =
           reveal < 0.999 ? `blur(${((1 - reveal) * 8).toFixed(2)}px)` : "none";
@@ -545,7 +545,7 @@ export default function HomeFilmstrip({ covers }: HomeFilmstripProps) {
     }
     modeTweenRef.current = gsap.to(modeProgressRef.current, {
       value: targetProgress,
-      duration: 0.9,
+      duration: 0.72,
       ease: "power3.inOut",
       onUpdate: () => paint(performance.now()),
     });

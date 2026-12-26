@@ -105,7 +105,7 @@ export const metadata: Metadata = {
   },
 };
 
-const bootstrapScript = `(function(){var root=document.documentElement;try{var lang=localStorage.getItem('as-lang');var fa=${ENABLE_PERSIAN_PREVIEW ? "true" : "false"};if(lang==='ar'||(fa&&lang==='fa')){root.lang=lang;root.dir='rtl';}}catch(e){}var theme='light';try{var stored=localStorage.getItem('as-theme');if(stored==='dark'||stored==='light')theme=stored;}catch(e){}root.dataset.theme=theme;root.style.colorScheme=theme;})();`;
+const bootstrapScript = `(function(){var root=document.documentElement;try{var lang=localStorage.getItem('as-lang');var fa=${ENABLE_PERSIAN_PREVIEW ? "true" : "false"};if(lang==='ar'||(fa&&lang==='fa')){root.lang=lang;root.dir='rtl';}}catch(e){}var theme='light';try{var stored=localStorage.getItem('as-theme');if(stored==='dark'||stored==='light')theme=stored;else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)theme='dark';}catch(e){}root.dataset.theme=theme;root.style.colorScheme=theme;})();`;
 
 export default function RootLayout({
   children,

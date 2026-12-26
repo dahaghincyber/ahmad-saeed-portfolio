@@ -106,31 +106,11 @@ export const projects: Project[] = [
     ],
     festivals: [],
     stills: [
-      {
-        en: "Command perimeter at dawn",
-        ar: "محيط القيادة عند الفجر",
-        fa: "خط مقدم تمرین در سپیده‌دم",
-      },
-      {
-        en: "Tactical briefing before deployment",
-        ar: "الإحاطة التكتيكية قبل المهمة",
-        fa: "توجیه عملیاتی پیش از شروع مرحله",
-      },
-      {
-        en: "Field communication under pressure",
-        ar: "التواصل الميداني تحت الضغط",
-        fa: "هماهنگی تیمی در میانه چالش",
-      },
-      {
-        en: "Obstacle breach sequence",
-        ar: "اجتياز العوائق الميدانية",
-        fa: "عبور از موانع میدانی",
-      },
-      {
-        en: "Squad debrief after mission",
-        ar: "تقييم الفريق بعد المهمة",
-        fa: "جمع‌بندی و ارزیابی پایان مرحله",
-      },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
     ],
   },
   {
@@ -238,31 +218,11 @@ export const projects: Project[] = [
     ],
     festivals: [],
     stills: [
-      {
-        en: "Arrival in the host city",
-        ar: "الوصول إلى المدينة المضيفة",
-        fa: "ورود دو خانواده به شهر میزبان",
-      },
-      {
-        en: "The host's first cultural challenge",
-        ar: "أول تحدٍّ ثقافي من المضيف",
-        fa: "نخستین چالش طراحی‌شده توسط میزبان",
-      },
-      {
-        en: "In the heart of the old bazaar",
-        ar: "في قلب السوق القديم",
-        fa: "گشت‌وگذار و رقابت در بافت سنتی شهر",
-      },
-      {
-        en: "Shared evening table",
-        ar: "مائدة المساء المشتركة",
-        fa: "ضیافت شام و گفت‌وگوی صمیمی",
-      },
-      {
-        en: "Farewell across borders",
-        ar: "وداع عابر للحدود",
-        fa: "جمع‌بندی سفر و خداحافظی",
-      },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
     ],
   },
   {
@@ -370,31 +330,11 @@ export const projects: Project[] = [
     ],
     festivals: [],
     stills: [
-      {
-        en: "The judge takes the bench",
-        ar: "القاضي يعتلي المنصة",
-        fa: "آغاز جلسه دادگاه در حضور قاضی",
-      },
-      {
-        en: "Plaintiff and defendant testimony",
-        ar: "شهادة المدعي والمدعى عليه",
-        fa: "طرح ادعا و دفاع طرفین پرونده",
-      },
-      {
-        en: "Examining the evidence",
-        ar: "فحص الأدلة والوثائق",
-        fa: "بررسی مستندات و ادله در دادگاه",
-      },
-      {
-        en: "A tense courtroom cross-examination",
-        ar: "مواجهة حادة داخل القاعة",
-        fa: "لحظه مواجهه شاکی و متشاکی",
-      },
-      {
-        en: "Delivering the final verdict",
-        ar: "النطق بالحكم النهائي",
-        fa: "صدور رأی و پایان دادرسی",
-      },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
     ],
   },
   {
@@ -506,31 +446,11 @@ export const projects: Project[] = [
     ],
     festivals: [],
     stills: [
-      {
-        en: "A Bushehr coastal household",
-        ar: "عائلة ساحلية في بوشهر",
-        fa: "خانواده شرکت‌کننده در فصل بوشهر",
-      },
-      {
-        en: "Planning the monthly family budget",
-        ar: "تخطيط ميزانية الأسرة الشهرية",
-        fa: "برنامه‌ریزی و گفت‌وگو بر سر هزینه‌های خانه",
-      },
-      {
-        en: "Zahedan season family portrait",
-        ar: "لقطة عائلية من موسم زاهدان",
-        fa: "قاب خانوادگی در فصل چهاردهم (زاهدان)",
-      },
-      {
-        en: "Everyday shopping choices",
-        ar: "اختيارات التسوق اليومية",
-        fa: "تصمیم‌گیری‌های روزمره در خرید و مصرف",
-      },
-      {
-        en: "Season finale gathering",
-        ar: "لقاء ختام الموسم",
-        fa: "جمع‌بندی و اعلام نتایج پایان فصل",
-      },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
     ],
   },
   {
@@ -644,31 +564,11 @@ export const projects: Project[] = [
       },
     ],
     stills: [
-      {
-        en: "The custom Let's Build van on the road",
-        ar: "حافلة «لنبنِ معاً» على الطريق",
-        fa: "خودروی اختصاصی بریم بسازیم در مسیر روستا",
-      },
-      {
-        en: "Brainstorming inside the mobile studio",
-        ar: "جلسة تخطيط داخل الحافلة",
-        fa: "جلسه اتاق فکر در خودروی سیار",
-      },
-      {
-        en: "Working side by side with villagers",
-        ar: "العمل جنباً إلى جنب مع الأهالي",
-        fa: "همدلی و کار گروهی با مردم منطقه",
-      },
-      {
-        en: "Construction milestone in Khaveh",
-        ar: "مرحلة البناء في قرية خاوه",
-        fa: "پیشرفت پروژه عمرانی در روستای خاوه",
-      },
-      {
-        en: "Community celebration at completion",
-        ar: "احتفال الأهالي بإنجاز المشروع",
-        fa: "جشن پایان کار و بهره‌برداری با اهالی",
-      },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
     ],
   },
   {
@@ -776,31 +676,11 @@ export const projects: Project[] = [
     ],
     festivals: [],
     stills: [
-      {
-        en: "Two rival squads arrive in a new city",
-        ar: "وصول الفريقين المتنافسين إلى مدينة جديدة",
-        fa: "ورود دو گروه سه‌نفره به شهر مقصد",
-      },
-      {
-        en: "Opening the sealed destination clue",
-        ar: "فتح ظرف الوجهة المجهولة",
-        fa: "باز کردن پاکت مقصد ناشناخته",
-      },
-      {
-        en: "Designing a challenge for the rival team",
-        ar: "تصميم تحدٍّ للفريق المنافس",
-        fa: "طراحی چالش توسط گروه رقیب",
-      },
-      {
-        en: "Navigating local landmarks on a clock",
-        ar: "التنقل بين المعالم تحت ضغط الوقت",
-        fa: "تلاش برای عبور از چالش در بافت شهری",
-      },
-      {
-        en: "Final checkpoint showdown",
-        ar: "المواجهة عند نقطة الوصول الأخيرة",
-        fa: "رقابت نهایی در ایستگاه پنجم",
-      },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
     ],
   },
   {
@@ -924,31 +804,11 @@ export const projects: Project[] = [
     ],
     festivals: [],
     stills: [
-      {
-        en: "Inside the Karouya elevator pitch",
-        ar: "داخل مصعد العرض في كارويا",
-        fa: "لحظه ارائه ایده داخل آسانسور کارویا",
-      },
-      {
-        en: "Mentors evaluating prototypes in Karsaz",
-        ar: "المدربون يقيّمون المشاريع في كار ساز",
-        fa: "ارزیابی ایده‌ها توسط مربیان در کارساز",
-      },
-      {
-        en: "Young founders presenting technical skills",
-        ar: "رواد أعمال شباب يستعرضون مهاراتهم",
-        fa: "معرفی کسب‌وکارهای خرد و مهارتی",
-      },
-      {
-        en: "Investor panel deliberation",
-        ar: "مداولات لجنة الاستثمار",
-        fa: "داوری و تصمیم‌گیری پنل سرمایه‌گذاران",
-      },
-      {
-        en: "Final pitch stage",
-        ar: "منصة العرض النهائي",
-        fa: "مرحله نهایی انتخاب طرح‌های برتر",
-      },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
     ],
   },
   {
@@ -1075,31 +935,11 @@ export const projects: Project[] = [
       },
     ],
     stills: [
-      {
-        en: "Wedding morning before the river rises",
-        ar: "صباح العرس قبل ارتفاع النهر",
-        fa: "صبح روز عروسی پیش از طغیان رودخانه",
-      },
-      {
-        en: "Alaa rallying the village",
-        ar: "علاء يحشد أهالي القرية",
-        fa: "علاء چنانی در حال فراخواندن اهالی روستا",
-      },
-      {
-        en: "Reinforcing the earthen embankment",
-        ar: "تعزيز السواتر الترابية أمام المياه",
-        fa: "تلاش شبانه‌روزی روستاییان برای مهار سیلاب",
-      },
-      {
-        en: "Quiet resolve amid flooded fields",
-        ar: "ثبات هادئ وسط الحقول المغمورة",
-        fa: "چهره مصمم اهالی در میانه زمین‌های آب‌گرفته",
-      },
-      {
-        en: "Celebration reclaimed after the storm",
-        ar: "استعادة الفرح بعد انحسار الخطر",
-        fa: "بازگشت آرامش و جشن پس از فروکش کردن سیل",
-      },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
     ],
   },
   {
@@ -1227,31 +1067,11 @@ export const projects: Project[] = [
       },
     ],
     stills: [
-      {
-        en: "Maher's journey into Aq Qala",
-        ar: "رحلة ماهر نحو آق قلا",
-        fa: "ورود ماهر به شهر سیل‌زده آق‌قلا",
-      },
-      {
-        en: "Streets turned into waterways",
-        ar: "شوارع تحولت إلى مجارٍ مائية",
-        fa: "محله‌های محاصره‌شده در آب",
-      },
-      {
-        en: "Waiting out the floodwaters",
-        ar: "الانتظار وسط المياه المحاصرة",
-        fa: "روزهای انتظار و همراهی با خانواده",
-      },
-      {
-        en: "Boats navigating residential alleys",
-        ar: "القوارب تعبر الأزقة السكنية",
-        fa: "تردد قایق‌ها در کوچه‌های مسکونی",
-      },
-      {
-        en: "Quiet aftermath in Aq Qala",
-        ar: "الهدوء الذي يعقب الفيضان",
-        fa: "چشم‌انداز شهر پس از فروکش کردن سیل",
-      },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
     ],
   },
   {
@@ -1378,31 +1198,11 @@ export const projects: Project[] = [
       },
     ],
     stills: [
-      {
-        en: "Morning mist over Miankaleh Wetland",
-        ar: "ضباب الصباح فوق أرض ميانكاله الرطبة",
-        fa: "مه صبحگاهی بر فراز تالاب میانکاله",
-      },
-      {
-        en: "Field documentation along the shoreline",
-        ar: "التوثيق الميداني على طول الساحل",
-        fa: "بررسی میدانی در حاشیه تالاب",
-      },
-      {
-        en: "Migratory flocks over the Caspian lagoon",
-        ar: "أسراب الطيور المهاجرة فوق البحيرة",
-        fa: "پرواز پرندگان مهاجر بر فراز آب‌های میانکاله",
-      },
-      {
-        en: "Examining ecological clues in the reeds",
-        ar: "فحص المؤشرات البيئية بين القصب",
-        fa: "جست‌وجوی نشانه‌های فاجعه در نیزارهای تالاب",
-      },
-      {
-        en: "Still waters at dusk",
-        ar: "مياه ساكنة عند الغروب",
-        fa: "غروب آرام و تلخ تالاب میانکاله",
-      },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
+      { en: "", ar: "", fa: "" },
     ],
   },
 ];

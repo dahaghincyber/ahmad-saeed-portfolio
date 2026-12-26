@@ -236,7 +236,7 @@ export default function Preloader({ covers }: PreloaderProps) {
     items.forEach(({ el, inner, dim, offsetY, parallaxYPercent }, slot) => {
       const relativeSlot = slot - middleSlot;
       const intermediateSize = clamp(vw * 0.068, 72, 108);
-      const tiltX = relativeSlot * 12;
+      const tiltX = 0;
 
       timeline.to(
         el,
@@ -245,7 +245,7 @@ export default function Preloader({ covers }: PreloaderProps) {
           y: centerY + relativeSlot * (intermediateSize * 0.9) - intermediateSize / 2,
           width: intermediateSize,
           height: intermediateSize,
-          rotate: -5,
+          rotate: 0,
           duration: 0.48,
           ease: "power2.inOut",
         },

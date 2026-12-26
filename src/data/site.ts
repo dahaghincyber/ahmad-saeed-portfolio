@@ -25,6 +25,7 @@ export const site = defaultSiteSettings;
 export const defaultSeoSettings: SeoSettingsContent = {
   googleVerification: "",
   bingVerification: "",
+  indexPersian: true,
   ogTitle: "Ahmad Saeed — Executive Producer & Format Creator",
   ogDescription:
     "The bilingual portfolio of Ahmad Saeed, executive producer and format creator working across reality formats, scripted drama and international documentaries.",

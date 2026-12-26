@@ -12,6 +12,7 @@ export type Project = {
   slug: string;
   order: number;
   featuredOnHome?: boolean;
+  hidden?: boolean;
   custom?: boolean;
   updatedAt?: string | null;
   category: Category;
@@ -88,6 +89,7 @@ export type PortraitPhoto = {
 export type SeoSettingsContent = {
   googleVerification: string;
   bingVerification: string;
+  indexPersian?: boolean;
   ogTitle: string;
   ogDescription: string;
   ogImage: string | null;
